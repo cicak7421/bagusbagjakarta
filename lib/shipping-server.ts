@@ -15,6 +15,8 @@ const ORIGIN = process.env.RAJAONGKIR_ORIGIN_ID?.trim() || '';
 const COURIERS = process.env.RAJAONGKIR_COURIERS?.trim() || 'jne:jnt:sicepat:anteraja:pos:tiki';
 
 export const liveShippingReady = () => !!KEY && !!ORIGIN;
+/** Pencarian tujuan cukup butuh API key (dipakai juga untuk mencari id gudang sebelum RAJAONGKIR_ORIGIN_ID diisi). */
+export const liveSearchReady = () => !!KEY;
 
 /* Cache kecil di memori proses: hemat kuota API & cepat untuk tujuan yang sama. */
 type Entry<T> = { at: number; v: T };
@@ -47,7 +49,7 @@ export type DestinationHit = { id: string; label: string; province: string };
 /** Cari kecamatan/kelurahan tujuan (hanya saat API aktif). */
 export async function searchDestinations(q: string): Promise<DestinationHit[]> {
   const term = q.trim().slice(0, 60);
-  if (!liveShippingReady() || term.length < 3) return [];
+  if (!liveSearchReady() || term.length < 3) return [];
   const ck = `d:${term.toLowerCase()}`;
   const hit = cached<DestinationHit[]>(ck);
   if (hit) return hit;

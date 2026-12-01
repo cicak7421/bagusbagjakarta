@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { noStore, sameOrigin } from '@/lib/session';
-import { liveShippingReady, quoteShipping, searchDestinations } from '@/lib/shipping-server';
+import { liveSearchReady, liveShippingReady, quoteShipping, searchDestinations } from '@/lib/shipping-server';
 
 export const dynamic = 'force-dynamic';
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: noStore });
@@ -8,9 +8,9 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 /** GET /api/shipping?q=kecamatan → daftar tujuan (hanya kalau API kurir aktif). */
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams.get('q') ?? '';
-  if (!liveShippingReady()) return json({ live: false, results: [] });
+  if (!liveSearchReady()) return json({ live: false, results: [] });
   try {
-    return json({ live: true, results: await searchDestinations(q) });
+    return json({ live: liveShippingReady(), results: await searchDestinations(q) });
   } catch (e) {
     console.error('[ongkir] cari tujuan gagal:', (e as Error).message);
     return json({ live: true, results: [], error: 'Pencarian tujuan sedang gangguan. Pilih provinsi saja.' }, 502);
