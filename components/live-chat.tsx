@@ -79,7 +79,15 @@ export default function LiveChat({ waHref }: { waHref: string }) {
     const iv = setInterval(() => { if (!document.hidden) void fetchNew(token); }, open ? 3000 : 30000);
     return () => clearInterval(iv);
   }, [token, open, fetchNew]);
-  useEffect(() => { if (open) void checkStatus(); }, [open, checkStatus]);
+  // Status CS dicek saat jendela dibuka, lalu tiap 20 dtk selama terbuka & tab terlihat (dulu hanya sekali)
+  useEffect(() => {
+    if (!open) return;
+    void checkStatus();
+    const iv = setInterval(() => { if (!document.hidden) void checkStatus(); }, 20000);
+    const vis = () => { if (!document.hidden) void checkStatus(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
+  }, [open, checkStatus]);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight }); }, [msgs, open]);
 
   async function send(e: React.FormEvent) {

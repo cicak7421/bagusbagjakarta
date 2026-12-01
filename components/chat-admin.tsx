@@ -7,7 +7,8 @@ type Notify = (text: string, kind?: 'success' | 'error' | 'info') => void;
 type Thread = { id: string; visitor_name: string; visitor_contact: string; page_url: string; status: 'open' | 'closed'; unread_admin: number; last_message: string; last_message_at: string; created_at: string };
 type Msg = { id: number; thread_id: string; sender: 'visitor' | 'admin'; body: string; created_at: string };
 
-const HEARTBEAT_MS = 30_000;
+const HEARTBEAT_MS = 20_000;
+const STATUS_MS = 15_000;
 const POLL_MS = 3_000;
 const fmt = (iso: string) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(iso));
 const waNumber = (s: string) => { const d = s.replace(/\D/g, ''); return d.length >= 9 ? (d.startsWith('0') ? `62${d.slice(1)}` : d) : ''; };
@@ -24,10 +25,11 @@ function ding() {
 
 /**
  * Inbox Live Chat untuk admin/CS. Butuh supabase/live-chat.sql.
- * - Sakelar "Online": selama ON dan tab ini terbuka, pengunjung melihat CS online (detak tiap 30 dtk).
+ * - Sakelar "Online": selama ON dan tab browser ini terbuka, pengunjung melihat CS online (detak tiap 20 dtk).
+ *   Komponen ini tetap terpasang walau admin membuka menu lain (lihat admin-panel.tsx), jadi detak tidak putus.
  * - Pesan baru dicek tiap 3 detik; ada bunyi + notifikasi browser saat pesan pengunjung masuk.
  */
-export default function ChatAdmin({ supabase, notify }: { supabase: SupabaseClient; notify: Notify }) {
+export default function ChatAdmin({ supabase, notify, active = true }: { supabase: SupabaseClient; notify: Notify; active?: boolean }) {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -35,6 +37,7 @@ export default function ChatAdmin({ supabase, notify }: { supabase: SupabaseClie
   const [greeting, setGreeting] = useState('');
   const [reply, setReply] = useState('');
   const [missing, setMissing] = useState(false);
+  const [live, setLive] = useState<boolean | null>(null); // status yang benar-benar dilihat pengunjung (dari server)
   const [filter, setFilter] = useState<'open' | 'all'>('open');
   const unreadTotal = useRef<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -76,22 +79,53 @@ export default function ChatAdmin({ supabase, notify }: { supabase: SupabaseClie
   // Polling daftar + pesan
   useEffect(() => {
     void loadThreads();
-    const iv = setInterval(() => { void loadThreads(); if (sel) void loadMsgs(sel); }, POLL_MS);
+    const iv = setInterval(() => { void loadThreads(); if (sel && active) void loadMsgs(sel); }, POLL_MS);
     return () => clearInterval(iv);
-  }, [loadThreads, loadMsgs, sel]);
-  useEffect(() => { if (sel) void loadMsgs(sel); }, [sel, loadMsgs]);
+  }, [loadThreads, loadMsgs, sel, active]);
+  useEffect(() => { if (sel && active) void loadMsgs(sel); }, [sel, loadMsgs, active]);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight }); }, [msgs.length, sel]);
 
   // Detak "online" selama sakelar ON dan tab terbuka
+  // (last_seen diisi jam server oleh trigger di supabase/chat-presence-fix.sql; nilai di sini hanya cadangan)
+  // Sengaja TIDAK mematikan status saat tab ditutup: kalau CS buka panel di 2 tab/perangkat, menutup satu tab
+  // tidak boleh membuat status offline. Tab tertutup = detak berhenti = offline otomatis ±2 menit.
+  const beat = useCallback(async () => {
+    await supabase.from('chat_presence').update({ online: true, last_seen: new Date().toISOString() }).eq('id', 1);
+  }, [supabase]);
   useEffect(() => {
     if (!online || missing) return;
-    const beat = () => supabase.from('chat_presence').update({ online: true, last_seen: new Date().toISOString() }).eq('id', 1);
     void beat();
     const iv = setInterval(() => { void beat(); }, HEARTBEAT_MS);
-    const off = () => { void supabase.from('chat_presence').update({ online: false }).eq('id', 1); };
-    window.addEventListener('pagehide', off);
-    return () => { clearInterval(iv); window.removeEventListener('pagehide', off); };
-  }, [online, missing, supabase]);
+    const wake = () => { if (document.visibilityState === 'visible') void beat(); };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('online', wake);
+    // Web Lock: mencegah Chrome/Edge "membekukan" tab admin yang lama di latar belakang (detak tetap jalan)
+    let release: (() => void) | undefined;
+    if ('locks' in navigator) {
+      void navigator.locks.request('bb-chat-online', () => new Promise<void>(r => { release = r; })).catch(() => {});
+    }
+    return () => {
+      clearInterval(iv); release?.();
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('focus', wake);
+      window.removeEventListener('online', wake);
+    };
+  }, [online, missing, beat]);
+
+  // Status asli yang dilihat pengunjung. Kalau sakelar ON tapi server bilang offline → langsung kirim detak.
+  useEffect(() => {
+    if (missing) return;
+    const check = async () => {
+      const { data } = await supabase.rpc('chat_status');
+      const isLive = !!(data as { online?: boolean } | null)?.online;
+      setLive(isLive);
+      if (online && !isLive) { await beat(); setLive(true); }
+    };
+    void check();
+    const iv = setInterval(() => { void check(); }, STATUS_MS);
+    return () => clearInterval(iv);
+  }, [online, missing, supabase, beat]);
 
   async function toggleOnline() {
     const next = !online;
@@ -140,7 +174,7 @@ export default function ChatAdmin({ supabase, notify }: { supabase: SupabaseClie
     <div className="chatadm">
       <div className="panel chatadm-top">
         <button type="button" className={online ? 'chat-online on' : 'chat-online'} onClick={toggleOnline} aria-pressed={online}>
-          <i /> {online ? 'ONLINE: pengunjung bisa live chat' : 'OFFLINE: pengunjung diarahkan ke WhatsApp'}
+          <i /> {!online ? 'OFFLINE: pengunjung diarahkan ke WhatsApp' : live === false ? 'Menyambungkan ulang…' : 'ONLINE: pengunjung bisa live chat'}
         </button>
         <label className="chat-greet">Sapaan pembuka
           <span><input value={greeting} maxLength={200} onChange={e => setGreeting(e.target.value)} /><button type="button" className="navadd" onClick={saveGreeting}>Simpan</button></span>
@@ -149,7 +183,7 @@ export default function ChatAdmin({ supabase, notify }: { supabase: SupabaseClie
           <button type="button" className="navadd" onClick={() => Notification.requestPermission()}><Bell size={14} /> Izinkan notifikasi</button>
         )}
       </div>
-      <p className="hint">Status online hanya aktif selama halaman ini terbuka (di HP atau laptop). Tutup tab = otomatis offline dalam ±1,5 menit. Percakapan tanpa pesan baru selama 7 hari terhapus otomatis.</p>
+      <p className="hint">Status online aktif selama panel admin ini terbuka (boleh pindah ke menu lain). Tutup tab/browser = otomatis offline dalam ±2 menit. Percakapan tanpa pesan baru selama 7 hari terhapus otomatis.</p>
 
       <div className="chatadm-grid">
         <aside className="panel chatadm-list">

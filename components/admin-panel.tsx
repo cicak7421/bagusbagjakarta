@@ -223,7 +223,9 @@ export default function AdminPanel() {
       </aside>
       <section className="admincontent">
         <header><div><span className="kicker">CONTROL CENTER</span><h1>{tab === 'orders' ? 'Pesanan Masuk' : tab === 'chat' ? 'Live Chat' : tab === 'site' ? 'Pengaturan Website' : tab === 'pages' ? 'Konten Halaman' : tab === 'blog' ? 'Artikel Blog' : 'Katalog Produk'}</h1></div></header>
-        {tab === 'orders' ? <OrdersAdmin supabase={supabase} notify={notify} /> : tab === 'chat' ? <ChatAdmin supabase={supabase} notify={notify} /> : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
+        {/* Live Chat selalu terpasang (disembunyikan saja) supaya status ONLINE & notifikasi chat tetap jalan saat admin membuka menu lain */}
+        <div hidden={tab !== 'chat'}><ChatAdmin supabase={supabase} notify={notify} active={tab === 'chat'} /></div>
+        {tab === 'orders' ? <OrdersAdmin supabase={supabase} notify={notify} /> : tab === 'chat' ? null : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
           <SectionsAdmin sections={sections} onChange={s => { setSections(s); setSectionsDirty(true); }} upload={f => upload(f, 'sections', 'tombol "Simpan perubahan" di bawah')} onSave={saveSections} saving={busy === 'sections'} dirty={sectionsDirty} />
         ) : tab === 'site' ? (
           <div className="panel">
