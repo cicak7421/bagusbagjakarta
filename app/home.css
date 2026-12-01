@@ -412,81 +412,105 @@
 .toko .about2-legal{ margin:-4px 0 0; font-size:var(--fs-13); color:rgba(255,255,255,.6) }
 
 /* =====================================================================
-   HERO BERANDA (panel gelap premium + tumpukan foto) — components/storefront.tsx
+   HERO BERANDA (panel gelap + glow warna + bento foto produk) — components/storefront.tsx
    ===================================================================== */
 .toko .hx{ display:block; padding:var(--s-3) 0 0 }
 .toko .hx-panel{
   position:relative; isolation:isolate; overflow:hidden;
   display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s-7);
-  padding:var(--s-7) var(--s-5) var(--s-6); border-radius:24px; color:#fff;
+  padding:var(--s-7) var(--s-5) var(--s-6); border-radius:28px; color:#fff;
   background:
-    radial-gradient(70% 90% at 100% 0%, rgba(59,130,246,.35), transparent 60%),
-    radial-gradient(60% 80% at 0% 100%, rgba(99,102,241,.22), transparent 60%),
-    linear-gradient(160deg,#0b0f19 0%,#111827 55%,#0f172a 100%);
+    radial-gradient(55% 70% at 85% 10%, rgba(236,72,153,.28), transparent 60%),
+    radial-gradient(60% 80% at 100% 100%, rgba(99,102,241,.40), transparent 60%),
+    radial-gradient(50% 70% at 0% 100%, rgba(14,165,233,.18), transparent 60%),
+    linear-gradient(150deg,#070a12 0%,#0d1222 50%,#141a33 100%);
+  box-shadow:0 40px 80px -40px rgba(15,23,42,.6);
 }
-.toko .hx-panel::before{ /* grid halus */
-  content:""; position:absolute; inset:0; z-index:-1; opacity:.5;
-  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
-  background-size:44px 44px;
-  -webkit-mask-image:radial-gradient(80% 70% at 70% 40%,#000,transparent); mask-image:radial-gradient(80% 70% at 70% 40%,#000,transparent);
+.toko .hx-panel::before{ /* titik halus */
+  content:""; position:absolute; inset:0; z-index:-1; opacity:.55;
+  background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.2px);
+  background-size:22px 22px;
+  -webkit-mask-image:radial-gradient(70% 70% at 25% 40%,#000,transparent); mask-image:radial-gradient(70% 70% at 25% 40%,#000,transparent);
+}
+.toko .hx-panel::after{ /* garis tepi bercahaya */
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.06);
 }
 .toko .hx-copy{ min-width:0; align-self:center }
-.toko .hx-kicker{ display:inline-flex; align-items:center; gap:10px; margin:0 0 var(--s-5); padding:6px 14px 6px 10px; border:1px solid rgba(255,255,255,.14); border-radius:999px; background:rgba(255,255,255,.06); font:var(--w-semi) 12.5px/1.3 var(--font-sans); color:rgba(255,255,255,.85) }
-.toko .hx-dot{ width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 4px rgba(34,197,94,.2) }
-.toko.toko .hx-title{ margin:0; color:#fff; font:var(--w-bold) clamp(36px,4.4vw + 12px,64px)/1.03 var(--font-sans); letter-spacing:-.035em; max-width:14ch; text-wrap:balance }
-.toko .hx-hl{ background:linear-gradient(90deg,#93c5fd,#c4b5fd 60%,#f9a8d4); -webkit-background-clip:text; background-clip:text; color:transparent }
-.toko .hx-lead{ margin:var(--s-5) 0 0; max-width:44ch; color:rgba(255,255,255,.72); font-size:var(--fs-18); line-height:1.6 }
-.toko .hx-cta{ display:flex; flex-wrap:wrap; gap:var(--s-3); margin-top:var(--s-6) }
-.toko .hx-btn-main{ background:#fff; border-color:#fff; color:#0b0f19; font-weight:var(--w-bold) }
-.toko .hx-btn-main:hover{ background:#e5e7eb; border-color:#e5e7eb; color:#0b0f19 }
-.toko .hx-btn-wa{ background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.22); color:#fff }
-.toko .hx-btn-wa:hover{ background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.35); color:#fff }
-.toko .hx-btn-wa svg{ color:#4ade80 }
-.toko .hx-panel :focus-visible{ outline-color:#93c5fd }
-.toko .hx-trust{ display:flex; flex-wrap:wrap; gap:var(--s-2) var(--s-5); margin:var(--s-6) 0 0; padding:var(--s-5) 0 0; list-style:none; border-top:1px solid rgba(255,255,255,.1) }
-.toko .hx-trust li{ display:inline-flex; align-items:center; gap:8px; font-size:var(--fs-14); color:rgba(255,255,255,.78) }
-.toko .hx-trust svg{ color:#93c5fd; flex:none }
-
-/* tumpukan foto */
-.toko .hx-art{ position:relative; min-height:340px; display:grid; place-items:center }
-.toko .hx-card{ position:absolute; display:block; width:min(62%,300px); padding:10px 10px 12px; border-radius:20px; background:#fff; color:var(--ink); text-decoration:none; box-shadow:0 30px 60px -20px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08); transition:transform .35s var(--ease) }
-.toko .hx-ph{ aspect-ratio:1/1; border-radius:14px; overflow:hidden; background:#f5f6f8 }
-.toko .hx-ph img{ width:100%; height:100%; object-fit:cover }
-.toko .hx-cap{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:10px 4px 0 }
-.toko .hx-cap b{ font:var(--w-bold) var(--fs-14)/1.2 var(--font-sans) }
-.toko .hx-cap small{ font-size:var(--fs-12); color:var(--mute); white-space:nowrap }
-.toko .hx-card--0{ z-index:3; transform:rotate(-2deg) }
-.toko .hx-card--1{ z-index:2; width:min(46%,220px); transform:translate(-62%,-4%) rotate(-10deg); opacity:.96 }
-.toko .hx-card--2{ z-index:1; width:min(46%,220px); transform:translate(62%,6%) rotate(9deg); opacity:.96 }
-.toko .hx-card--1 .hx-cap small,.toko .hx-card--2 .hx-cap small{ display:none }
-@media (hover:hover){
-  .toko .hx-card:hover{ z-index:4 }
-  .toko .hx-card--0:hover{ transform:rotate(0) translateY(-6px) }
-  .toko .hx-card--1:hover{ transform:translate(-66%,-8%) rotate(-6deg) }
-  .toko .hx-card--2:hover{ transform:translate(66%,2%) rotate(5deg) }
+.toko .hx-kicker{ display:inline-flex; align-items:center; gap:10px; margin:0 0 var(--s-5); padding:7px 14px 7px 10px; border:1px solid rgba(255,255,255,.14); border-radius:999px; background:rgba(255,255,255,.06); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); font:var(--w-semi) 12.5px/1.3 var(--font-sans); color:rgba(255,255,255,.88) }
+.toko .hx-dot{ width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 4px rgba(34,197,94,.22); animation:hx-pulse 2.4s ease-in-out infinite }
+@keyframes hx-pulse{ 50%{ box-shadow:0 0 0 7px rgba(34,197,94,.05) } }
+.toko.toko .hx-title{ margin:0; color:#fff; font:800 clamp(38px,4.6vw + 12px,70px)/1.0 var(--font-sans); letter-spacing:-.045em; max-width:13ch; text-wrap:balance }
+.toko .hx-hl{ position:relative; display:inline-block; background:linear-gradient(95deg,#fde68a 0%,#f9a8d4 45%,#a5b4fc 100%); -webkit-background-clip:text; background-clip:text; color:transparent; padding-bottom:.06em }
+.toko .hx-hl::after{ /* coretan stabilo */
+  content:""; position:absolute; left:-2%; right:-2%; bottom:-.02em; height:.14em; border-radius:99px; z-index:-1;
+  background:linear-gradient(95deg,rgba(253,230,138,.55),rgba(249,168,212,.45),rgba(165,180,252,.4)); filter:blur(1px);
 }
-.toko .hx-chip{ position:absolute; z-index:5; display:grid; gap:1px; padding:10px 14px; border-radius:14px; background:rgba(255,255,255,.96); color:var(--ink); box-shadow:0 16px 30px -12px rgba(0,0,0,.5); line-height:1.15 }
-.toko .hx-chip small{ font-size:11.5px; color:var(--mute) }
-.toko .hx-chip b{ font:var(--w-bold) var(--fs-18)/1.1 var(--font-sans); letter-spacing:-.02em }
-.toko .hx-chip em{ font-style:normal; font-size:12px; font-weight:var(--w-semi); color:var(--mute) }
-.toko .hx-chip--price{ top:2%; left:0 }
-.toko .hx-chip--count{ bottom:4%; right:0 }
-.toko .hx-chip--deal{ top:6%; right:2%; background:#22c55e; color:#052e16 }
-.toko .hx-chip--deal small{ color:#064e3b }
-.toko .hx-chip--deal b{ font-size:var(--fs-14) }
+.toko .hx-lead{ margin:var(--s-5) 0 0; max-width:42ch; color:rgba(255,255,255,.72); font-size:var(--fs-18); line-height:1.6 }
+.toko .hx-cta{ display:flex; flex-wrap:wrap; gap:var(--s-3); margin-top:var(--s-6) }
+.toko .hx-btn-main{ background:linear-gradient(180deg,#fff,#e9ecf5); border-color:#fff; color:#0b0f19; font-weight:var(--w-bold); box-shadow:0 10px 30px -8px rgba(165,180,252,.55) }
+.toko .hx-btn-main svg{ transition:transform .25s var(--ease) }
+.toko .hx-btn-main:hover{ background:#fff; border-color:#fff; color:#0b0f19 }
+.toko .hx-btn-main:hover svg{ transform:translateX(3px) }
+.toko .hx-btn-wa{ background:rgba(34,197,94,.12); border-color:rgba(74,222,128,.35); color:#fff }
+.toko .hx-btn-wa:hover{ background:rgba(34,197,94,.2); border-color:rgba(74,222,128,.6); color:#fff }
+.toko .hx-btn-wa svg{ color:#4ade80 }
+.toko .hx-panel :focus-visible{ outline-color:#a5b4fc }
+.toko .hx-trust{ display:flex; flex-wrap:wrap; gap:var(--s-2); margin:var(--s-5) 0 0; padding:0; list-style:none }
+.toko .hx-trust li{ display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); font-size:var(--fs-13); color:rgba(255,255,255,.82) }
+.toko .hx-trust svg{ color:#a5b4fc; flex:none }
+.toko .hx-stats{ display:flex; flex-wrap:wrap; gap:var(--s-4) var(--s-6); margin:var(--s-6) 0 0; padding:var(--s-5) 0 0; border-top:1px solid rgba(255,255,255,.1) }
+.toko .hx-stats div{ display:flex; flex-direction:column-reverse; gap:2px }
+.toko .hx-stats dt{ font-size:var(--fs-12); color:rgba(255,255,255,.55); letter-spacing:.02em }
+.toko .hx-stats dd{ margin:0; font:var(--w-bold) clamp(20px,1.4vw + 10px,28px)/1.1 var(--font-sans); letter-spacing:-.03em; color:#fff }
+.toko .hx-stats em{ font-style:normal; font-size:.5em; font-weight:var(--w-semi); color:rgba(255,255,255,.55); margin-left:2px }
+
+/* bento foto */
+.toko .hx-art{ position:relative; display:grid; gap:12px; grid-template-columns:2fr 1fr; align-self:center; align-content:center }
+.toko .hx-art--1{ grid-template-columns:1fr }
+.toko .hx-art--1 .hx-tile--0{ aspect-ratio:4/3 }
+.toko .hx-art--0{ display:none }
+.toko .hx-glow{ position:absolute; inset:8% 6%; z-index:-1; border-radius:50%; background:radial-gradient(closest-side,rgba(167,139,250,.55),rgba(236,72,153,.25) 55%,transparent); filter:blur(40px); pointer-events:none }
+.toko .hx-tile{ position:relative; display:block; overflow:hidden; border-radius:20px; background:#f4f1ec; text-decoration:none; color:#fff; box-shadow:0 24px 50px -22px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.1); transition:transform .4s var(--ease),box-shadow .4s var(--ease) }
+.toko .hx-tile img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .6s var(--ease) }
+.toko .hx-tile::after{ content:""; position:absolute; inset:auto 0 0; height:55%; background:linear-gradient(to top,rgba(7,10,18,.78),transparent); pointer-events:none }
+.toko .hx-tile{ aspect-ratio:1/1 }
+.toko .hx-tile--0{ grid-row:1 / span 2; aspect-ratio:auto }
+.toko .hx-cap{ position:absolute; z-index:1; left:14px; right:14px; bottom:12px; display:flex; flex-direction:column; gap:2px; text-shadow:0 1px 8px rgba(0,0,0,.35) }
+.toko .hx-cap b{ font:var(--w-bold) var(--fs-16)/1.2 var(--font-sans); letter-spacing:-.01em }
+.toko .hx-cap small{ font-size:var(--fs-12); color:rgba(255,255,255,.82) }
+.toko .hx-tile--0 .hx-cap{ right:60px; bottom:16px; left:16px }
+.toko .hx-tile--0 .hx-cap b{ font-size:var(--fs-20,20px) }
+.toko .hx-go{ position:absolute; z-index:1; right:14px; bottom:14px; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#fff; color:#0b0f19; box-shadow:0 8px 20px -6px rgba(0,0,0,.5); transition:transform .3s var(--ease) }
+@media (hover:hover){
+  .toko .hx-tile:hover{ transform:translateY(-4px); box-shadow:0 30px 60px -22px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.2) }
+  .toko .hx-tile:hover img{ transform:scale(1.05) }
+  .toko .hx-tile:hover .hx-go{ transform:rotate(-45deg) }
+}
+.toko .hx-badge{ /* stiker diskon bulat */
+  position:absolute; z-index:3; top:-14px; right:-10px; display:grid; place-content:center; justify-items:center;
+  width:92px; height:92px; border-radius:50%; transform:rotate(12deg);
+  background:radial-gradient(circle at 30% 25%,#fef08a,#facc15 60%,#eab308); color:#1c1917;
+  box-shadow:0 14px 30px -10px rgba(250,204,21,.6),inset 0 0 0 3px rgba(255,255,255,.35); line-height:1
+}
+.toko .hx-badge b{ font:800 26px/1 var(--font-sans); letter-spacing:-.04em }
+.toko .hx-badge small{ font:var(--w-bold) 10.5px/1.2 var(--font-sans); text-transform:uppercase; letter-spacing:.08em }
 
 @media (max-width:639.98px){
-  .toko .hx-panel{ padding:var(--s-6) var(--s-4) var(--s-5); border-radius:20px; gap:var(--s-6) }
-  .toko .hx-art{ min-height:300px }
-  .toko .hx-card--0{ width:58% }
-  .toko .hx-card--1{ width:42%; transform:translate(-58%,-2%) rotate(-10deg) }
-  .toko .hx-card--2{ width:42%; transform:translate(58%,6%) rotate(9deg) }
-  .toko .hx-chip{ padding:8px 11px }
-  .toko .hx-chip b{ font-size:var(--fs-16) }
+  .toko .hx-panel{ padding:var(--s-6) var(--s-4) var(--s-5); border-radius:22px; gap:var(--s-6) }
+  .toko .hx-art{ gap:8px }
+  .toko .hx-tile{ border-radius:16px }
+  .toko .hx-cap{ left:10px; right:10px; bottom:8px }
+  .toko .hx-cap b{ font-size:var(--fs-14) }
+  .toko .hx-tile--0 .hx-cap{ right:52px }
+  .toko .hx-tile--1 .hx-cap small,.toko .hx-tile--2 .hx-cap small{ display:none }
+  .toko .hx-tile--1 .hx-cap b,.toko .hx-tile--2 .hx-cap b{ font-size:var(--fs-12) }
+  .toko .hx-badge{ width:74px; height:74px; top:-12px; right:-6px }
+  .toko .hx-badge b{ font-size:21px }
   .toko .hx-cta .btn{ flex:1 1 auto }
+  .toko .hx-stats{ gap:var(--s-4) }
 }
 @media (min-width:900px){
-  .toko .hx-panel{ grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:var(--s-6); padding:var(--s-8) var(--s-7) var(--s-7) }
-  .toko .hx-art{ min-height:440px }
+  .toko .hx-panel{ grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:var(--s-7); padding:var(--s-8) var(--s-7) }
 }
-@media (prefers-reduced-motion:reduce){ .toko .hx-card{ transition:none } }
+@media (prefers-reduced-motion:reduce){ .toko .hx-tile,.toko .hx-tile img,.toko .hx-go,.toko .hx-btn-main svg{ transition:none } .toko .hx-dot{ animation:none } }

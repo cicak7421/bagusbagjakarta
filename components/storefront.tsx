@@ -94,30 +94,36 @@ export default function Storefront({ settings, products, sections, checkout }: {
                 <a className="btn btn-lg hx-btn-wa" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Konsultasi gratis</a>
               </div>
               <ul className="hx-trust" aria-label="Keunggulan">
-                <li><BadgeCheck size={16} aria-hidden="true" /> Bisa custom logo &amp; motif</li>
+                <li><BadgeCheck size={16} aria-hidden="true" /> Custom logo &amp; motif</li>
                 <li><PackageCheck size={16} aria-hidden="true" /> Ready stock{minMoq > 0 ? `, min. ${num(minMoq)} pcs` : ''}</li>
-                <li><MapPin size={16} aria-hidden="true" /> Kirim ke seluruh Indonesia</li>
+                <li><MapPin size={16} aria-hidden="true" /> Kirim se-Indonesia</li>
               </ul>
+              <dl className="hx-stats">
+                <div><dt>Desain siap pesan</dt><dd className="num">{num(total)}+</dd></div>
+                {cheapest && <div><dt>Harga mulai</dt><dd className="num">{money(cheapest.price)}<em>/pcs</em></dd></div>}
+                {maxDiscount > 0 && <div><dt>Diskon grosir</dt><dd className="num">s.d. {maxDiscount}%</dd></div>}
+              </dl>
             </div>
 
-            <div className="hx-art" aria-hidden={heroCards.length === 0 ? true : undefined}>
+            <div className={`hx-art hx-art--${heroCards.length}`} aria-hidden={heroCards.length === 0 ? true : undefined}>
+              <span className="hx-glow" aria-hidden="true" />
               {heroCards.map((h, i) => (
-                <a className={`hx-card hx-card--${i}`} key={h.href + i} href={h.href} tabIndex={i === 0 ? 0 : -1}>
-                  <div className="hx-ph">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      {...responsiveImg(h.image, i === 0 ? [384, 640, 828] : [256, 384, 640], i === 0 ? '(max-width: 639px) 56vw, 28vw' : '(max-width: 639px) 40vw, 18vw')}
-                      alt={h.alt} width={800} height={800}
-                      {...(i === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
-                      decoding="async"
-                    />
-                  </div>
-                  <span className="hx-cap"><b>{h.label}</b>{h.from > 0 && <small className="num">mulai {money(h.from)}/pcs</small>}</span>
+                <a className={`hx-tile hx-tile--${i}`} key={h.href + i} href={h.href} tabIndex={i === 0 ? 0 : -1}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    {...responsiveImg(h.image, i === 0 ? [384, 640, 828] : [256, 384, 640], i === 0 ? '(max-width: 639px) 60vw, 26vw' : '(max-width: 639px) 36vw, 16vw')}
+                    alt={h.alt} width={800} height={800}
+                    {...(i === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
+                    decoding="async"
+                  />
+                  <span className="hx-cap">
+                    <b>{h.label}</b>
+                    {h.from > 0 && <small className="num">mulai {money(h.from)}</small>}
+                  </span>
+                  {i === 0 && <span className="hx-go" aria-hidden="true"><ArrowRight size={16} /></span>}
                 </a>
               ))}
-              {cheapest && <span className="hx-chip hx-chip--price"><small>Harga mulai</small><b className="num">{money(cheapest.price)}<em>/pcs</em></b></span>}
-              <span className="hx-chip hx-chip--count"><b className="num">{num(total)}+</b><small>desain siap pesan</small></span>
-              {maxDiscount > 0 && <span className="hx-chip hx-chip--deal"><b>Diskon grosir</b><small>hingga {maxDiscount}%</small></span>}
+              {maxDiscount > 0 && <span className="hx-badge" aria-hidden="true"><small>hemat</small><b>{maxDiscount}%</b><small>grosir</small></span>}
             </div>
           </div>
         </section>
