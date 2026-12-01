@@ -125,7 +125,7 @@ export default function LiveChat({ waHref }: { waHref: string }) {
             <span className="lc-avatar" aria-hidden="true">TJE</span>
             <div>
               <b>Tre Joy Ease</b>
-              <small>{online === null ? 'Memeriksa status…' : online ? <><i className="lc-on" /> CS online · biasanya membalas dalam beberapa menit</> : <><i className="lc-off" /> CS sedang offline</>}</small>
+              <small>{online === null ? 'Memeriksa status…' : online ? <><i className="lc-on" /> Customer Service online</> : <><i className="lc-off" /> Customer Service sedang offline</>}</small>
             </div>
             <button type="button" className="lc-x" onClick={() => setOpen(false)} aria-label="Tutup chat"><X size={18} /></button>
           </header>
@@ -134,7 +134,7 @@ export default function LiveChat({ waHref }: { waHref: string }) {
             <div className="lc-msg lc-admin"><p>{greeting}</p></div>
             {!showForm && (
               <div className="lc-offline">
-                <p>CS kami sedang tidak online. Untuk respon cepat, chat langsung lewat WhatsApp.</p>
+                <p>Customer Service kami sedang tidak online. Untuk respon cepat, chat langsung lewat WhatsApp.</p>
                 <a className="btn btn-wa btn-block" href={waHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Chat via WhatsApp</a>
                 {!unavailable && <button type="button" className="linkbtn" onClick={() => setLeaveMsg(true)}>Atau tinggalkan pesan di sini</button>}
               </div>
@@ -145,7 +145,7 @@ export default function LiveChat({ waHref }: { waHref: string }) {
               </div>
             ))}
             {token && online === false && (
-              <p className="lc-note">CS sedang offline, balasan bisa lebih lama. Butuh cepat? <a href={waHref} target="_blank" rel="noopener noreferrer">WhatsApp</a></p>
+              <p className="lc-note">Customer Service sedang offline, balasan bisa lebih lama. Butuh cepat? <a href={waHref} target="_blank" rel="noopener noreferrer">WhatsApp</a></p>
             )}
           </div>
 

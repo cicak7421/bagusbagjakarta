@@ -105,7 +105,7 @@ Pengamanan pembayaran: nominal selalu dari database; Server Key hanya di server;
 5. Isi `NEXT_PUBLIC_SITE_URL` dengan domain baru; domain lama di `OLD_HOSTS` otomatis dialihkan 301. Perbarui **Payment Notification URL** Midtrans dan **Site URL/Redirect URLs** Supabase ke domain baru.
 6. Optimasi gambar memakai `sharp` (sudah ikut terpasang). Cache halaman ISR disimpan di disk server, jadi pakai satu instance atau disk persisten.
 
-## Live chat (CS online → chat di website, offline → WhatsApp)
+## Live chat (Customer Service online → chat di website, offline → WhatsApp)
 1. Supabase → SQL Editor → jalankan `supabase/live-chat.sql` (sekali saja; aman diulang).
 2. Admin → **Live Chat** → klik tombol **OFFLINE** sampai menjadi **ONLINE**. Selama tab admin itu terbuka (HP/laptop), pengunjung melihat "CS online" dan bisa chat langsung. Klik **Izinkan notifikasi** supaya ada notifikasi + bunyi saat chat masuk.
 3. Tutup tab / klik OFFLINE → dalam ±1,5 menit pengunjung otomatis diarahkan ke WhatsApp (tetap bisa meninggalkan pesan yang muncul di inbox).
