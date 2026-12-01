@@ -62,7 +62,7 @@ function OrderCard({ o, supabase, notify, onSaved }: { o: Order; supabase: Supab
         </ul>
         <div className="ord-info">
           <p><b>Kirim ke</b><br />{o.customer_name} · {o.customer_phone}<br />{[o.shipping_address, o.shipping_city, o.shipping_postal_code].filter(Boolean).join(', ')}<br />{o.customer_email}</p>
-          <p><b>Pembayaran</b><br />{PAYMENT_STATUS_LABEL[o.payment_status]} ({o.payment_method === 'qris' ? 'QRIS' : 'manual'}){o.paid_at && <><br />{fmtDateTime(o.paid_at)}</>}{o.payment_ref && <><br /><small>Ref Midtrans: {o.payment_ref}</small></>}</p>
+          <p><b>Pembayaran</b><br />{PAYMENT_STATUS_LABEL[o.payment_status]} ({o.payment_method === 'qris' ? 'QRIS' : 'transfer manual'}){o.paid_at && <><br />{fmtDateTime(o.paid_at)}</>}{o.payment_ref && <><br /><small>Ref Midtrans: {o.payment_ref}</small></>}</p>
           {o.notes && <p><b>Catatan customer</b><br />{o.notes}</p>}
         </div>
         <div className="ord-form">

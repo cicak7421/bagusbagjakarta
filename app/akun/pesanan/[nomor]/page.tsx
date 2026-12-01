@@ -8,7 +8,6 @@ import { safeUrl } from '@/lib/safe';
 import { optimizedSrc } from '@/lib/img';
 import { midtransConfigured } from '@/lib/midtrans';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { ShipNote } from '@/components/site-chrome';
 import { CopyButton } from '@/components/account-view';
 import PayPanel from '@/components/pay-panel';
 import {
@@ -42,8 +41,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const cancelled = o.status === 'cancelled';
   const overLimit = o.total > QRIS_MAX_AMOUNT;
   const qrisAvailable = o.payment_method === 'qris' && !overLimit && midtransConfigured() && !!createAdminClient();
-  const waText = `Halo ${settings.company_name}, saya ingin konfirmasi pesanan ${o.order_number} (total ${money(o.total)}).`;
-  const waHref = `https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}?text=${encodeURIComponent(waText)}`;
+  const waBase = `https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}?text=`;
+  // Ongkir belum tercantum (mis. secret key belum dipasang) → customer minta total final ke admin dulu sebelum transfer
+  const shippingSet = o.shipping_cost > 0;
+  const waText = shippingSet
+    ? `Halo ${settings.company_name}, saya ingin bertanya tentang pesanan ${o.order_number} (total ${money(o.total)}).`
+    : `Halo ${settings.company_name}, saya sudah membuat pesanan ${o.order_number} (subtotal ${money(o.subtotal)}). Mohon info ongkos kirim dan total yang harus ditransfer.`;
+  const waHref = waBase + encodeURIComponent(waText);
+  const waPaidHref = waBase + encodeURIComponent(`Halo ${settings.company_name}, saya sudah transfer untuk pesanan ${o.order_number} sebesar ${money(o.total)}. Berikut bukti transfernya:`);
   const addr = [o.shipping_address, o.shipping_city, o.shipping_postal_code].filter(Boolean).join(', ');
   const items = o.order_items ?? [];
   const pcs = items.reduce((a, i) => a + i.qty, 0);
@@ -99,7 +104,6 @@ export default async function OrderPage({ params, searchParams }: Props) {
               <div><dt>Ongkos kirim{o.courier && o.shipping_cost > 0 ? <small className="sums-sub">{o.courier}</small> : null}</dt><dd>{o.shipping_cost > 0 ? money(o.shipping_cost) : <span className="badge">Dikonfirmasi admin</span>}</dd></div>
               <div className="grand"><dt>Total</dt><dd>{money(o.total)}</dd></div>
             </dl>
-            {!cancelled && o.shipping_cost <= 0 && <ShipNote settings={settings} />}
           </section>
 
           <section className="boxed" aria-labelledby="ship-title">
@@ -122,7 +126,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
         <aside className="orderside" aria-label="Pembayaran">
           {paying ? (
-            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} />
+            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} waPaidHref={waPaidHref} paymentInfo={settings.payment_info} shippingSet={shippingSet} />
           ) : (
             <div className="paypanel">
               <h2>Pembayaran</h2>

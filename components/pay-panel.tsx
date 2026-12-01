@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Clock, MessageCircle, QrCode, RefreshCw } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Clock, Landmark, MessageCircle, QrCode, RefreshCw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { money } from '@/lib/format';
 
@@ -14,6 +14,12 @@ type Props = {
   qrisAvailable: boolean;
   overLimit: boolean;
   waHref: string;
+  /** Info rekening dari Pengaturan Website (payment_info). */
+  paymentInfo?: string;
+  /** Ongkir sudah tercantum di total? Kalau belum, customer menunggu konfirmasi total dari admin dulu. */
+  shippingSet?: boolean;
+  /** Link WhatsApp berisi pesan "sudah transfer" untuk pesanan ini. */
+  waPaidHref?: string;
 };
 
 const fmtLeft = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
@@ -87,14 +93,30 @@ export default function PayPanel(p: Props) {
   return (
     <div className="paypanel receipt">
       <h2>Pembayaran</h2>
-      <div className="paytotal"><span>Total tagihan</span><b className="num">{money(p.total)}</b></div>
+      <div className="paytotal"><span>{p.qrisAvailable || p.shippingSet !== false ? 'Total tagihan' : 'Subtotal (ongkir menyusul)'}</span><b className="num">{money(p.total)}</b></div>
 
       {!p.qrisAvailable ? (
         <>
-          <p className="paynote">{p.overLimit
-            ? 'Total pesanan di atas Rp 10.000.000 (batas QRIS). Pembayaran dilakukan lewat transfer bank, detail rekening dikirim admin.'
-            : 'Pesanan kamu sudah kami terima. Pembayaran dilakukan lewat transfer bank: klik tombol di bawah, admin akan mengirim detail rekening dan ongkos kirim.'}</p>
-          <a className="btn btn-wa btn-lg btn-block" href={p.waHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Konfirmasi via WhatsApp</a>
+          <p className="paymode"><Landmark size={18} aria-hidden="true" /> <b>Transfer bank manual</b></p>
+          {p.shippingSet ? (
+            <ol className="paysteps">
+              <li>Transfer tepat <b className="num">{money(p.total)}</b> ke rekening di bawah.</li>
+              <li>Klik <b>Konfirmasi sudah transfer</b> dan kirim foto/screenshot bukti transfer ke admin.</li>
+              <li>Admin mengecek pembayaran, lalu status pesanan berubah menjadi <b>Sudah dibayar</b>.</li>
+            </ol>
+          ) : (
+            <ol className="paysteps">
+              <li>Klik <b>Minta total tagihan</b>. Admin mengonfirmasi ongkos kirim dan total akhir lewat WhatsApp.</li>
+              <li>Transfer sesuai total dari admin ke rekening di bawah.</li>
+              <li>Kirim foto/screenshot bukti transfer di chat yang sama. Admin akan menandai pesanan <b>Sudah dibayar</b>.</li>
+            </ol>
+          )}
+          {p.paymentInfo?.trim() && <div className="bankinfo"><span>Rekening pembayaran</span><p>{p.paymentInfo.trim()}</p></div>}
+          {p.overLimit && <p className="msg"><AlertCircle aria-hidden="true" /><span>Total di atas Rp 10.000.000, pembayaran hanya lewat transfer bank.</span></p>}
+          {p.shippingSet
+            ? <a className="btn btn-wa btn-lg btn-block" href={p.waPaidHref || p.waHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Konfirmasi sudah transfer</a>
+            : <a className="btn btn-wa btn-lg btn-block" href={p.waHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Minta total tagihan via WhatsApp</a>}
+          {p.shippingSet && <a className="btn btn-outline btn-block" href={p.waHref} target="_blank" rel="noopener noreferrer">Tanya admin dulu</a>}
         </>
       ) : active ? (
         <>

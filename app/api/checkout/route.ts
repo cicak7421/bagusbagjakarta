@@ -5,6 +5,7 @@ import { isOrderNumber } from '@/lib/orders';
 import { money } from '@/lib/format';
 import { optionCourierText } from '@/lib/shipping';
 import { quoteShipping } from '@/lib/shipping-server';
+import { qrisReady } from '@/lib/payments';
 
 export const dynamic = 'force-dynamic';
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: noStore });
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
   let shippingSaved = false;
   if (admin) {
     const { data: upd, error: e2 } = await admin.from('orders')
-      .update({ shipping_cost: chosen.cost, courier: optionCourierText(chosen) })
+      .update({ shipping_cost: chosen.cost, courier: optionCourierText(chosen), payment_method: qrisReady() ? 'qris' : 'manual' })
       .eq('order_number', no).eq('user_id', user.id).eq('status', 'pending_payment').select('id');
     shippingSaved = !e2 && !!upd?.length;
     if (!shippingSaved) {

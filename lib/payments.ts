@@ -5,10 +5,11 @@
  * Aktif/tidaknya ditentukan di SERVER (ada Server Key + database pesanan terpasang),
  * bukan lewat env NEXT_PUBLIC_*, supaya tidak bisa "dinyalakan" dari browser.
  */
-export type PaymentMethod = { id: 'qris' | 'whatsapp'; name: string; description: string };
+export type PaymentMethod = { id: 'qris' | 'transfer' | 'whatsapp'; name: string; description: string };
 
 export const paymentMethods: PaymentMethod[] = [
   { id: 'qris', name: 'QRIS (e-wallet & m-banking)', description: 'Checkout di website, scan kode QR, pesanan terkonfirmasi otomatis. Maksimal Rp 10 juta per transaksi.' },
+  { id: 'transfer', name: 'Transfer bank (konfirmasi admin)', description: 'Setelah pesanan dibuat, transfer ke rekening yang tertera di halaman pesanan, lalu kirim bukti transfer ke admin lewat WhatsApp.' },
   { id: 'whatsapp', name: 'Pesan via WhatsApp', description: 'Untuk order besar, custom, atau transfer bank: tim kami bantu cek stok dan kirim detail pembayaran.' },
 ];
 
