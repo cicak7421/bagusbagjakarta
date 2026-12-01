@@ -40,14 +40,15 @@ const nextConfig = {
   // CSS sengaja TIDAK disisipkan ke HTML (experimental.inlineCss mati): lembar gaya toko besar dan dipakai
   // semua halaman, jadi lebih hemat sebagai file statis yang di-cache sekali daripada terulang di tiap dokumen
   // (dengan inlineCss tiap halaman membawa CSS dua kali: di <style> dan di payload RSC).
-  // Domain lama dialihkan permanen ke domain resmi (NEXT_PUBLIC_SITE_URL) supaya Google hanya mengindeks satu alamat.
-  // /api tidak ikut dialihkan (webhook pembayaran tidak mengikuti redirect). Isi OLD_HOSTS dipisah koma.
+  // Domain lama dialihkan permanen ke domain resmi supaya Google hanya mengindeks satu alamat.
+  // Domain resmi = NEXT_PUBLIC_SITE_URL, KECUALI env itu masih menunjuk ke domain lama (sama dengan lib/site.ts),
+  // maka dipakai https://trejoyease.vercel.app. Pindah ke domain sendiri? Isi NEXT_PUBLIC_SITE_URL dengan domain baru
+  // dan OLD_HOSTS=bagusbagjakarta.vercel.app,trejoyease.vercel.app. /api tidak ikut dialihkan (webhook pembayaran).
   async redirects() {
-    const site = process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : null;
-    const old = (process.env.OLD_HOSTS || "bagusbagjakarta.vercel.app,trejoyease.vercel.app").split(",").map(h => h.trim()).filter(Boolean)
-      .filter(h => !site || h !== site.host);
-    if (!site) return [];
-    return old.map(host => ({
+    const old = (process.env.OLD_HOSTS || "bagusbagjakarta.vercel.app").split(",").map(h => h.trim()).filter(Boolean);
+    const fromEnv = (process.env.NEXT_PUBLIC_SITE_URL || "").trim().replace(/\/+$/, "");
+    const site = new URL(fromEnv && !old.some(h => fromEnv.includes(h)) ? fromEnv : "https://trejoyease.vercel.app");
+    return old.filter(h => h !== site.host).map(host => ({
       source: "/:path((?!api/).*)",
       has: [{ type: "host", value: host }],
       destination: `${site.origin}/:path`,
