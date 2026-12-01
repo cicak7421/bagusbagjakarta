@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { PatternKey, Product, VariantOption } from '@/lib/types';
 import { safeHex, safeUrl, toInt } from '@/lib/safe';
+import { normalizeTiers } from '@/lib/discounts';
 
 export const PATTERNS: { key: PatternKey; label: string }[] = [
   { key: 'polos', label: 'Polos' },
@@ -51,6 +52,7 @@ export function normalizeProduct(p: Record<string, unknown>): Product {
     sizes: normalizeSizes(p.sizes),
     sku: typeof p.sku === 'string' && p.sku.trim() ? p.sku.trim().slice(0, 24) : null,
     images: normalizeImages(p.images),
+    qty_discounts: p.qty_discounts === null || p.qty_discounts === undefined ? null : normalizeTiers(p.qty_discounts),
   };
 }
 

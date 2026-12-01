@@ -652,3 +652,25 @@ body .toko.toko .prose h2{ letter-spacing:-.02em }
   .toko .lc-panel{ right:0; left:0; bottom:0; width:100%; height:min(88dvh,640px); border-radius:var(--r-lg) var(--r-lg) 0 0; padding-bottom:env(safe-area-inset-bottom) }
   .toko .lc-fab.is-open{ display:none }
 }
+
+/* =====================================================================
+   DISKON BERTINGKAT (components/product-buy.tsx, cart-view.tsx, checkout-form.tsx)
+   ===================================================================== */
+.toko .tiers{ margin:var(--s-5) 0 0; padding:var(--s-4); border:var(--bw) solid var(--line); border-radius:var(--r-md); background:var(--surface-2) }
+.toko .tiers-title{ margin:0 0 var(--s-3); font:var(--w-semi) var(--fs-14)/1.3 var(--font-sans); color:var(--ink) }
+.toko .tiers ul{ display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:var(--s-2); margin:0; padding:0; list-style:none }
+.toko .tiers button{ display:grid; gap:2px; width:100%; padding:var(--s-2) var(--s-3); border:var(--bw) solid var(--line); border-radius:var(--r-sm); background:var(--surface); text-align:left; cursor:pointer; font:inherit; color:var(--ink); transition:border-color var(--dur-1) }
+.toko .tiers button:hover{ border-color:var(--line-strong) }
+.toko .tiers li.on button{ border-color:var(--ok); box-shadow:inset 0 0 0 1px var(--ok); background:var(--ok-bg) }
+.toko .tiers button span{ font-size:var(--fs-12); color:var(--mute) }
+.toko .tiers button b{ font:var(--w-bold) var(--fs-18)/1.1 var(--font-sans); color:var(--ok) }
+.toko .tiers button small{ font-size:var(--fs-12); color:var(--ink-2) }
+.toko .tiers-next{ margin:var(--s-3) 0 0; font-size:var(--fs-13); color:var(--ink-2) }
+.toko .totalbox s,.toko .ln-was{ color:var(--mute); font-weight:var(--w-regular); margin-right:4px }
+.toko .totalbox em.badge{ display:flex; margin:6px 0 2px; font-style:normal; width:fit-content }
+.toko.toko .totalbox > span{ display:block; flex:1 1 0; min-width:0 }
+.toko.toko .totalbox em.badge{ height:auto; white-space:normal; line-height:1.35; padding:3px 8px; max-width:100% }
+.toko.toko .totalbox > span > small{ display:block; margin-top:2px }
+.toko .ln-unit .badge{ height:20px; font-size:11px }
+.toko .ln-nudge{ display:block; margin-top:4px; font-size:var(--fs-12); color:var(--ok); font-weight:var(--w-semi) }
+.toko .sums .sums-save dt,.toko .sums .sums-save dd{ color:var(--ok); font-weight:var(--w-semi) }

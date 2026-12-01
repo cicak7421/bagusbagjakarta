@@ -16,6 +16,8 @@ import { Toasts, useToasts } from '@/components/toast';
 import { DEFAULT_PROMO, normalizePromo, promoHasContent } from '@/lib/promo';
 import { PromoModal } from '@/components/promo-popup';
 import SectionsAdmin, { validateSections } from '@/components/sections-admin';
+import { ProductTierSetting, TierRows } from '@/components/tier-editor';
+import { normalizeTiers } from '@/lib/discounts';
 import { defaultSections, normalizeSections, type PageSections } from '@/lib/sections';
 
 const SITE_FIELDS = ['company_name', 'tagline', 'hero_title', 'hero_subtitle', 'address', 'google_maps_url', 'whatsapp_number', 'whatsapp_message'] as const;
@@ -132,10 +134,10 @@ export default function AdminPanel() {
     setBusy('site');
     try {
       const { data, error } = await supabase.from('site_settings')
-        .upsert({ ...clean, nav_links: navLinks, promo_popup: promo, id: clean.id || undefined, updated_at: new Date().toISOString() }).select().maybeSingle();
+        .upsert({ ...clean, qty_discounts: normalizeTiers(clean.qty_discounts), nav_links: navLinks, promo_popup: promo, id: clean.id || undefined, updated_at: new Date().toISOString() }).select().maybeSingle();
       if (error) return notify(`Gagal menyimpan: ${explain(error)}`, 'error');
       if (!data) return notify('Gagal menyimpan: database tidak mengubah data apa pun. Pastikan akun ini terdaftar sebagai admin (security.sql).', 'error');
-      setSettings({ ...clean, id: data.id ?? clean.id, nav_links: navLinks, promo_popup: promo });
+      setSettings({ ...clean, qty_discounts: normalizeTiers(clean.qty_discounts), id: data.id ?? clean.id, nav_links: navLinks, promo_popup: promo });
       refreshSite(); notify('Pengaturan website tersimpan dan sudah tampil di website.', 'success');
     } catch (e) { notify(`Gagal menyimpan: ${explain(e)}`, 'error'); }
     finally { setBusy(null); }
@@ -167,6 +169,7 @@ export default function AdminPanel() {
       price: Math.max(0, Number(p.price) || 0), stock_qty: toInt(p.stock_qty), min_order: toInt(p.min_order, 1),
       image_url: safeUrl(p.image_url), colors: normalizeOptions(p.colors), motifs: normalizeOptions(p.motifs), sizes: normalizeSizes(p.sizes), updated_at: new Date().toISOString(),
       sku: p.sku?.trim() ? p.sku.trim().toUpperCase().slice(0, 24) : null, images: normalizeImages(p.images),
+      ...(p.qty_discounts === undefined ? {} : { qty_discounts: p.qty_discounts === null ? null : normalizeTiers(p.qty_discounts) }),
     };
     setBusy(`product:${p.id}`);
     try {
@@ -254,6 +257,9 @@ export default function AdminPanel() {
               <button type="button" className="navadd" onClick={() => setPreviewPromo(true)} disabled={!promoHasContent(normalizePromo(promo))}><ExternalLink size={14} /> Pratinjau popup</button>
             </div>
             {previewPromo && <PromoModal promo={normalizePromo({ ...promo, enabled: true })} onClose={() => setPreviewPromo(false)} />}
+            <h2 style={{ marginTop: 8 }}>Diskon Bertingkat (Grosir)</h2>
+            <p className="hint">Berlaku untuk semua produk, dihitung per varian (warna/ukuran/motif yang sama). Produk tertentu bisa diberi tier khusus atau tanpa diskon di tab Produk &amp; Stok. Harga final dihitung ulang di server saat pesanan dibuat. Klik <b>Simpan perubahan</b> di bawah setelah mengubah.</p>
+            <TierRows tiers={settings.qty_discounts ?? []} onChange={t => setSettings(s => ({ ...s, qty_discounts: t }))} />
             <h2 style={{ marginTop: 8 }}>Menu Navigasi</h2>
             <p className="hint">Atur menu di bagian atas website. Isi link dengan <code>/#produk</code> untuk scroll ke bagian halaman, <code>/blog/nama-artikel</code> untuk membuka artikel, atau <code>https://…</code> untuk link luar. Centang &quot;Tab baru&quot; supaya link terbuka di tab baru.</p>
             <datalist id="navurls">{NAV_SUGGESTIONS.map(u => <option key={u} value={u} />)}{posts.map(p => <option key={p.slug} value={`/blog/${p.slug}`} label={p.title} />)}</datalist>
@@ -318,6 +324,7 @@ export default function AdminPanel() {
                     </div>
                     <div className="f3"><VariantEditor kind="color" items={p.colors} onChange={colors => patch(p.id, { colors })} upload={f => upload(f, 'variants')} /></div>
                     <div className="f3"><VariantEditor kind="size" items={p.sizes ?? []} onChange={sizes => patch(p.id, { sizes })} upload={f => upload(f, 'variants')} /></div>
+                    <div className="f3"><ProductTierSetting value={p.qty_discounts} global={normalizeTiers(settings.qty_discounts)} onChange={qty_discounts => patch(p.id, { qty_discounts })} /></div>
                     <div className="f3"><VariantEditor kind="motif" items={p.motifs} onChange={motifs => patch(p.id, { motifs })} upload={f => upload(f, 'variants')} /></div>
                   </div>
                   <div className="rowactions">

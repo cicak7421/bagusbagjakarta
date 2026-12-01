@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Info, Lock } from 'lucide-react';
-import { cartTotal, clearCart, useCart } from '@/lib/cart';
+import { cartSaved, cartTotal, clearCart, lineInfo, useCart } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { optimizedSrc } from '@/lib/img';
 import { safeUrl } from '@/lib/safe';
@@ -33,6 +33,7 @@ export default function CheckoutForm({ profile, email, qris = false, shipLive = 
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const total = cartTotal(items);
+  const saved = cartSaved(items);
   const pcs = cartPcs(items);
   const shipCost = ship.option?.cost ?? 0;
   const grand = total + shipCost;
@@ -92,8 +93,8 @@ export default function CheckoutForm({ profile, email, qris = false, shipLive = 
         <li key={i.key}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {safeUrl(i.image) ? <img src={optimizedSrc(safeUrl(i.image), 256)} alt="" width={48} height={48} loading="lazy" decoding="async" /> : <span className="noimg64" />}
-          <span className="ln-main"><b>{i.name}</b><small>{[lineLabel(i), `${i.qty.toLocaleString('id-ID')} pcs`].filter(Boolean).join(' · ')}</small></span>
-          <b className="ln-total">{money(i.unit * i.qty)}</b>
+          <span className="ln-main"><b>{i.name}</b><small>{[lineLabel(i), `${i.qty.toLocaleString('id-ID')} pcs`, lineInfo(i).percent > 0 ? `diskon ${lineInfo(i).percent}%` : ''].filter(Boolean).join(' · ')}</small></span>
+          <b className="ln-total">{money(lineInfo(i).total)}</b>
         </li>
       ))}
     </ul>
@@ -155,6 +156,7 @@ export default function CheckoutForm({ profile, email, qris = false, shipLive = 
           <div className="only-lg">{lines}</div>
           <dl className="sums">
             <div><dt>Subtotal ({items.length} jenis · {pcs.toLocaleString('id-ID')} pcs)</dt><dd>{money(total)}</dd></div>
+            {saved > 0 && <div className="sums-save"><dt>Termasuk hemat diskon grosir</dt><dd>−{money(saved)}</dd></div>}
             <div>
               <dt>Ongkos kirim{ship.option && <small className="sums-sub">{ship.option.id.startsWith('tabel:') ? ship.option.courier : `${ship.option.courier} ${ship.option.service}`} · {ship.option.etd}</small>}</dt>
               <dd>{ship.loading ? <span className="skel sums-skel" /> : ship.option ? money(shipCost) : <span className="badge">Pilih tujuan</span>}</dd>

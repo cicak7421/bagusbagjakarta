@@ -213,6 +213,20 @@ drop trigger if exists orders_before_update on public.orders;
 create trigger orders_before_update before update on public.orders
   for each row execute function public.orders_before_update();
 
+-- ---------- Diskon bertingkat (lihat supabase/qty-discounts.sql) ----------
+alter table public.site_settings add column if not exists qty_discounts jsonb not null default '[]'::jsonb;
+alter table public.products add column if not exists qty_discounts jsonb;
+alter table public.order_items add column if not exists base_unit_price numeric(14,2);
+alter table public.order_items add column if not exists discount_percent numeric(5,2) not null default 0;
+
+create or replace function public._discount_percent(tiers jsonb, qty integer)
+returns numeric language sql immutable set search_path = public as $
+  select coalesce(max(least(greatest((t->>'percent')::numeric, 0), 90)), 0)
+  from jsonb_array_elements(case when jsonb_typeof(tiers) = 'array' then tiers else '[]'::jsonb end) as t
+  where jsonb_typeof(t->'min_qty') = 'number' and jsonb_typeof(t->'percent') = 'number'
+    and (t->>'min_qty')::numeric <= qty;
+$;
+
 -- ---------- Membuat pesanan (satu-satunya jalan untuk customer) ----------
 -- p_items   : [{"product_id":"uuid","color":"Hitam","motif":null,"size":null,"qty":100}, ...]
 -- p_shipping: {"name","phone","company","address","city","postal_code","notes"}
@@ -235,10 +249,11 @@ declare
   v_order_id uuid := gen_random_uuid();
   v_number text;
   v_enabled boolean;
+  v_global_tiers jsonb; v_pct numeric(5,2); v_base numeric(14,2);
 begin
   if uid is null then raise exception 'Silakan masuk ke akun terlebih dahulu.' using errcode = 'P0001'; end if;
 
-  select checkout_enabled into v_enabled from public.site_settings limit 1;
+  select checkout_enabled, coalesce(qty_discounts, '[]'::jsonb) into v_enabled, v_global_tiers from public.site_settings limit 1;
   if v_enabled is false then raise exception 'Checkout online sedang dinonaktifkan. Silakan pesan lewat WhatsApp.' using errcode = 'P0001'; end if;
 
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 then raise exception 'Keranjang masih kosong.' using errcode = 'P0001'; end if;
@@ -324,6 +339,11 @@ begin
     if v_qty > 100000 then raise exception 'Jumlah "%" terlalu besar. Untuk order besar hubungi admin lewat WhatsApp.', pr.name using errcode = 'P0001'; end if;
     if v_qty > v_stock then raise exception 'Stok "%" tinggal % pcs. Kurangi jumlah atau hubungi admin untuk pre-order.', pr.name, greatest(v_stock, 0) using errcode = 'P0001'; end if;
 
+    -- Diskon bertingkat per baris varian (tier produk; null = ikut tier global). Sama dengan lib/discounts.ts
+    v_base := v_unit;
+    v_pct := public._discount_percent(coalesce(pr.qty_discounts, v_global_tiers), v_qty);
+    if v_pct > 0 then v_unit := round(v_base * (100 - v_pct) / 100); end if;
+
     update public.products set
       stock_qty = case when sv is not null and jsonb_typeof(sv->'stock_qty') = 'number' then stock_qty else stock_qty - v_qty end,
       sizes  = public._adjust_variant_stock(sizes,  v_size,  -v_qty),
@@ -332,10 +352,10 @@ begin
       updated_at = now()
     where id = pr.id;
 
-    insert into public.order_items (order_id, product_id, product_name, product_slug, category, image_url, color_name, motif_name, size_name, unit_price, qty, line_total)
+    insert into public.order_items (order_id, product_id, product_name, product_slug, category, image_url, color_name, motif_name, size_name, unit_price, qty, line_total, base_unit_price, discount_percent)
     values (v_order_id, pr.id, pr.name, pr.slug, pr.category,
             coalesce(nullif(mv->>'image_url', ''), nullif(sv->>'image_url', ''), nullif(cv->>'image_url', ''), pr.image_url, ''),
-            v_color, v_motif, coalesce(v_size, nullif(pr.size, '')), v_unit, v_qty, v_unit * v_qty);
+            v_color, v_motif, coalesce(v_size, nullif(pr.size, '')), v_unit, v_qty, v_unit * v_qty, v_base, v_pct);
     v_subtotal := v_subtotal + v_unit * v_qty;
   end loop;
 

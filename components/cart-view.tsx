@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Info, Minus, Plus, Trash2 } from 'lucide-react';
-import { addToCart, cartTotal, removeFromCart, setCartQty, useCart, type CartItem } from '@/lib/cart';
+import { addToCart, cartSaved, cartTotal, lineInfo, removeFromCart, setCartQty, useCart, type CartItem } from '@/lib/cart';
+import { nextTier, normalizeTiers } from '@/lib/discounts';
 import { categories } from '@/lib/categories';
 import { money } from '@/lib/format';
 import { optimizedSrc } from '@/lib/img';
@@ -76,6 +77,7 @@ export default function CartView({ shipLive = false, art }: { shipLive?: boolean
   }
 
   const total = cartTotal(items);
+  const saved = cartSaved(items);
   const pcs = cartPcs(items);
   const filled = ready && items.length > 0;
 
@@ -121,13 +123,14 @@ export default function CartView({ shipLive = false, art }: { shipLive?: boolean
                 <div className="ln-main">
                   <a className="ln-name" href={`/produk/${i.slug}`}>{i.name}</a>
                   <span className="ln-var">{lineLabel(i) || i.category}</span>
-                  <span className="ln-unit"><span className="num">{money(i.unit)} /pcs</span><span className="moq">Min. {num(i.min_order)} pcs</span></span>
+                  <span className="ln-unit">{lineInfo(i).percent > 0 ? <><s className="num ln-was">{money(i.unit)}</s><span className="num">{money(lineInfo(i).unitAfter)} /pcs</span><span className="badge badge--ok">Diskon {lineInfo(i).percent}%</span></> : <span className="num">{money(i.unit)} /pcs</span>}<span className="moq">Min. {num(i.min_order)} pcs</span></span>
+                  {(() => { const n = nextTier(normalizeTiers(i.tiers), i.qty); return n ? <span className="ln-nudge">Tambah {num(n.min_qty - i.qty)} pcs lagi untuk diskon {n.percent}%</span> : null; })()}
                 </div>
                 <div className="ln-actions">
                   <QtyInput item={i} />
                   <button type="button" className="btn btn-icon btn-icon--bare ln-del" onClick={() => remove(i)} aria-label={`Hapus ${i.name}`}><Trash2 size={18} aria-hidden="true" /></button>
                 </div>
-                <b className="ln-total">{money(i.unit * i.qty)}</b>
+                <b className="ln-total">{money(lineInfo(i).total)}</b>
               </li>
             ))}
           </ul>
@@ -137,6 +140,7 @@ export default function CartView({ shipLive = false, art }: { shipLive?: boolean
               <h2>Ringkasan</h2>
               <dl className="sums">
                 <div><dt>Subtotal ({items.length} jenis · {num(pcs)} pcs)</dt><dd>{money(total)}</dd></div>
+                {saved > 0 && <div className="sums-save"><dt>Hemat diskon grosir</dt><dd>−{money(saved)}</dd></div>}
                 <div><dt>Estimasi ongkir{shipOpt && <small className="sums-sub">{shipOpt.id.startsWith('tabel:') ? shipOpt.courier : `${shipOpt.courier} ${shipOpt.service}`} · {shipOpt.etd}</small>}</dt><dd>{shipOpt ? money(shipOpt.cost) : <span className="badge">Pilih provinsi</span>}</dd></div>
                 <div className="grand"><dt>{shipOpt ? 'Estimasi total' : 'Total barang'}</dt><dd>{money(total + (shipOpt?.cost ?? 0))}</dd></div>
               </dl>

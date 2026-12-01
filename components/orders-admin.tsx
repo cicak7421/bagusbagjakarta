@@ -57,7 +57,7 @@ function OrderCard({ o, supabase, notify, onSaved }: { o: Order; supabase: Supab
       </summary>
       <div className="ord-body">
         <ul className="ord-items">
-          {(o.order_items ?? []).map(it => <li key={it.id}><span><b>{it.product_name}</b> <small>{variantLabel(it)}</small></span><span>{it.qty.toLocaleString('id-ID')} × {money(it.unit_price)} = <b>{money(it.line_total)}</b></span></li>)}
+          {(o.order_items ?? []).map(it => <li key={it.id}><span><b>{it.product_name}</b> <small>{variantLabel(it)}</small></span><span>{it.qty.toLocaleString('id-ID')} × {money(it.unit_price)}{(it.discount_percent ?? 0) > 0 ? <small> (−{it.discount_percent}%)</small> : null} = <b>{money(it.line_total)}</b></span></li>)}
           <li className="sum"><span>Subtotal {money(o.subtotal)} + ongkir {money(o.shipping_cost)}</span><b>{money(o.total)}</b></li>
         </ul>
         <div className="ord-info">

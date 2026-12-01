@@ -112,3 +112,15 @@ Pengamanan pembayaran: nominal selalu dari database; Server Key hanya di server;
 - Pengunjung tidak perlu login; percakapan disimpan di browser mereka (token acak) dan di database kamu. Admin bisa menandai **Selesai**, membuka WhatsApp pengunjung (kalau mengisi nomor), atau menghapus percakapan.
 - Sapaan pembuka bisa diubah di Admin → Live Chat. Sebelum SQL dijalankan, tombol chat hanya menawarkan WhatsApp.
 - **Riwayat chat dihapus otomatis** setelah 7 hari tanpa pesan baru: jalankan juga `supabase/chat-cleanup.sql` (setiap kali menjalankan ulang `live-chat.sql`, jalankan lagi file ini sesudahnya). Masa simpan bisa diubah di file itu.
+
+## Diskon bertingkat (grosir)
+
+1. Supabase → SQL Editor → jalankan `supabase/qty-discounts.sql` (sekali; aman diulang).
+
+2. **Admin → Website → Diskon Bertingkat**: tambah tier, misalnya mulai 500 pcs diskon 5%, mulai 1000 pcs diskon 10%, lalu **Simpan perubahan**.
+
+3. **Admin → Produk & Stok** → tiap produk: *Ikut diskon global*, *Tanpa diskon*, atau *Khusus produk ini* (tier sendiri), lalu simpan produk.
+
+- Diskon dihitung **per baris varian** (produk + warna + motif + ukuran yang sama). Contoh: hitam 600 pcs dapat tier 500+, tetapi hitam 300 + merah 300 tidak.
+
+- Customer melihat tabel tier di halaman produk, harga coret + hemat di keranjang/checkout, dan ajakan "tambah X pcs lagi". Harga final dihitung ulang di database (`create_order`), jadi tidak bisa diakali dari browser; rincian diskon tersimpan di tiap baris pesanan.

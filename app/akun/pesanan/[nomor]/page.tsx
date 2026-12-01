@@ -94,7 +94,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
                   <span className="ln-main">
                     <b>{it.product_slug ? <a href={`/produk/${it.product_slug}`}>{it.product_name}</a> : it.product_name}</b>
                     {variantLabel(it) && <small>{variantLabel(it)}</small>}
-                    <small className="num">{it.qty.toLocaleString('id-ID')} pcs × {money(it.unit_price)}</small>
+                    <small className="num">{it.qty.toLocaleString('id-ID')} pcs × {money(it.unit_price)}{(it.discount_percent ?? 0) > 0 && it.base_unit_price ? ` (diskon ${it.discount_percent}% dari ${money(it.base_unit_price)})` : ''}</small>
                   </span>
                   <b className="ln-total">{money(it.line_total)}</b>
                 </li>

@@ -9,6 +9,7 @@ import { safeUrl, toInt } from '@/lib/safe';
 import { optimizedSrc, responsiveImg } from '@/lib/img';
 import { effectiveStock, isLight, unitPrice } from '@/lib/variants';
 import { addToCart } from '@/lib/cart';
+import { discountPercent, discountedUnit, nextTier, tiersFor } from '@/lib/discounts';
 import { Swatch } from '@/components/swatch';
 import { PaymentOptions } from '@/components/payment-options';
 
@@ -77,7 +78,12 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
   const stock = effectiveStock(p, color, motif, size);
   const soldOut = !inquiry && stock <= 0;
   const over = !inquiry && !soldOut && qty > stock;
-  const total = unit * qty;
+  // Diskon bertingkat per baris varian (tier produk, atau tier global dari Admin → Website)
+  const tiers = useMemo(() => tiersFor(p.qty_discounts, settings.qty_discounts), [p.qty_discounts, settings.qty_discounts]);
+  const pct = inquiry ? 0 : discountPercent(tiers, qty);
+  const unitAfter = discountedUnit(unit, pct);
+  const total = unitAfter * qty;
+  const next = inquiry ? null : nextTier(tiers, qty);
   const low = !soldOut && LOW_FACTOR > 0 && stock < LOW_FACTOR * p.min_order;
 
   // Galeri: foto utama, foto tambahan, lalu foto varian
@@ -136,7 +142,7 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
     });
   }, [mainImg]);
 
-  const sel = { color, motif, size, qty, unit: inquiry ? undefined : unit };
+  const sel = { color, motif, size, qty, unit: inquiry ? undefined : unitAfter };
   const orderHref = waLink(settings, p, { ...sel, intent: 'order' });
   const notifyHref = waLink(settings, p, { ...sel, intent: 'notify' });
   const customHref = waLink(settings, p, { ...sel, intent: 'custom' });
@@ -156,7 +162,7 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
   }, [toast]);
   const put = () => addToCart({
     product_id: p.id, slug: p.slug, name: p.name, category: p.category, image: shownImg || safeUrl(p.image_url),
-    color: color?.name ?? null, motif: motif?.name ?? null, size: size?.name ?? null, unit, qty, min_order: p.min_order,
+    color: color?.name ?? null, motif: motif?.name ?? null, size: size?.name ?? null, unit, qty, min_order: p.min_order, tiers,
   });
   // Pesan "Masuk keranjang" hanya berlaku untuk pilihan yang baru ditambahkan: begitu pilihan atau jumlah berubah, pesan dilepas
   useEffect(() => { setAdded(''); }, [ci, mi, si, qty]);
@@ -301,9 +307,31 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
             )}
           </fieldset>
 
+          {!inquiry && tiers.length > 0 && (
+            <div className="tiers" aria-label="Diskon bertingkat">
+              <p className="tiers-title">Beli banyak, lebih hemat</p>
+              <ul>
+                {tiers.map(t => (
+                  <li key={t.min_qty} className={pct === t.percent ? 'on' : undefined}>
+                    <button type="button" onClick={() => setQty(Math.max(t.min_qty, p.min_order))} aria-label={`Pilih ${pcs(t.min_qty)}, diskon ${t.percent}%`}>
+                      <span className="num">≥ {pcs(t.min_qty)}</span>
+                      <b>−{t.percent}%</b>
+                      <small className="num">{money(discountedUnit(unit, t.percent))}/pcs</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {next && <p className="tiers-next">Tambah <b className="num">{pcs(next.min_qty - qty)}</b> lagi untuk diskon {next.percent}%.</p>}
+            </div>
+          )}
+
           {!inquiry && (
             <div className="totalbox">
-              <span>{pcs(qty)} × {money(unit)}<small>belum termasuk ongkos kirim</small></span>
+              <span>
+                {pcs(qty)} × {pct > 0 && <s className="num">{money(unit)}</s>} {money(unitAfter)}
+                {pct > 0 && <em className="badge badge--ok">Diskon {pct}% · hemat {money((unit - unitAfter) * qty)}</em>}
+                <small>belum termasuk ongkos kirim</small>
+              </span>
               <b>{money(total)}</b>
             </div>
           )}

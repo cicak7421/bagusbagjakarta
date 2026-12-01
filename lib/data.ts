@@ -4,6 +4,7 @@ import type { Product, SiteSettings, VariantOption } from '@/lib/types';
 import { normalizeProduct } from '@/lib/variants';
 import { demoSettings } from '@/lib/demo-settings';
 import { normalizeSections } from '@/lib/sections';
+import { normalizeTiers } from '@/lib/discounts';
 
 export { demoSettings };
 
@@ -60,7 +61,7 @@ export const getData = cache(async () => {
         supabase.from('site_settings').select('*').limit(1).maybeSingle(),
         supabase.from('products').select('*').eq('is_active', true).order('sort_order'),
       ]);
-      if (s.data) settings = { ...demoSettings, ...s.data };
+      if (s.data) settings = { ...demoSettings, ...s.data, qty_discounts: normalizeTiers(s.data.qty_discounts) };
       if (p.data?.length) { products = p.data.map(row => normalizeProduct(row as Record<string, unknown>)); live = true; }
     }
   } catch {

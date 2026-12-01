@@ -1,5 +1,6 @@
 'use client';
 import { useSyncExternalStore } from 'react';
+import { lineDiscount, normalizeTiers, type DiscountTier } from '@/lib/discounts';
 
 /**
  * Keranjang belanja — disimpan di browser (localStorage).
@@ -18,6 +19,8 @@ export type CartItem = {
   unit: number;
   qty: number;
   min_order: number;
+  /** Tier diskon bertingkat produk saat ditambahkan (hanya tampilan; server menghitung ulang). */
+  tiers?: DiscountTier[];
 };
 
 const KEY = 'tje_cart_v1';
@@ -74,4 +77,9 @@ function subscribe(cb: () => void) {
 }
 /** Isi keranjang (reaktif, sinkron antar tab). Di server selalu kosong. */
 export const useCart = () => useSyncExternalStore(subscribe, read, () => EMPTY);
-export const cartTotal = (items: CartItem[]) => items.reduce((a, x) => a + x.unit * x.qty, 0);
+/** Ringkasan diskon satu baris keranjang. */
+export const lineInfo = (x: CartItem) => lineDiscount(x.unit, x.qty, normalizeTiers(x.tiers));
+/** Total keranjang SETELAH diskon bertingkat. */
+export const cartTotal = (items: CartItem[]) => items.reduce((a, x) => a + lineInfo(x).total, 0);
+/** Total hemat dari diskon bertingkat. */
+export const cartSaved = (items: CartItem[]) => items.reduce((a, x) => a + lineInfo(x).saved, 0);

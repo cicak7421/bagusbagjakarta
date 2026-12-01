@@ -1,3 +1,5 @@
+import type { DiscountTier } from '@/lib/discounts';
+
 /** Satu menu di navbar. `url` boleh: /#produk (scroll), /blog/slug (halaman), atau https://… (link luar). */
 export type NavLink = { label: string; url: string; new_tab?: boolean };
 
@@ -24,6 +26,8 @@ export type SiteSettings = {
   page_sections?: unknown;
   /** Checkout online (keranjang + pesanan). Kolom dibuat oleh supabase/orders.sql. */
   checkout_enabled?: boolean;
+  /** Diskon bertingkat global (supabase/qty-discounts.sql). */
+  qty_discounts?: DiscountTier[] | null;
   updated_at?: string;
 };
 
@@ -71,6 +75,8 @@ export type Product = {
   sku?: string | null;
   /** Foto tambahan untuk galeri (selain image_url). */
   images?: string[];
+  /** Diskon bertingkat produk: null/undefined = ikut global, [] = tanpa diskon. */
+  qty_discounts?: DiscountTier[] | null;
   updated_at?: string;
 };
 

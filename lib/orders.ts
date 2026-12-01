@@ -15,6 +15,9 @@ export type OrderItem = {
   unit_price: number;
   qty: number;
   line_total: number;
+  /** Diskon bertingkat (supabase/qty-discounts.sql): harga sebelum diskon & persen. */
+  base_unit_price?: number | null;
+  discount_percent?: number;
 };
 
 export type Order = {
@@ -92,7 +95,7 @@ export function normalizeOrder(row: Record<string, unknown>): Order {
     shipping_cost: Number(o.shipping_cost) || 0,
     total: Number(o.total) || 0,
     order_items: Array.isArray(o.order_items)
-      ? o.order_items.map(i => ({ ...i, unit_price: Number(i.unit_price) || 0, line_total: Number(i.line_total) || 0, qty: Number(i.qty) || 0 }))
+      ? o.order_items.map(i => ({ ...i, unit_price: Number(i.unit_price) || 0, line_total: Number(i.line_total) || 0, qty: Number(i.qty) || 0, discount_percent: Number(i.discount_percent) || 0, base_unit_price: i.base_unit_price == null ? null : Number(i.base_unit_price) }))
       : undefined,
   };
 }
