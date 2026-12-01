@@ -111,3 +111,4 @@ Pengamanan pembayaran: nominal selalu dari database; Server Key hanya di server;
 3. Tutup tab / klik OFFLINE → dalam ±1,5 menit pengunjung otomatis diarahkan ke WhatsApp (tetap bisa meninggalkan pesan yang muncul di inbox).
 - Pengunjung tidak perlu login; percakapan disimpan di browser mereka (token acak) dan di database kamu. Admin bisa menandai **Selesai**, membuka WhatsApp pengunjung (kalau mengisi nomor), atau menghapus percakapan.
 - Sapaan pembuka bisa diubah di Admin → Live Chat. Sebelum SQL dijalankan, tombol chat hanya menawarkan WhatsApp.
+- **Riwayat chat dihapus otomatis** setelah 7 hari tanpa pesan baru: jalankan juga `supabase/chat-cleanup.sql` (setiap kali menjalankan ulang `live-chat.sql`, jalankan lagi file ini sesudahnya). Masa simpan bisa diubah di file itu.

@@ -68,6 +68,8 @@ export default function ChatAdmin({ supabase, notify }: { supabase: SupabaseClie
       const { data, error } = await supabase.from('chat_presence').select('online,greeting').eq('id', 1).maybeSingle();
       if (error) { setMissing(true); return; }
       if (data) { setOnline(!!data.online); setGreeting(data.greeting ?? ''); }
+      // Hapus percakapan yang tidak aktif > 7 hari (supabase/chat-cleanup.sql). Gagal = fungsi belum dipasang, abaikan.
+      await supabase.rpc('chat_cleanup');
     })();
   }, [supabase]);
 
@@ -147,7 +149,7 @@ export default function ChatAdmin({ supabase, notify }: { supabase: SupabaseClie
           <button type="button" className="navadd" onClick={() => Notification.requestPermission()}><Bell size={14} /> Izinkan notifikasi</button>
         )}
       </div>
-      <p className="hint">Status online hanya aktif selama halaman ini terbuka (di HP atau laptop). Tutup tab = otomatis offline dalam ±1,5 menit.</p>
+      <p className="hint">Status online hanya aktif selama halaman ini terbuka (di HP atau laptop). Tutup tab = otomatis offline dalam ±1,5 menit. Percakapan tanpa pesan baru selama 7 hari terhapus otomatis.</p>
 
       <div className="chatadm-grid">
         <aside className="panel chatadm-list">
