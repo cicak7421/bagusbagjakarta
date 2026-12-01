@@ -127,3 +127,32 @@ body{background:#fff}
 .galitem button{position:absolute;top:2px;width:22px;height:22px;border:0;border-radius:6px;background:rgba(255,255,255,.94);color:var(--blue);font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
 .galitem button:first-of-type{left:2px}.galitem button.danger{right:2px;color:#d33}
 .galadd{width:64px;height:64px;border:1px dashed #b9c5d8;border-radius:10px;display:grid;place-items:center;align-content:center;gap:2px;color:var(--blue);cursor:pointer;font-size:11px}.galadd input{display:none}
+/* ---------- Admin: Live Chat (components/chat-admin.tsx) ---------- */
+.chatadm{display:grid;gap:14px}
+.chatadm-top{display:flex;flex-wrap:wrap;align-items:end;gap:14px;padding:18px 20px}
+.chat-online{display:inline-flex;align-items:center;gap:10px;border:1.5px solid #dbe3ee;background:#fff;border-radius:999px;padding:11px 18px;font:700 13px var(--font-body);color:#5d6472;cursor:pointer}
+.chat-online i{width:10px;height:10px;border-radius:50%;background:#9ca3af}
+.chat-online.on{border-color:#16a34a;background:#ecfdf3;color:#166534}.chat-online.on i{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2)}
+.chat-greet{flex:1;min-width:260px;display:grid;gap:6px;font-size:12px;font-weight:800}
+.chat-greet span{display:flex;gap:8px}.chat-greet input{flex:1;border:1px solid #dbe3ee;border-radius:10px;padding:10px 12px;font:500 13px var(--font-body)}
+.chatadm-grid{display:grid;grid-template-columns:320px 1fr;gap:14px;min-height:560px}
+.chatadm-list{padding:10px;display:flex;flex-direction:column;gap:4px;max-height:640px;overflow:auto}
+.chatadm-filter{display:flex;gap:6px;padding:4px 4px 8px}.chatadm-filter button{border:1px solid #dbe3ee;background:#fff;border-radius:999px;padding:6px 14px;font:700 12px var(--font-body);cursor:pointer}.chatadm-filter .sel{background:#111318;color:#fff;border-color:#111318}
+.chatadm-item{position:relative;display:grid;gap:3px;text-align:left;border:0;background:transparent;border-radius:12px;padding:10px 12px;cursor:pointer;font-family:var(--font-body)}
+.chatadm-item:hover{background:#f3f5f9}.chatadm-item.sel{background:#eef2f7}
+.chatadm-item .ci-top{display:flex;justify-content:space-between;gap:8px}.chatadm-item b{font-size:14px}.chatadm-item small{font-size:11px;color:#8792a2;white-space:nowrap}
+.chatadm-item .ci-msg{font-size:13px;color:#5d6472;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:24px}
+.chatadm-item.unread b,.chatadm-item.unread .ci-msg{color:#111318;font-weight:800}
+.chatadm-item em{position:absolute;right:12px;bottom:10px;font-style:normal;min-width:20px;height:20px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+.chatadm-thread{display:flex;flex-direction:column;padding:0;overflow:hidden;max-height:640px}
+.chatadm-thread>.hint{padding:24px}
+.chatadm-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.chatadm-head>div:first-child{display:grid;gap:2px}.chatadm-head small{font-size:12px;color:#5d6472}
+.chatadm-actions{display:flex;gap:6px;flex-wrap:wrap}
+.chatadm-msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:18px;background:#f8fafc;min-height:320px}
+.cm{display:grid;gap:2px;max-width:75%}.cm p{margin:0;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.cm time{font-size:11px;color:#8792a2;padding:0 4px}
+.cm-them{align-self:flex-start}.cm-them p{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.cm-me{align-self:flex-end;justify-items:end}.cm-me p{background:#111318;color:#fff;border-bottom-right-radius:4px}
+.chatadm-reply{display:flex;gap:8px;align-items:flex-end;padding:12px;border-top:1px solid var(--line)}
+.chatadm-reply textarea{flex:1;border:1px solid #dbe3ee;border-radius:12px;padding:10px 12px;font:500 14px var(--font-body);resize:none}
+@media(max-width:900px){.chatadm-grid{grid-template-columns:1fr}.chatadm-list{max-height:260px}}

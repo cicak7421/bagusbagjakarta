@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { NavLink, Product, SiteSettings } from '@/lib/types';
-import { LogOut, Save, Plus, Trash2, Upload, Settings, Package, Image as ImageIcon, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList } from 'lucide-react';
+import { LogOut, Save, Plus, Trash2, Upload, Settings, Package, Image as ImageIcon, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare } from 'lucide-react';
 import BlogAdmin from '@/components/blog-admin';
 import OrdersAdmin from '@/components/orders-admin';
+import ChatAdmin from '@/components/chat-admin';
 import VariantEditor from '@/components/variant-editor';
 import { IMAGE_EXT, MAX_UPLOAD_BYTES, safeUrl, slugify, toInt } from '@/lib/safe';
 import { compressImage, formatBytes } from '@/lib/compress-image';
@@ -38,7 +39,7 @@ export const refreshSite = () => { fetch('/api/revalidate', { method: 'POST' }).
 const NAV_SUGGESTIONS = ['/#produk', '/#custom', '/#about', '/#faq', '/#kontak', '/blog'];
 
 export default function AdminPanel() {
-  const [tab, setTab] = useState<'orders' | 'site' | 'pages' | 'products' | 'blog'>('orders');
+  const [tab, setTab] = useState<'orders' | 'chat' | 'site' | 'pages' | 'products' | 'blog'>('orders');
   const [settings, setSettings] = useState<SiteSettings>(demoSettings);
   const [products, setProducts] = useState<Product[]>([]);
   const [posts, setPosts] = useState<{ slug: string; title: string }[]>([]);
@@ -208,6 +209,7 @@ export default function AdminPanel() {
         <div className="brand"><span className="brandmark">T</span><span>Tre Joy Ease <b>Admin</b></span></div>
         <div className="sidegroup">
           <button className={tab === 'orders' ? 'sel' : ''} onClick={() => setTab('orders')}><ClipboardList /> Pesanan</button>
+          <button className={tab === 'chat' ? 'sel' : ''} onClick={() => setTab('chat')}><MessagesSquare /> Live Chat</button>
           <button className={tab === 'site' ? 'sel' : ''} onClick={() => setTab('site')}><Settings /> Website</button>
           <button className={tab === 'pages' ? 'sel' : ''} onClick={() => setTab('pages')}><LayoutTemplate /> Konten Halaman</button>
           <button className={tab === 'products' ? 'sel' : ''} onClick={() => setTab('products')}><Package /> Produk & Stok</button>
@@ -217,8 +219,8 @@ export default function AdminPanel() {
         <button className="logout" onClick={async () => { await supabase.auth.signOut(); location.href = '/admin/login'; }}><LogOut /> Logout</button>
       </aside>
       <section className="admincontent">
-        <header><div><span className="kicker">CONTROL CENTER</span><h1>{tab === 'orders' ? 'Pesanan Masuk' : tab === 'site' ? 'Pengaturan Website' : tab === 'pages' ? 'Konten Halaman' : tab === 'blog' ? 'Artikel Blog' : 'Katalog Produk'}</h1></div></header>
-        {tab === 'orders' ? <OrdersAdmin supabase={supabase} notify={notify} /> : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
+        <header><div><span className="kicker">CONTROL CENTER</span><h1>{tab === 'orders' ? 'Pesanan Masuk' : tab === 'chat' ? 'Live Chat' : tab === 'site' ? 'Pengaturan Website' : tab === 'pages' ? 'Konten Halaman' : tab === 'blog' ? 'Artikel Blog' : 'Katalog Produk'}</h1></div></header>
+        {tab === 'orders' ? <OrdersAdmin supabase={supabase} notify={notify} /> : tab === 'chat' ? <ChatAdmin supabase={supabase} notify={notify} /> : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
           <SectionsAdmin sections={sections} onChange={s => { setSections(s); setSectionsDirty(true); }} upload={f => upload(f, 'sections', 'tombol "Simpan perubahan" di bawah')} onSave={saveSections} saving={busy === 'sections'} dirty={sectionsDirty} />
         ) : tab === 'site' ? (
           <div className="panel">

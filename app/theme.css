@@ -605,3 +605,50 @@ body .toko.toko .prose h2{ letter-spacing:-.02em }
 .toko .pc-dot::after{ content:""; position:absolute; inset:-6px }   /* area ketuk lebih besar */
 .toko .pc-dot.on{ box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink) }
 .toko .pc .pc-img .pc-flag{ z-index:4 }
+
+/* =====================================================================
+   LIVE CHAT (components/live-chat.tsx)
+   ===================================================================== */
+.toko .lc-fab{ border:0; cursor:pointer; background:var(--ink); }
+.toko .lc-fab:hover{ background:#2A2E37 }
+.toko .lc-fab.is-open{ background:var(--ink) }
+.toko .lc-dot{ position:absolute; top:4px; right:4px; width:12px; height:12px; border-radius:50%; background:#22C55E; box-shadow:0 0 0 2px var(--ink) }
+.toko .lc-badge{ position:absolute; top:-4px; right:-4px; min-width:20px; height:20px; padding:0 5px; display:grid; place-items:center; border-radius:999px; background:var(--danger); color:#fff; font:var(--w-bold) 12px/1 var(--font-sans) }
+.toko .lc-panel{ position:fixed; z-index:calc(var(--z-fab) + 1); right:var(--gutter); bottom:calc(var(--bar-bottom) + var(--fab) + var(--s-4) + 12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; width:min(380px,calc(100vw - 2*var(--gutter))); height:min(560px,calc(100dvh - 140px)); border:var(--bw) solid var(--line); border-radius:var(--r-lg); background:var(--surface); box-shadow:var(--shadow-2); overflow:hidden; animation:lc-in var(--dur-2) var(--ease) }
+@keyframes lc-in{ from{ opacity:0; transform:translateY(12px) } to{ opacity:1; transform:none } }
+.toko .lc-head{ display:flex; align-items:center; gap:var(--s-3); padding:var(--s-3) var(--s-3) var(--s-3) var(--s-4); background:var(--ink-deep); color:#fff }
+.toko .lc-head > div{ flex:1; min-width:0; display:grid; gap:2px }
+.toko .lc-head b{ font:var(--w-semi) var(--fs-16)/1.2 var(--font-sans) }
+.toko .lc-head small{ display:flex; align-items:center; gap:6px; font-size:var(--fs-12); color:rgba(255,255,255,.7) }
+.toko .lc-avatar{ display:grid; place-items:center; flex:none; width:38px; height:38px; border-radius:11px; background:#fff; color:var(--ink-deep); font:800 12px/1 var(--font-sans); letter-spacing:-.04em }
+.toko .lc-on,.toko .lc-off{ width:8px; height:8px; border-radius:50%; background:#22C55E; flex:none }
+.toko .lc-off{ background:#9CA3AF }
+.toko .lc-x{ display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:var(--r-md); background:transparent; color:#fff; cursor:pointer }
+.toko .lc-x:hover{ background:rgba(255,255,255,.1) }
+.toko .lc-body{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:var(--s-2); padding:var(--s-4); background:var(--surface-2); overscroll-behavior:contain }
+.toko .lc-msg{ display:grid; gap:2px; max-width:82% }
+.toko .lc-msg p{ margin:0; padding:var(--s-2) var(--s-3); border-radius:14px; font-size:var(--fs-14); line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere }
+.toko .lc-msg time{ font-size:11px; color:var(--mute); padding:0 4px }
+.toko .lc-admin{ align-self:flex-start }
+.toko .lc-admin p{ background:var(--surface); border:var(--bw) solid var(--line); border-bottom-left-radius:4px }
+.toko .lc-me{ align-self:flex-end; justify-items:end }
+.toko .lc-me p{ background:var(--ink); color:#fff; border-bottom-right-radius:4px }
+.toko .lc-offline{ display:grid; gap:var(--s-3); margin-top:var(--s-2); padding:var(--s-4); border-radius:var(--r-md); background:var(--surface); border:var(--bw) solid var(--line) }
+.toko .lc-offline p{ margin:0; font-size:var(--fs-14); color:var(--ink-2) }
+.toko .lc-offline .linkbtn{ justify-self:center; min-height:32px; font-size:var(--fs-13) }
+.toko .lc-note{ margin:var(--s-2) 0 0; font-size:var(--fs-12); color:var(--mute); text-align:center }
+.toko .lc-note a{ color:var(--ink); font-weight:var(--w-semi) }
+.toko .lc-form{ display:grid; gap:var(--s-2); padding:var(--s-3); border-top:var(--bw) solid var(--line); background:var(--surface) }
+.toko .lc-who{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2) }
+.toko .lc-form input,.toko .lc-form textarea{ width:100%; min-width:0; border:var(--bw) solid var(--line-strong); border-radius:var(--r-md); background:var(--surface); padding:10px 12px; font:var(--w-regular) var(--fs-16)/1.4 var(--font-sans); color:var(--ink) }
+.toko .lc-form input:focus,.toko .lc-form textarea:focus{ outline:2px solid var(--focus); outline-offset:1px; border-color:var(--ink) }
+.toko .lc-send{ display:flex; gap:var(--s-2); align-items:flex-end }
+.toko .lc-send textarea{ flex:1; resize:none; max-height:120px; field-sizing:content }
+.toko .lc-send button{ display:grid; place-items:center; flex:none; width:44px; height:44px; border:0; border-radius:var(--r-md); background:var(--ink); color:#fff; cursor:pointer }
+.toko .lc-send button:disabled{ background:var(--surface-3); color:var(--mute); cursor:not-allowed }
+.toko .lc-err{ margin:0; font-size:var(--fs-13); color:var(--danger) }
+.toko .lc-wa{ justify-self:center; font-size:var(--fs-12); color:var(--mute) }
+@media (max-width:639.98px){
+  .toko .lc-panel{ right:0; left:0; bottom:0; width:100%; height:min(88dvh,640px); border-radius:var(--r-lg) var(--r-lg) 0 0; padding-bottom:env(safe-area-inset-bottom) }
+  .toko .lc-fab.is-open{ display:none }
+}

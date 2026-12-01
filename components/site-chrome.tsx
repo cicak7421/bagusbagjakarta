@@ -6,6 +6,7 @@ import { toCard } from '@/lib/catalog';
 import { getNavLinks, navAnchorProps } from '@/lib/nav';
 import MobileMenu from '@/components/mobile-menu';
 import HeaderActions from '@/components/header-actions';
+import LiveChat from '@/components/live-chat';
 import { qrisReady } from '@/lib/payments';
 
 /* =====================================================================
@@ -87,13 +88,9 @@ export function ShipNote({ settings, compact = false }: { settings: Pick<SiteSet
   );
 }
 
-/** Tombol WhatsApp mengambang. Ada di semua halaman toko kecuali checkout (lihat prop `fab` di StoreShell). */
+/** Tombol chat mengambang: live chat saat CS online, WhatsApp saat offline (components/live-chat.tsx). Tidak tampil di checkout (prop `fab`). */
 export function WaFab({ settings }: { settings: SiteSettings }) {
-  return (
-    <a className="wa-fab" href={waLink(settings)} target="_blank" rel="noopener noreferrer" aria-label="Chat WhatsApp">
-      <MessageCircle size={22} aria-hidden="true" /><span aria-hidden="true">Chat</span>
-    </a>
-  );
+  return <LiveChat waHref={waLink(settings)} />;
 }
 
 /**
