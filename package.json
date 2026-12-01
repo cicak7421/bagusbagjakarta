@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "postbuild": "node scripts/standalone-assets.mjs",
+    "start": "node .next/standalone/server.js",
+    "start:next": "next start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -30,5 +32,8 @@
     "firefox >= 100",
     "safari >= 15.4",
     "ios_saf >= 15.4"
-  ]
+  ],
+  "engines": {
+    "node": ">=20.9"
+  }
 }

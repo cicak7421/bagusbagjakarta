@@ -4,7 +4,8 @@ import { Check } from 'lucide-react';
 import { getData } from '@/lib/data';
 import { getSessionUser } from '@/lib/session';
 import { qrisReady } from '@/lib/payments';
-import { EmptyArt, ShipNote, StoreShell } from '@/components/site-chrome';
+import { EmptyArt, StoreShell } from '@/components/site-chrome';
+import { liveShippingReady } from '@/lib/shipping-server';
 import CheckoutForm from '@/components/checkout-form';
 import { EMPTY_PROFILE, type Profile } from '@/components/account-view';
 
@@ -24,7 +25,7 @@ export default async function CheckoutPage() {
     <StoreShell settings={settings} checkout variant="min" fab={false} bar>
       <main id="konten" className="container container--form flowpage">
         <header className="shophead cohead">
-          <div><h1>Checkout</h1><p>Isi alamat pengiriman, lalu buat pesanan.</p></div>
+          <div><h1>Checkout</h1><p>Isi alamat, pilih pengiriman (ongkir dihitung otomatis), lalu buat pesanan.</p></div>
           <div className="flowwrap">
             <ol className="flowsteps" aria-label="Langkah checkout">
               <li className="is-done"><a href="/keranjang"><span className="fs-dot"><Check size={14} aria-hidden="true" /></span><span className="fs-label">Keranjang</span></a></li>
@@ -34,7 +35,7 @@ export default async function CheckoutPage() {
             <p className="fs-count" aria-hidden="true">Langkah 2 dari 3</p>
           </div>
         </header>
-        <CheckoutForm profile={profile} email={user.email ?? ''} qris={qrisReady()} shipNote={<ShipNote settings={settings} />} art={<EmptyArt />} />
+        <CheckoutForm profile={profile} email={user.email ?? ''} qris={qrisReady()} shipLive={liveShippingReady()} art={<EmptyArt />} />
       </main>
     </StoreShell>
   );

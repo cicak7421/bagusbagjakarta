@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { AlertCircle, ArrowLeft, ChevronDown, Info, Lock } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Info, Lock } from 'lucide-react';
 import { cartTotal, clearCart, useCart } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { optimizedSrc } from '@/lib/img';
@@ -9,52 +8,75 @@ import { safeUrl } from '@/lib/safe';
 import { isOrderNumber, QRIS_MAX_AMOUNT } from '@/lib/orders';
 import { CartEmpty, cartPcs, lineLabel } from '@/components/cart-view';
 import { PaymentOptions } from '@/components/payment-options';
+import ShippingPicker from '@/components/shipping-picker';
+import type { ShipDestination, ShipOption } from '@/lib/shipping';
 import type { Profile } from '@/components/account-view';
 
 /**
- * Form checkout. Yang dikirim ke server hanya: id produk, pilihan varian, jumlah, dan alamat.
- * Harga, stok, dan total dihitung ulang di database (fungsi create_order), jadi tidak bisa diakali dari browser.
+ * Form checkout. Yang dikirim ke server hanya: id produk, pilihan varian, jumlah, alamat, tujuan, dan id layanan kirim.
+ * Harga, stok, subtotal (fungsi database create_order) dan ONGKIR (app/api/checkout) dihitung ulang di server.
  *
  * `qris`     : QRIS aktif di server (hanya memengaruhi daftar metode bayar yang ditampilkan).
- * `shipNote` : info ongkos kirim dari halaman server (<ShipNote />).
+ * `shipLive` : API kurir aktif di server (cari kecamatan + tarif kurir langsung).
  * `art`      : ilustrasi keadaan kosong dari halaman server (<EmptyArt />).
  */
-export default function CheckoutForm({ profile, email, qris = false, shipNote, art }: { profile: Profile; email: string; qris?: boolean; shipNote?: React.ReactNode; art?: React.ReactNode }) {
+export default function CheckoutForm({ profile, email, qris = false, shipLive = false, art }: { profile: Profile; email: string; qris?: boolean; shipLive?: boolean; art?: React.ReactNode }) {
   const items = useCart();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
+  // Setelah pesanan dibuat keranjang dikosongkan. `placed` mengunci tampilan sukses supaya
+  // halaman tidak sempat menampilkan "keranjang kosong" sebelum pindah ke halaman pesanan (bug lama).
+  const [placed, setPlaced] = useState<string | null>(null);
+  const [ship, setShip] = useState<{ dest: ShipDestination | null; option: ShipOption | null; loading: boolean }>({ dest: null, option: null, loading: false });
   const [f, setF] = useState({ name: profile.full_name, phone: profile.phone, company: profile.company, address: profile.address, city: profile.city, postal_code: profile.postal_code, notes: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const total = cartTotal(items);
   const pcs = cartPcs(items);
+  const shipCost = ship.option?.cost ?? 0;
+  const grand = total + shipCost;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy || !items.length) return;
+    if (busy || placed || !items.length || ship.loading) return;
+    if (!ship.dest || !ship.option) {
+      setErr('Pilih tujuan dan layanan pengiriman dulu supaya ongkir terhitung.');
+      document.getElementById('co-kirim')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     setBusy(true); setErr('');
     try {
-      const supabase = createClient();
-      const { data, error } = await supabase.rpc('create_order', {
-        p_items: items.map(i => ({ product_id: i.product_id, color: i.color, motif: i.motif, size: i.size, qty: i.qty })),
-        p_shipping: { ...f, phone: f.phone.replace(/[^\d+]/g, '') },
+      const r = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: items.map(i => ({ product_id: i.product_id, color: i.color, motif: i.motif, size: i.size, qty: i.qty })),
+          shipping: { ...f, phone: f.phone.replace(/[^\d+]/g, '') },
+          dest: ship.dest,
+          option: ship.option.id,
+        }),
       });
-      if (error) {
-        // P0001 = pesan validasi dari database yang memang ditujukan untuk customer
-        setErr(error.code === 'P0001' ? error.message : /jwt|not authenticated|401/i.test(error.message) ? 'Sesi login habis. Silakan masuk lagi.' : 'Pesanan gagal dibuat. Coba lagi, atau hubungi admin lewat WhatsApp.');
+      const j = (await r.json().catch(() => ({}))) as { order_number?: string; error?: string };
+      if (!r.ok || !isOrderNumber(j.order_number)) {
+        setErr(j.error || 'Pesanan gagal dibuat. Coba lagi, atau hubungi admin lewat WhatsApp.');
         setBusy(false); return;
       }
-      const no = (data as { order_number?: string } | null)?.order_number;
-      if (!isOrderNumber(no)) { setErr('Pesanan gagal dibuat. Coba lagi sebentar lagi.'); setBusy(false); return; }
-      // Simpan alamat sebagai default untuk pesanan berikutnya (gagal pun tidak masalah)
-      const { data: u } = await supabase.auth.getUser();
-      if (u.user) await supabase.from('profiles').upsert({ id: u.user.id, full_name: f.name.trim().slice(0, 80), phone: f.phone.replace(/[^\d+]/g, '').slice(0, 20), company: f.company.trim().slice(0, 80), address: f.address.trim().slice(0, 300), city: f.city.trim().slice(0, 60), postal_code: f.postal_code.trim().slice(0, 10) });
-      clearCart();
-      location.href = `/akun/pesanan/${no}?baru=1`;
+      const no = j.order_number;
+      setPlaced(no);   // kunci tampilan sukses DULU…
+      clearCart();     // …baru kosongkan keranjang
+      location.replace(`/akun/pesanan/${no}?baru=1`);
     } catch { setErr('Tidak bisa terhubung ke server. Cek koneksi internet lalu coba lagi.'); setBusy(false); }
   }
 
+  if (placed) return (
+    <div className="emptystate placed" role="status">
+      <CheckCircle2 size={56} className="placed-ic" aria-hidden="true" />
+      <h2>Pesanan berhasil dibuat</h2>
+      <p>Nomor pesanan <b className="num">{placed}</b>. Mengalihkan ke halaman pembayaran…</p>
+      <a className="btn btn-primary" href={`/akun/pesanan/${placed}?baru=1`}>Buka pesanan</a>
+    </div>
+  );
   if (!ready) return (
     <div className="ordergrid" aria-busy="true">
       <span className="vh">Memuat checkout…</span>
@@ -69,7 +91,7 @@ export default function CheckoutForm({ profile, email, qris = false, shipNote, a
       {items.map(i => (
         <li key={i.key}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {safeUrl(i.image) ? <img src={optimizedSrc(safeUrl(i.image), 256)} alt="" width={48} height={48} loading="lazy" /> : <span className="noimg64" />}
+          {safeUrl(i.image) ? <img src={optimizedSrc(safeUrl(i.image), 256)} alt="" width={48} height={48} loading="lazy" decoding="async" /> : <span className="noimg64" />}
           <span className="ln-main"><b>{i.name}</b><small>{[lineLabel(i), `${i.qty.toLocaleString('id-ID')} pcs`].filter(Boolean).join(' · ')}</small></span>
           <b className="ln-total">{money(i.unit * i.qty)}</b>
         </li>
@@ -77,6 +99,7 @@ export default function CheckoutForm({ profile, email, qris = false, shipNote, a
     </ul>
   );
   const submitLabel = busy ? <><span className="spin" aria-hidden="true" /> Membuat pesanan…</> : <><Lock size={16} aria-hidden="true" /> Buat pesanan</>;
+  const blocked = busy || ship.loading;
 
   return (
     <form onSubmit={submit} className="ordergrid">
@@ -84,7 +107,7 @@ export default function CheckoutForm({ profile, email, qris = false, shipNote, a
         <details className="cosum only-sm">
           <summary>
             <span className="cosum-label">Lihat pesanan ({items.length} barang)</span>
-            <b className="num">{money(total)}</b>
+            <b className="num">{money(grand)}</b>
             <ChevronDown size={18} aria-hidden="true" />
           </summary>
           {lines}
@@ -108,11 +131,16 @@ export default function CheckoutForm({ profile, email, qris = false, shipNote, a
           </div>
         </section>
 
+        <section className="boxed cocard" aria-labelledby="co-kirim-h" id="co-kirim">
+          <h2 id="co-kirim-h"><span className="stepno" aria-hidden="true">2</span>Pengiriman &amp; ongkir</h2>
+          <ShippingPicker pcs={pcs} live={shipLive} onChange={v => setShip({ dest: v.dest, option: v.option, loading: v.loading })} />
+        </section>
+
         <section className="boxed cocard" aria-labelledby="co-pay">
-          <h2 id="co-pay"><span className="stepno" aria-hidden="true">2</span>Pembayaran</h2>
+          <h2 id="co-pay"><span className="stepno" aria-hidden="true">3</span>Pembayaran</h2>
           <p className="cocard-lead">Pembayaran dilakukan di halaman pesanan, setelah kamu menekan Buat pesanan.</p>
           <PaymentOptions qris={qris} />
-          {total > QRIS_MAX_AMOUNT && (
+          {grand > QRIS_MAX_AMOUNT && (
             <p className="msg">
               <Info aria-hidden="true" />
               <span>Total di atas Rp 10.000.000 (batas QRIS). Setelah pesanan dibuat, pembayaran dilakukan lewat transfer bank dengan bantuan admin.</span>
@@ -122,17 +150,19 @@ export default function CheckoutForm({ profile, email, qris = false, shipNote, a
       </div>
 
       <aside className="orderside" aria-label="Ringkasan pesanan">
-        <div className="paypanel receipt">
+        <div className="paypanel">
           <h2>Pesanan kamu</h2>
           <div className="only-lg">{lines}</div>
           <dl className="sums">
             <div><dt>Subtotal ({items.length} jenis · {pcs.toLocaleString('id-ID')} pcs)</dt><dd>{money(total)}</dd></div>
-            <div><dt>Ongkos kirim</dt><dd><span className="badge">Dikonfirmasi admin</span></dd></div>
-            <div className="grand"><dt>Total barang</dt><dd>{money(total)}</dd></div>
+            <div>
+              <dt>Ongkos kirim{ship.option && <small className="sums-sub">{ship.option.id.startsWith('tabel:') ? ship.option.courier : `${ship.option.courier} ${ship.option.service}`} · {ship.option.etd}</small>}</dt>
+              <dd>{ship.loading ? <span className="skel sums-skel" /> : ship.option ? money(shipCost) : <span className="badge">Pilih tujuan</span>}</dd>
+            </div>
+            <div className="grand"><dt>Total bayar</dt><dd>{money(grand)}</dd></div>
           </dl>
-          {shipNote}
           {err && <p className="msg msg--danger" id="co-err" role="alert"><AlertCircle aria-hidden="true" /><span>{err}</span></p>}
-          <button className="btn btn-primary btn-lg btn-block only-lg" disabled={busy} aria-describedby={err ? 'co-err' : undefined}>{submitLabel}</button>
+          <button className="btn btn-primary btn-lg btn-block only-lg" disabled={blocked} aria-describedby={err ? 'co-err' : undefined}>{submitLabel}</button>
           <p className="paynote small">Dengan membuat pesanan kamu menyetujui <a href="/syarat-ketentuan" target="_blank">Syarat &amp; Ketentuan</a>.</p>
           <a className="backlink" href="/keranjang"><ArrowLeft size={16} aria-hidden="true" /> Ubah keranjang</a>
         </div>
@@ -141,10 +171,10 @@ export default function CheckoutForm({ profile, email, qris = false, shipNote, a
       <div className="stickybar">
         {err && <p className="msg msg--danger stickybar-err" aria-hidden="true"><AlertCircle /><span>{err}</span></p>}
         <div className="stickybar-info">
-          <span className="stickybar-total">{money(total)}</span>
-          <span className="stickybar-sub">Belum termasuk ongkir</span>
+          <span className="stickybar-total">{money(grand)}</span>
+          <span className="stickybar-sub">{ship.option ? `Termasuk ongkir ${money(shipCost)}` : 'Pilih tujuan untuk hitung ongkir'}</span>
         </div>
-        <button className="btn btn-primary" disabled={busy} aria-describedby={err ? 'co-err' : undefined}>{submitLabel}</button>
+        <button className="btn btn-primary" disabled={blocked} aria-describedby={err ? 'co-err' : undefined}>{submitLabel}</button>
       </div>
     </form>
   );

@@ -14,15 +14,15 @@ import { qrisReady } from '@/lib/payments';
    Semua gayanya ada di app/theme.css dan hanya berlaku di dalam .toko.
    ===================================================================== */
 
-/** Monogram: tas tote hijau botol dengan tiga titik kunyit. Warna bisa diganti lewat --logo-bag / --logo-dot. */
+/**
+ * Logo perusahaan: monogram "TJE" di kotak hitam membulat. Warna bisa diganti lewat --logo-bg / --logo-fg.
+ * Punya file logo resmi? Simpan sebagai public/logo.svg lalu ganti isi fungsi ini dengan <img src="/logo.svg" …/>.
+ */
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
     <svg className="logo-mark" viewBox="0 0 40 40" width={size} height={size} fill="none" aria-hidden="true" focusable="false">
-      <path d="M13.5 15v-3.5a6.5 6.5 0 0 1 13 0V15" stroke="var(--logo-bag,var(--brand))" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M8.2 14h23.6a2 2 0 0 1 2 1.8l1.6 17.4A3.5 3.5 0 0 1 31.9 37H8.1a3.5 3.5 0 0 1-3.5-3.8l1.6-17.4a2 2 0 0 1 2-1.8Z" fill="var(--logo-bag,var(--brand))" />
-      <circle cx="13.4" cy="27" r="2" fill="var(--logo-dot,var(--sun))" />
-      <circle cx="20" cy="28.4" r="2" fill="var(--logo-dot,var(--sun))" />
-      <circle cx="26.6" cy="27" r="2" fill="var(--logo-dot,var(--sun))" />
+      <rect width="40" height="40" rx="11" fill="var(--logo-bg,var(--brand))" />
+      <text x="20" y="25.2" textAnchor="middle" fill="var(--logo-fg,#fff)" fontFamily="var(--font-sans),system-ui,sans-serif" fontSize="13.5" fontWeight="800" letterSpacing="-0.6">TJE</text>
     </svg>
   );
 }
@@ -80,8 +80,8 @@ export function ShipNote({ settings, compact = false }: { settings: Pick<SiteSet
     <div className="shipnote">
       <Truck size={20} aria-hidden="true" />
       <p>
-        <b>Ongkos kirim belum termasuk</b>
-        Dikonfirmasi admin sesuai alamat pengiriman.{!compact && settings.address ? ` Dikirim dari ${settings.address}.` : ''}
+        <b>Ongkir dihitung otomatis</b>
+        Berat 30 g/pcs, tarif kurir sesuai alamat tujuan saat checkout.{!compact && settings.address ? ` Dikirim dari ${settings.address}.` : ''}
       </p>
     </div>
   );

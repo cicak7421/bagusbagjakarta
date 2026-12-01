@@ -96,7 +96,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             </ul>
             <dl className="sums">
               <div><dt>Subtotal</dt><dd>{money(o.subtotal)}</dd></div>
-              <div><dt>Ongkos kirim</dt><dd>{o.shipping_cost > 0 ? money(o.shipping_cost) : <span className="badge">Dikonfirmasi admin</span>}</dd></div>
+              <div><dt>Ongkos kirim{o.courier && o.shipping_cost > 0 ? <small className="sums-sub">{o.courier}</small> : null}</dt><dd>{o.shipping_cost > 0 ? money(o.shipping_cost) : <span className="badge">Dikonfirmasi admin</span>}</dd></div>
               <div className="grand"><dt>Total</dt><dd>{money(o.total)}</dd></div>
             </dl>
             {!cancelled && o.shipping_cost <= 0 && <ShipNote settings={settings} />}
@@ -124,7 +124,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           {paying ? (
             <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} />
           ) : (
-            <div className="paypanel receipt">
+            <div className="paypanel">
               <h2>Pembayaran</h2>
               <div className="paytotal"><span>Total</span><b className="num">{money(o.total)}</b></div>
               <p className="paystate">

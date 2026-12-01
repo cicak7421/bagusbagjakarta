@@ -375,3 +375,36 @@
   .toko .tile:hover .tile-art,.toko .hero-fig:hover .ph img{ transform:none }
   .toko .promo-overlay,.toko .promo-card{ animation:none }
 }
+
+/* =====================================================================
+   TENTANG KAMI (desain baru): kartu logo gelap + teks + keunggulan
+   ===================================================================== */
+.toko .about2{ margin-top:var(--sec-y); padding-block:var(--sec-y); background:var(--surface) }
+.toko .about2-grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s-6); align-items:stretch }
+.toko .about2-brand{ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:var(--s-3); padding:var(--s-6); border-radius:var(--r-lg);
+  background:radial-gradient(120% 90% at 100% 0%,#2a2f3a 0%,transparent 55%),var(--ink-deep); color:#fff }
+.toko .about2-brand::after{ content:""; position:absolute; right:-80px; bottom:-80px; width:260px; height:260px; border-radius:50%; border:1px solid rgba(255,255,255,.08); box-shadow:0 0 0 40px rgba(255,255,255,.025),0 0 0 80px rgba(255,255,255,.02); pointer-events:none }
+.toko .about2-logo{ --logo-bg:#fff; --logo-fg:var(--ink-deep); display:inline-flex; padding:0; border-radius:24px; box-shadow:0 10px 30px rgba(0,0,0,.35) }
+.toko .about2-logo .logo-mark{ width:88px; height:88px }
+.toko .about2-name{ margin:var(--s-3) 0 0; font:var(--w-bold) clamp(22px,1.4vw + 16px,30px)/1.15 var(--font-sans); letter-spacing:-.02em; color:#fff }
+.toko .about2-tag{ margin:0; max-width:34ch; color:rgba(255,255,255,.7); font-size:var(--fs-16) }
+.toko .about2-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:var(--s-2); width:100%; margin:auto 0 0; padding-top:var(--s-5) }
+.toko .about2-stats div{ display:flex; flex-direction:column-reverse; gap:2px; padding:var(--s-3) var(--s-4); border:1px solid rgba(255,255,255,.12); border-radius:var(--r-md); background:rgba(255,255,255,.04) }
+.toko .about2-stats dt{ font-size:var(--fs-12); color:rgba(255,255,255,.6) }
+.toko .about2-stats dd{ margin:0; font:var(--w-bold) var(--fs-18)/1.2 var(--font-sans); color:#fff }
+.toko .about2-text{ display:flex; flex-direction:column; justify-content:center; min-width:0 }
+.toko .about2-text h2{ max-width:20ch }
+.toko .about2-lead{ margin:var(--s-4) 0 0; max-width:58ch; color:var(--ink-2); font-size:var(--fs-18); line-height:1.6; white-space:pre-line }
+.toko .about2-points{ display:grid; gap:var(--s-3); margin:var(--s-6) 0 0; padding:0; list-style:none }
+.toko .about2-points li{ display:flex; align-items:flex-start; gap:var(--s-4); padding:var(--s-4); border:var(--bw) solid var(--line); border-radius:var(--r-md); background:var(--surface); transition:border-color var(--dur-1),box-shadow var(--dur-1) }
+.toko .about2-points li:hover{ border-color:var(--line-strong); box-shadow:var(--shadow-1) }
+.toko .about2-points li > span:last-child{ display:grid; gap:2px; font-size:var(--fs-14); color:var(--mute) }
+.toko .about2-points b{ font:var(--w-semi) var(--fs-16)/1.3 var(--font-sans); color:var(--ink) }
+.toko .about2-ic{ display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:var(--r-md); background:var(--surface-2); color:var(--ink) }
+.toko .about2-cta{ display:flex; flex-wrap:wrap; gap:var(--s-3); margin-top:var(--s-6) }
+@media (min-width:640px){ .toko .about2-points{ grid-template-columns:repeat(3,minmax(0,1fr)) } .toko .about2-points li{ flex-direction:column; gap:var(--s-3) } }
+@media (min-width:900px){
+  .toko .about2-grid{ grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:var(--s-7) }
+  .toko .about2-brand{ padding:var(--s-7) var(--s-6); min-height:460px }
+}
+@media (min-width:1200px){ .toko .about2-grid{ gap:var(--s-8) } }

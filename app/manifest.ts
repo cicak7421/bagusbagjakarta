@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     display: 'standalone',
     // Sama dengan --canvas di app/theme.css dan themeColor di app/layout.tsx
-    background_color: '#FCFAF6',
-    theme_color: '#FCFAF6',
+    background_color: '#FFFFFF',
+    theme_color: '#FFFFFF',
     lang: 'id',
     icons: [
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },

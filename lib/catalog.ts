@@ -20,6 +20,8 @@ export type CardProduct = {
   moq: number;
   theme: string;
   order: number;
+  /** Warna untuk titik pilihan di kartu (maks 6): foto kartu berganti saat dipilih. */
+  colors: { name: string; hex: string; image: string }[];
 };
 
 /** Tema motif, ditebak dari nama produk. Urutan menentukan prioritas kalau cocok lebih dari satu. */
@@ -45,6 +47,7 @@ export function toCard(p: Product): CardProduct {
     sizes: sizes.length, size: p.size,
     stock: sizes.length ? Math.max(...sizes.map(s => s.stock_qty ?? p.stock_qty)) : p.stock_qty,
     soldOut: productSoldOut(p), moq: p.min_order, theme: themeOf(p.name), order: p.sort_order,
+    colors: p.colors.slice(0, 6).map(c => ({ name: c.name, hex: /^#[0-9a-f]{3,8}$/i.test(c.hex ?? "") ? c.hex! : "#cccccc", image: safeUrl(c.image_url) })),
   };
 }
 

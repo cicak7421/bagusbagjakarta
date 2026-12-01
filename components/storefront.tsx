@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Check, MapPin, MessageCircle, PackageCheck, PenLine, QrCode, ShoppingBag } from 'lucide-react';
+import { ArrowRight, BadgeCheck, MapPin, MessageCircle, PackageCheck, PenLine, QrCode, ShoppingBag } from 'lucide-react';
 import type { Product, SiteSettings } from '@/lib/types';
 import { money } from '@/lib/format';
 import { waLink } from '@/lib/wa';
@@ -8,7 +8,7 @@ import { mapEmbedSrc } from '@/lib/maps';
 import PromoPopup from '@/components/promo-popup';
 import { CustomSectionView, FaqSectionView, HowtoSection } from '@/components/page-sections';
 import type { PageSections } from '@/lib/sections';
-import { StoreShell, catalogMoq, formatWa } from '@/components/site-chrome';
+import { LogoMark, StoreShell, catalogMoq, formatWa } from '@/components/site-chrome';
 import { ProductCard } from '@/components/product-card';
 import { categories as categoryInfo } from '@/lib/categories';
 import { qrisReady } from '@/lib/payments';
@@ -62,9 +62,6 @@ export default function Storefront({ settings, products, sections, checkout }: {
     return { ...c, pics };
   });
 
-  const rest = cats.map(c => c.list.filter(p => p.image && !used.has(p.id)));
-  const aboutPics: CardProduct[] = [];
-  for (let i = 0; aboutPics.length < 3 && rest.some(l => l[i]); i++) for (const l of rest) if (l[i] && aboutPics.length < 3) aboutPics.push(l[i]);
 
   const customOn = sections.custom.enabled;
 
@@ -227,46 +224,33 @@ export default function Storefront({ settings, products, sections, checkout }: {
 
         {customOn && <CustomSectionView s={sections.custom} settings={settings} />}
 
-        {/* ---------- Tentang ---------- */}
-        <section id="about" className="band about-band" aria-labelledby="about-title">
-          <div className="container about-grid">
-            <div className="about-text">
-              <p className="seclabel">Tentang kami</p>
-              <h2 id="about-title">Tentang {settings.company_name}</h2>
-              <p className="about-lead">{settings.about}</p>
-              <ul className="aboutpoints">
-                <li><Check size={18} aria-hidden="true" /><span>Supply untuk reseller dan bisnis</span></li>
-                <li><Check size={18} aria-hidden="true" /><span>Custom sesuai kebutuhan branding</span></li>
-                <li><Check size={18} aria-hidden="true" /><span>Gudang dan pengiriman dari {settings.address}</span></li>
-              </ul>
-              <div className="card about-id">
-                <p className="h-serif about-id-name">{settings.company_name}</p>
-                <address><MapPin size={18} aria-hidden="true" /><span>{settings.address}</span></address>
-                {waText && (
-                  <a className="about-id-wa" href={wa} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${waText}`}>
-                    <MessageCircle size={18} aria-hidden="true" /><span className="num">{waText}</span>
-                  </a>
-                )}
-              </div>
-              <a className="linkbtn about-more" href="/tentang-kami">Selengkapnya tentang kami <ArrowRight size={16} aria-hidden="true" /></a>
+        {/* ---------- Tentang: kartu logo perusahaan + teks + keunggulan ---------- */}
+        <section id="about" className="about2" aria-labelledby="about-title">
+          <div className="container about2-grid">
+            <div className="about2-brand">
+              <div className="about2-logo"><LogoMark size={88} /></div>
+              <p className="about2-name">{settings.company_name}</p>
+              {settings.tagline && <p className="about2-tag">{settings.tagline}</p>}
+              <dl className="about2-stats">
+                <div><dt>Desain siap pesan</dt><dd className="num">{num(total)}+</dd></div>
+                {minMoq > 0 && <div><dt>Minimum order</dt><dd className="num">{num(minMoq)} pcs</dd></div>}
+                <div><dt>Jangkauan kirim</dt><dd>Seluruh Indonesia</dd></div>
+              </dl>
             </div>
-            {aboutPics.length >= 3 ? (
-              <div className="about-collage">
-                {aboutPics.map((p, i) => (
-                  <div className="photo" key={p.id}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img {...responsiveImg(p.image, i === 0 ? [384, 640, 828] : [256, 384], i === 0 ? '(max-width: 899px) 100vw, 40vw' : '20vw')} alt={`${p.name}, goodie bag ${p.category.toLowerCase()}`} width={700} height={700} loading="lazy" decoding="async" />
-                  </div>
-                ))}
+            <div className="about2-text">
+              <p className="seclabel">Tentang kami</p>
+              <h2 id="about-title">Goodie bag rapi &amp; konsisten untuk setiap brand.</h2>
+              <p className="about2-lead">{settings.about}</p>
+              <ul className="about2-points">
+                <li><span className="about2-ic"><PackageCheck size={20} aria-hidden="true" /></span><span><b>Ready stock</b>Supply rutin untuk reseller, event, dan retail.</span></li>
+                <li><span className="about2-ic"><PenLine size={20} aria-hidden="true" /></span><span><b>Custom branding</b>Logo, motif, dan ukuran sesuai kebutuhan brand.</span></li>
+                <li><span className="about2-ic"><MapPin size={20} aria-hidden="true" /></span><span><b>Gudang sendiri</b>Dikirim dari {settings.address}.</span></li>
+              </ul>
+              <div className="about2-cta">
+                <a className="btn btn-primary" href="/tentang-kami">Kenali kami <ArrowRight size={18} aria-hidden="true" /></a>
+                {waText && <a className="btn btn-outline" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> <span className="num">{waText}</span></a>}
               </div>
-            ) : hero ? (
-              <div className="about-collage about-collage--single">
-                <div className="about-cover">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img {...responsiveImg(hero, [384, 640, 828], '(max-width: 899px) 100vw, 40vw')} alt={`Produk goodie bag ${settings.company_name}`} width={700} height={700} loading="lazy" decoding="async" />
-                </div>
-              </div>
-            ) : null}
+            </div>
           </div>
         </section>
 

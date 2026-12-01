@@ -56,7 +56,16 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
   const [ci, setCi] = useState(() => firstAvailable(p.colors, p));
   const [mi, setMi] = useState(() => firstAvailable(p.motifs, p));
   const [si, setSi] = useState(() => firstAvailable(p.sizes ?? [], p));
+  const [lastKind, setLastKind] = useState<"color" | "motif" | "size" | null>(null);
   const [qtyText, setQtyText] = useState(String(p.min_order));
+  // ?warna=Nama dari kartu katalog → langsung pilih warna itu (fotonya ikut berganti)
+  useEffect(() => {
+    const want = new URLSearchParams(location.search).get("warna")?.trim().toLowerCase();
+    if (!want) return;
+    const i = p.colors.findIndex(o => o.name.trim().toLowerCase() === want);
+    if (i >= 0) { setCi(i); setLastKind("color"); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const color = ci >= 0 ? p.colors[ci] : null;
   const motif = mi >= 0 ? p.motifs[mi] : null;
@@ -84,7 +93,9 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
     return list;
   }, [p, sizes]);
   const [pickedImg, setPickedImg] = useState<string | null>(null);
-  const variantImg = safeUrl(motif?.image_url) || safeUrl(size?.image_url) || safeUrl(color?.image_url);
+  // Foto mengikuti varian yang TERAKHIR dipilih (dulu motif/ukuran selalu menang, jadi ganti warna tidak mengganti foto).
+  const imgOf = { color: safeUrl(color?.image_url), motif: safeUrl(motif?.image_url), size: safeUrl(size?.image_url) };
+  const variantImg = (lastKind && imgOf[lastKind]) || imgOf.color || imgOf.motif || imgOf.size;
   const mainImg = pickedImg || variantImg || safeUrl(p.image_url);
   const shotNo = gallery.findIndex(g => g.src === mainImg) + 1;
 
@@ -106,8 +117,8 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
   }, [mainImg, shownImg]);
 
   const pickThumb = (g: Shot) => {
-    if (g.kind === 'color' && g.idx !== undefined) { setCi(g.idx); setPickedImg(null); }
-    else if (g.kind === 'motif' && g.idx !== undefined) { setMi(g.idx); setPickedImg(null); }
+    if (g.kind === 'color' && g.idx !== undefined) { setCi(g.idx); setLastKind('color'); setPickedImg(null); }
+    else if (g.kind === 'motif' && g.idx !== undefined) { setMi(g.idx); setLastKind('motif'); setPickedImg(null); }
     else setPickedImg(g.src);
   };
   const imgBox = useRef<HTMLDivElement>(null);
@@ -155,9 +166,9 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
 
   const waLabel = inquiry ? 'Tanya harga & stok via WhatsApp' : 'Pesan via WhatsApp';
   const motifPriced = p.motifs.some(o => o.price_add);
-  const pickColor = (i: number) => { setCi(i); setPickedImg(null); };
-  const pickSize = (i: number) => { setSi(i); setPickedImg(null); };
-  const pickMotif = (i: number) => { setMi(i); setPickedImg(null); };
+  const pickColor = (i: number) => { setCi(i); setLastKind('color'); setPickedImg(null); };
+  const pickSize = (i: number) => { setSi(i); setLastKind('size'); setPickedImg(null); };
+  const pickMotif = (i: number) => { setMi(i); setLastKind('motif'); setPickedImg(null); };
   const addedMsg = added === 'ok' ? 'Masuk keranjang.' : 'Keranjang penuh (maksimal 20 jenis barang).';
 
   return (

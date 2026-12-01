@@ -84,4 +84,23 @@ Pengamanan pembayaran: nominal selalu dari database; Server Key hanya di server;
 - Halaman kepercayaan: `/tentang-kami`, `/syarat-ketentuan`, `/kebijakan-privasi`, `/kebijakan-pengembalian` (isi kebijakan perlu ditinjau pemilik usaha).
 
 ## Catatan
-`@next/font` mengunduh Plus Jakarta Sans saat build — butuh internet (normal di Vercel).
+`next/font` mengunduh Plus Jakarta Sans saat build (butuh internet), lalu font di-host sendiri — tidak ada request ke Google saat website dibuka.
+
+## Ongkir otomatis (berat 30 g/pcs)
+- Di **keranjang** (Cek ongkir) dan **checkout** (langkah 2) customer memilih tujuan, sistem menghitung berat (`pcs × 30 g`, dibulatkan ke atas per kg, minimal 1 kg) dan menampilkan pilihan kurir + estimasi hari. Total bayar langsung termasuk ongkir.
+- Ongkir **dihitung ulang di server** saat pesanan dibuat (`app/api/checkout`), lalu ditulis ke kolom `shipping_cost` & `courier` pesanan (butuh `SUPABASE_SECRET_KEY`). Tanpa secret key, ongkir dicatat di catatan pesanan dan admin tinggal menyalin.
+- **Tanpa API key**: tarif dari tabel per provinsi di `lib/shipping.ts` (ubah angka `PROVINCE_RATES` sesuai tarif kurir langganan).
+- **Dengan API RajaOngkir/Komerce (gratis, paket Starter ±100 hit/hari)**: isi `RAJAONGKIR_API_KEY` + `RAJAONGKIR_ORIGIN_ID`. Customer mencari kecamatan, tarif diambil langsung dari JNE/J&T/SiCepat/AnterAja/POS/TIKI. Hasil di-cache 6 jam untuk menghemat kuota; kalau kuota habis/API gangguan, otomatis kembali ke tabel provinsi.
+- Berat per pcs bisa diubah di `WEIGHT_PER_PCS_GRAMS` (`lib/shipping.ts`).
+
+## Hosting sendiri (VPS / server Node.js, bukan Vercel)
+1. Server dengan Node.js ≥ 20.9. Salin proyek, buat `.env.production` (atau set env di PM2/systemd) berisi variabel dari `.env.example`. `NEXT_PUBLIC_*` dan `RAJAONGKIR_*` harus ada **saat build**.
+2. `npm ci && npm run build` → hasilnya `.next/standalone` (sudah termasuk `public/` dan `.next/static`).
+3. Jalankan: `PORT=3000 npm start` — atau dengan PM2: `pm2 start .next/standalone/server.js --name tje -i 1 --env PORT=3000`.
+4. Pasang Nginx/Caddy di depan (HTTPS + gzip/brotli). Contoh Nginx:
+   ```nginx
+   location /_next/static/ { proxy_pass http://127.0.0.1:3000; expires 1y; add_header Cache-Control "public, immutable"; }
+   location / { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; proxy_set_header X-Forwarded-Host $host; }
+   ```
+5. Isi `NEXT_PUBLIC_SITE_URL` dengan domain baru; domain lama di `OLD_HOSTS` otomatis dialihkan 301. Perbarui **Payment Notification URL** Midtrans dan **Site URL/Redirect URLs** Supabase ke domain baru.
+6. Optimasi gambar memakai `sharp` (sudah ikut terpasang). Cache halaman ISR disimpan di disk server, jadi pakai satu instance atau disk persisten.

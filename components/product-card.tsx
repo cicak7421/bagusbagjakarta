@@ -1,7 +1,6 @@
-import { Images } from 'lucide-react';
 import type { CardProduct } from '@/lib/catalog';
 import { money } from '@/lib/format';
-import { responsiveImg } from '@/lib/img';
+import { CardMedia } from '@/components/card-colors';
 
 /**
  * Ambang "Sisa … pcs": stok di bawah LOW_FACTOR x minimum order ditandai menipis.
@@ -26,18 +25,10 @@ function stockInfo(p: CardProduct): { cls: string; text: string } {
 export function ProductCard({ p, priority = false }: { p: CardProduct; priority?: boolean | 'high' }) {
   const inquiry = !(p.price > 0);
   const out = !inquiry && p.soldOut;
-  const sizes = '(max-width: 639px) 50vw, (max-width: 1199px) 33vw, 300px';
   const stock = stockInfo(p);
   return (
     <article className={out ? 'pc is-out' : 'pc'}>
-      <div className={p.image2 ? 'pc-img has2' : 'pc-img'}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {p.image && <img {...responsiveImg(p.image, [256, 384, 640], sizes)} alt="" width={600} height={600} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority === 'high' ? 'high' : undefined} decoding="async" />}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {p.image2 && <img className="pc-img2" {...responsiveImg(p.image2, [256, 384, 640], sizes)} alt="" width={600} height={600} loading="lazy" decoding="async" />}
-        {out && <span className="badge badge--ink pc-flag">Stok habis</span>}
-        {p.image2 && <span className="pc-count" aria-hidden="true"><Images size={14} /></span>}
-      </div>
+      <CardMedia p={p} priority={priority} out={out} />
       <div className="pc-body">
         <p className="pc-cat">
           {p.category}{p.sku ? ` · ${p.sku}` : ''}

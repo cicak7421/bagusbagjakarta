@@ -21,6 +21,9 @@ const csp = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Hosting sendiri (VPS/cPanel Node): build menghasilkan .next/standalone berisi server.js + dependensi minimal.
+  // Jalankan dengan: npm run build && npm run start:prod (lihat README → Hosting sendiri).
+  output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
   compress: true,
@@ -37,20 +40,27 @@ const nextConfig = {
   // CSS sengaja TIDAK disisipkan ke HTML (experimental.inlineCss mati): lembar gaya toko besar dan dipakai
   // semua halaman, jadi lebih hemat sebagai file statis yang di-cache sekali daripada terulang di tiap dokumen
   // (dengan inlineCss tiap halaman membawa CSS dua kali: di <style> dan di payload RSC).
-  // Domain lama dialihkan permanen ke domain resmi supaya Google hanya mengindeks satu alamat.
-  // /api tidak ikut dialihkan (webhook pembayaran tidak mengikuti redirect).
+  // Domain lama dialihkan permanen ke domain resmi (NEXT_PUBLIC_SITE_URL) supaya Google hanya mengindeks satu alamat.
+  // /api tidak ikut dialihkan (webhook pembayaran tidak mengikuti redirect). Isi OLD_HOSTS dipisah koma.
   async redirects() {
-    return [
-      {
-        source: '/:path((?!api/).*)',
-        has: [{ type: 'host', value: 'bagusbagjakarta.vercel.app' }],
-        destination: 'https://trejoyease.vercel.app/:path',
-        permanent: true,
-      },
-    ];
+    const site = process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : null;
+    const old = (process.env.OLD_HOSTS || "bagusbagjakarta.vercel.app,trejoyease.vercel.app").split(",").map(h => h.trim()).filter(Boolean)
+      .filter(h => !site || h !== site.host);
+    if (!site) return [];
+    return old.map(host => ({
+      source: "/:path((?!api/).*)",
+      has: [{ type: "host", value: host }],
+      destination: `${site.origin}/:path`,
+      permanent: true,
+    }));
   },
   async headers() {
     return [
+      // Aset publik (logo, ikon, gambar di /public) di-cache lama oleh browser/CDN
+      {
+        source: '/:file(.+[.](?:svg|png|jpg|jpeg|webp|avif|ico|woff2))',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }],
+      },
       {
         source: '/:path*',
         headers: [

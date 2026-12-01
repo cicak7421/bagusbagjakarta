@@ -22,27 +22,27 @@
 :root{
   /* ===== A. TOKEN BARU (nama tidak dipakai CSS lama maupun admin) ===== */
   /* permukaan */
-  --canvas:#FCFAF6;        /* latar halaman toko */
+  --canvas:#FFFFFF;        /* latar halaman toko */
   --surface:#FFFFFF;       /* input, kartu form, kartu beli, bar bawah */
-  --surface-2:#F4EEE3;     /* panel krem: hero, ringkasan, band, chip Min. order */
-  --surface-3:#EAE2D3;     /* hover di atas krem, skeleton, tombol nonaktif */
-  --photo-bg:#F7F3EC;      /* latar SEMUA wadah foto produk (pasangan mix-blend-mode:multiply) */
-  --line-strong:#8F8778;   /* batas input, checkbox, tombol outline, garis jahitan */
+  --surface-2:#F6F7F9;     /* panel krem: hero, ringkasan, band, chip Min. order */
+  --surface-3:#ECEEF2;     /* hover di atas krem, skeleton, tombol nonaktif */
+  --photo-bg:#F5F6F8;      /* latar SEMUA wadah foto produk (pasangan mix-blend-mode:multiply) */
+  --line-strong:#C9CED6;   /* batas input, checkbox, tombol outline, garis jahitan */
   /* tinta */
-  --ink-2:#45403A; --ink-deep:#171512;
-  --on-dark:#F3EEE4; --on-dark-mute:#B9B1A3; --on-brand:#FFFFFF;
-  --on-dark-line:rgba(243,238,228,.16);      /* garis tipis di atas latar gelap (footer) */
+  --ink-2:#3F4652; --ink-deep:#0B0D12;
+  --on-dark:#F8FAFC; --on-dark-mute:#A3ABB8; --on-brand:#FFFFFF;
+  --on-dark-line:rgba(248,250,252,.14);      /* garis tipis di atas latar gelap (footer) */
   /* brand */
-  --brand:#0F4C3A; --brand-strong:#0A382B; --brand-tint:#E3EEE8; --brand-line:#B9D1C6;
-  --sun:#F2B33D; --sun-strong:#E0A021;       /* kunyit: tanda saja; teks di atasnya wajib --ink */
+  --brand:#111318; --brand-strong:#000000; --brand-tint:#F2F4F7; --brand-line:#D5D9E0;
+  --sun:#2F6BFF; --sun-strong:#1F56E0;       /* kunyit: tanda saja; teks di atasnya wajib --ink */
   /* status (pasangan teks + latar) */
   --ok-bg:#E6F3EB; --warn-bg:#FBF0DA; --danger:#B3261E; --danger-bg:#FBE9E7;
   --wa:#0E7A40; --wa-strong:#0A6233;
-  --overlay:rgba(23,21,18,.5);
+  --overlay:rgba(11,13,18,.45);
 
   /* tipografi */
   --font-sans:var(--font-body),system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-serif:var(--font-display),"Iowan Old Style",Georgia,serif;
+  --font-serif:var(--font-body),system-ui,-apple-system,"Segoe UI",sans-serif;   /* judul memakai sans yang sama: bersih & 1 font saja */
   --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px;
   --fs-18:18px; --fs-22:22px; --fs-28:28px; --fs-36:36px;
   --fs-display:clamp(34px,4.4vw + 14px,60px);   /* h1 hero */
@@ -62,16 +62,16 @@
 
   /* bentuk */
   --r-sm:6px;      /* chip Min. order, thumbnail, lencana kotak */
-  --r-md:10px;     /* tombol, input, select, baris ukuran, foto kartu */
-  --r-lg:16px;     /* panel, galeri, kartu beli, ubin */
+  --r-md:12px;     /* tombol, input, select, baris ukuran, foto kartu */
+  --r-lg:20px;     /* panel, galeri, kartu beli, ubin */
   --r-pill:999px;  /* HANYA lencana status dan chip filter */
   --bw:1px; --bw-strong:1.5px;
   --tap:44px; --control-h:48px; --control-h-sm:44px;
 
   /* elevasi (hanya untuk lapisan mengambang) */
-  --shadow-1:0 1px 2px rgba(27,25,22,.06),0 4px 14px rgba(27,25,22,.06);
-  --shadow-2:0 12px 40px rgba(27,25,22,.16);
-  --shadow-up:0 -6px 20px rgba(27,25,22,.08);
+  --shadow-1:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.06);
+  --shadow-2:0 16px 48px rgba(16,24,40,.14);
+  --shadow-up:0 -6px 20px rgba(16,24,40,.06);
 
   /* gerak */
   --ease:cubic-bezier(.2,.7,.2,1); --dur-1:.15s; --dur-2:.25s;
@@ -93,12 +93,12 @@
 
 /* ===== C. NILAI TOKO untuk nama yang bentrok + alias lama ===== */
 .toko{
-  --ink:#1B1916; --mute:#655E54; --line:#E4DBCB; --ok:#1D7A4C; --warn:#8F4C00;
+  --ink:#111318; --mute:#5F6774; --line:#E7E9EE; --ok:#15803D; --warn:#A15C00;
   --muted:var(--mute); --bg:var(--canvas); --soft:var(--surface-2); --tint:var(--brand-tint);
   --blue:var(--brand); --blue-d:var(--brand-strong); --navy:var(--ink); --orange:var(--brand);
   --radius:var(--r-lg); --shadow:var(--shadow-1); --font-head:var(--font-serif);
   --info:var(--brand-strong); --info-bg:var(--brand-tint); --focus:var(--brand);
-  --stitch:var(--bw-strong) dashed var(--line-strong);
+  --stitch:var(--bw) solid var(--line);
   display:flex; flex-direction:column; min-height:100dvh;
   background:var(--canvas); color:var(--ink);
   font:var(--w-regular) var(--fs-16)/var(--lh-body) var(--font-sans);
@@ -113,7 +113,7 @@ body:has(> .toko){ background:var(--canvas) }   /* penyempurnaan: warna area ove
 html{ scroll-padding-top:calc(var(--header-h) + 16px) }
 .toko .container{ width:min(var(--container),calc(100% - 2*var(--gutter))); margin-inline:auto }
 .toko :where(a,button,summary,input,select,textarea,[tabindex]):focus-visible{ outline:2px solid var(--focus); outline-offset:2px }
-.toko :is(a,button,summary,label){ -webkit-tap-highlight-color:rgba(15,76,58,.12) }
+.toko :is(a,button,summary,label){ -webkit-tap-highlight-color:rgba(17,19,24,.08) }
 .toko button:disabled{ opacity:1; cursor:not-allowed }
 .toko ::selection{ background:var(--brand-line); color:var(--ink) }
 .toko :is(.sfoot,.kontak-band,.on-dark){ --focus:var(--sun) }   /* fokus di atas latar gelap/hijau */
@@ -201,7 +201,7 @@ html{ scroll-padding-top:calc(var(--header-h) + 16px) }
 .toko .hintline{ margin:0 }
 .toko :is(.form .agree,.cat-check){ display:flex; gap:10px; align-items:center; min-height:var(--tap); padding:0; font-weight:var(--w-regular); font-size:var(--fs-14); line-height:1.5; color:var(--ink-2); cursor:pointer }
 .toko input[type=checkbox]{ width:20px; height:20px; min-height:0; margin:0; padding:0; accent-color:var(--brand); flex:none }
-.toko :is(.cat-sort select,select.input){ appearance:none; -webkit-appearance:none; padding-right:40px; background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231B1916' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center }
+.toko :is(.cat-sort select,select.input){ appearance:none; -webkit-appearance:none; padding-right:40px; background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23111318' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center }
 /* kolom password: <div class="pwfield"><input …/><button class="btn btn-icon btn-icon--bare" aria-pressed aria-label="Tampilkan password">…</button></div> */
 .toko .pwfield{ position:relative; display:block }
 .toko .pwfield input{ padding-right:48px }
@@ -521,3 +521,87 @@ html{ scroll-padding-top:calc(var(--header-h) + 16px) }
 .toko .wa-fab svg{ flex:none }
 @media (max-width:899.98px){ .toko.has-bar .wa-fab{ display:none } }
 @media (min-width:900px){ .toko .wa-fab{ padding:0 var(--s-4) } .toko .wa-fab span{ display:inline } }
+
+/* =====================================================================
+   5. TAMPILAN "CLEAN WHITE" (penyempurnaan 2026-12)
+   Latar putih bersih, tinta hampir hitam, aksen biru hanya untuk tanda kecil.
+   Judul sans tebal (satu keluarga font = lebih ringan dimuat).
+   ===================================================================== */
+.toko :is(h1,h2){ font-weight:var(--w-bold); letter-spacing:-.03em }
+.toko .h-display{ letter-spacing:-.035em; line-height:1.02 }
+.toko :is(.h-serif,.brand-name,.post-title,.sfoot-cta-title,.promo-body h2){ font-family:var(--font-sans); font-weight:var(--w-bold); letter-spacing:-.02em }
+.toko .brand-name{ font-size:19px }
+
+/* tombol: hitam pekat, sedikit lebih bulat; teks di atas aksen biru selalu putih */
+.toko :is(.btn,.primary,.outline,.ghost){ border-radius:var(--r-pill) }
+.toko .btn-icon,.toko .qty{ border-radius:var(--r-md) }
+.toko :is(.btn-primary,.primary){ box-shadow:0 1px 2px rgba(16,24,40,.12) }
+.toko :is(.btn-primary,.primary):hover{ background:#2A2E37; border-color:#2A2E37 }
+.toko .btn-sun{ color:#fff } .toko .btn-sun:hover{ color:#fff }
+.toko .sfoot a.btn-sun,.toko .sfoot a.btn-sun:hover{ color:#fff }
+.toko .hbadge{ background:var(--brand); color:#fff }
+.toko .btn-outline,.toko .outline{ border-color:var(--line-strong) }
+
+/* header: putih semi-transparan dengan blur halus */
+.toko .shead{ background:rgba(255,255,255,.88); -webkit-backdrop-filter:saturate(1.6) blur(14px); backdrop-filter:saturate(1.6) blur(14px) }
+.toko .shead-nav,.toko .shead-msearch{ background:transparent }
+.toko .topstrip{ background:var(--ink-deep); color:var(--on-dark-mute) }
+.toko .topstrip b,.toko .topstrip strong{ color:var(--on-dark) }
+
+/* kartu & panel: garis tipis, tanpa krem */
+.toko :is(.panel-soft,.paypanel){ background:var(--surface); border:var(--bw) solid var(--line); box-shadow:var(--shadow-1) }
+.toko .receipt::after{ display:none }
+.toko .receipt{ border-radius:var(--r-lg); margin-bottom:0 }
+.toko .band,.toko .howto{ background:var(--surface-2) }
+.toko :is(.seclabel,.eyebrow)::before{ width:8px; height:8px; border-radius:50%; background:var(--sun) }
+.toko .home .seclabel::before{ background:var(--sun) }
+
+/* footer terang */
+.toko .sfoot{ --on-dark:var(--ink); --on-dark-mute:var(--mute); --on-dark-line:var(--line); background:var(--surface-2); border-top:var(--bw) solid var(--line) }
+.toko .sfoot .brand--light{ --logo-bag:var(--brand) }
+
+/* ---------- Ongkir otomatis (components/shipping-picker.tsx) ---------- */
+.toko .shippick{ display:grid; gap:var(--s-4) }
+.toko .shippick .field{ display:grid; gap:6px; font:var(--w-semi) var(--fs-14)/1.3 var(--font-sans) }
+.toko .shippick select.input{ min-height:var(--control-h); border:var(--bw) solid var(--line-strong); border-radius:var(--r-md); padding:0 40px 0 var(--s-4); font:var(--w-regular) var(--fs-16)/1.4 var(--font-sans); color:var(--ink) }
+.toko .shippick .linkbtn{ justify-self:start; min-height:32px; font-weight:var(--w-medium) }
+.toko .shippick-weight{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:0; padding:var(--s-3) var(--s-4); border-radius:var(--r-md); background:var(--surface-2); font-size:var(--fs-14); color:var(--ink-2) }
+.toko .shippick-weight b{ color:var(--ink) }
+.toko .shippick-weight .mute{ font-size:var(--fs-13) }
+.toko .shippick-search{ display:grid; gap:var(--s-2) }
+.toko .shippick-hits{ list-style:none; margin:0; padding:var(--s-1); border:var(--bw) solid var(--line); border-radius:var(--r-md); background:var(--surface); box-shadow:var(--shadow-1); max-height:280px; overflow:auto }
+.toko .shippick-hits button{ display:flex; gap:var(--s-2); align-items:flex-start; width:100%; padding:var(--s-2) var(--s-3); border:0; border-radius:var(--r-sm); background:none; text-align:left; font:var(--w-regular) var(--fs-14)/1.4 var(--font-sans); color:var(--ink); cursor:pointer }
+.toko .shippick-hits button:hover{ background:var(--surface-2) }
+.toko .shippick-hits svg,.toko .shippick-dest svg{ flex:none; margin-top:2px; color:var(--mute) }
+.toko .shippick-dest{ display:flex; gap:var(--s-2); margin:0; font-size:var(--fs-14); font-weight:var(--w-semi) }
+.toko .shippick-opts{ display:grid; gap:var(--s-2); margin:0; padding:0; border:0; min-width:0 }
+.toko .shippick-skel{ height:60px }
+.toko .shipopt{ position:relative; display:flex; align-items:center; gap:var(--s-3); min-height:60px; padding:var(--s-3) var(--s-4); border:var(--bw) solid var(--line); border-radius:var(--r-md); background:var(--surface); cursor:pointer; transition:border-color var(--dur-1),box-shadow var(--dur-1) }
+.toko .shipopt:hover{ border-color:var(--line-strong) }
+.toko .shipopt.is-on{ border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink) }
+.toko .shipopt input{ width:18px; height:18px; margin:0; accent-color:var(--ink); flex:none }
+.toko .shipopt-main{ flex:1; min-width:0; display:grid; gap:2px }
+.toko .shipopt-main b{ font:var(--w-semi) var(--fs-14)/1.3 var(--font-sans) }
+.toko .shipopt-main small{ font-size:var(--fs-13); color:var(--mute) }
+.toko .shipopt-cost{ font-weight:var(--w-bold); white-space:nowrap }
+.toko .shipopt-check{ display:none }
+.toko .shippick--compact{ gap:var(--s-3) }
+.toko .shippick--compact .hintline{ font-size:var(--fs-12) }
+.toko .cart-ship{ display:grid; gap:var(--s-3); padding-top:var(--s-4); border-top:var(--bw) solid var(--line) }
+.toko .cart-ship h3{ margin:0; font:var(--w-semi) var(--fs-16)/1.3 var(--font-sans) }
+.toko .sums-sub{ display:block; font-size:var(--fs-12); font-weight:var(--w-regular); color:var(--mute) }
+.toko .sums-skel{ display:inline-block; width:72px; height:16px }
+.toko .spinning{ animation:toko-spin 1s linear infinite; flex:none }
+@keyframes toko-spin{ to{ transform:rotate(360deg) } }
+.toko .placed .placed-ic{ color:var(--ok) }
+/* judul halaman/section: tebal & rapat (mengalahkan font-weight medium bawaan desain serif lama di CSS per halaman) */
+body .toko.toko :is(h1,h2):not(.sfoot h2,.mnav h2,.vh){ font-weight:var(--w-bold); letter-spacing:-.03em }
+body .toko.toko .prose h2{ letter-spacing:-.02em }
+
+/* titik warna di kartu katalog (components/card-colors.tsx) */
+.toko .pc-colorlink{ position:absolute; inset:0; z-index:3 }
+.toko .pc-colors{ position:absolute; left:8px; bottom:8px; z-index:4; display:flex; gap:6px; padding:5px 7px; border-radius:var(--r-pill); background:rgba(255,255,255,.92); box-shadow:0 1px 4px rgba(16,24,40,.12) }
+.toko .pc-dot{ position:relative; width:16px; height:16px; padding:0; border:1px solid rgba(17,19,24,.18); border-radius:50%; cursor:pointer }
+.toko .pc-dot::after{ content:""; position:absolute; inset:-6px }   /* area ketuk lebih besar */
+.toko .pc-dot.on{ box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink) }
+.toko .pc .pc-img .pc-flag{ z-index:4 }

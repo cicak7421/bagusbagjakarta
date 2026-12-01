@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { MessageCircle } from 'lucide-react';
 import { getData } from '@/lib/data';
-import { EmptyArt, ShipNote, StoreShell, catalogMoq } from '@/components/site-chrome';
+import { EmptyArt, StoreShell, catalogMoq } from '@/components/site-chrome';
+import { liveShippingReady } from '@/lib/shipping-server';
 import CartView from '@/components/cart-view';
 import { waLink } from '@/lib/wa';
 
@@ -13,7 +14,7 @@ export default async function CartPage() {
   return (
     <StoreShell settings={settings} checkout={checkoutEnabled} bar={checkoutEnabled} moq={catalogMoq(products)}>
       <main id="konten" className="container container--form flowpage">
-        {checkoutEnabled ? <CartView shipNote={<ShipNote settings={settings} compact />} art={<EmptyArt />} /> : (
+        {checkoutEnabled ? <CartView shipLive={liveShippingReady()} art={<EmptyArt />} /> : (
           <>
             <header className="shophead"><div><h1>Keranjang</h1></div></header>
             <div className="emptystate">
