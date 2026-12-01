@@ -89,7 +89,7 @@ Pengamanan pembayaran: nominal selalu dari database; Server Key hanya di server;
 ## Ongkir otomatis (berat 30 g/pcs)
 - Di **keranjang** (Cek ongkir) dan **checkout** (langkah 2) customer memilih tujuan, sistem menghitung berat (`pcs × 30 g`, dibulatkan ke atas per kg, minimal 1 kg) dan menampilkan pilihan kurir + estimasi hari. Total bayar langsung termasuk ongkir.
 - Ongkir **dihitung ulang di server** saat pesanan dibuat (`app/api/checkout`), lalu ditulis ke kolom `shipping_cost` & `courier` pesanan (butuh `SUPABASE_SECRET_KEY`). Tanpa secret key, ongkir dicatat di catatan pesanan dan admin tinggal menyalin.
-- **Tanpa API key**: tarif dari tabel per provinsi di `lib/shipping.ts` (ubah angka `PROVINCE_RATES` sesuai tarif kurir langganan).
+- **Tanpa API key**: tarif dari tabel per provinsi di `lib/shipping.ts` dan `supabase/shipping.sql` (ubah keduanya bersamaan). Jalankan `supabase/shipping.sql` sekali: database menghitung ongkir tabel dan langsung menambahkannya ke total pesanan, tanpa perlu `SUPABASE_SECRET_KEY`.
 - **Dengan API RajaOngkir/Komerce (gratis, paket Starter ±100 hit/hari)**: isi `RAJAONGKIR_API_KEY` + `RAJAONGKIR_ORIGIN_ID`. Customer mencari kecamatan, tarif diambil langsung dari JNE/J&T/SiCepat/AnterAja/POS/TIKI. Hasil di-cache 6 jam untuk menghemat kuota; kalau kuota habis/API gangguan, otomatis kembali ke tabel provinsi.
 - Berat per pcs bisa diubah di `WEIGHT_PER_PCS_GRAMS` (`lib/shipping.ts`).
 

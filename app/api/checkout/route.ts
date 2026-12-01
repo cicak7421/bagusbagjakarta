@@ -3,7 +3,7 @@ import { getSessionUser, noStore, sameOrigin } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isOrderNumber } from '@/lib/orders';
 import { money } from '@/lib/format';
-import { optionCourierText } from '@/lib/shipping';
+import { matchProvince, optionCourierText } from '@/lib/shipping';
 import { quoteShipping } from '@/lib/shipping-server';
 import { qrisReady } from '@/lib/payments';
 
@@ -60,8 +60,9 @@ export async function POST(request: Request) {
     p_shipping: {
       name: str(s.name, 80), phone: str(s.phone, 20).replace(/[^\d+]/g, ''), company: str(s.company, 80),
       address: addressFull, city: cityFull, postal_code: str(s.postal_code, 5),
-      // Tanpa secret key ongkir tidak bisa ditulis otomatis → dicatat agar admin tinggal menyalin.
-      notes: admin ? notes : `${notes}${notes ? '\n' : ''}${shipLine}`.slice(0, 500),
+      // Tarif kurir langsung (API) tanpa secret key tidak bisa ditulis otomatis → dicatat agar admin tinggal menyalin.
+      // Tarif tabel dipasang database lewat apply_table_shipping di bawah.
+      notes: admin || quote.source === 'table' ? notes : `${notes}${notes ? '\n' : ''}${shipLine}`.slice(0, 500),
     },
   });
   if (error) {
@@ -81,6 +82,13 @@ export async function POST(request: Request) {
       console.error('[checkout] gagal menyimpan ongkir', no, e2?.message);
       await admin.from('orders').update({ admin_note: shipLine }).eq('order_number', no);
     }
+  }
+  // Tanpa secret key: ongkir tarif tabel dihitung & dipasang oleh database sendiri (supabase/shipping.sql),
+  // jadi total pesanan tetap langsung termasuk ongkir.
+  if (!shippingSaved && quote.source === 'table') {
+    const { data: ap, error: e3 } = await supabase.rpc('apply_table_shipping', { p_order_number: no, p_province: matchProvince(province) ?? province, p_option: chosen.id });
+    shippingSaved = !e3 && !!(ap as { shipping_cost?: number } | null)?.shipping_cost;
+    if (e3) console.error('[checkout] apply_table_shipping gagal', no, e3.message);
   }
 
   // Simpan alamat sebagai default pesanan berikutnya (gagal pun tidak masalah)

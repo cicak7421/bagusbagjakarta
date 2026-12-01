@@ -47,6 +47,7 @@ export type ShipQuote = {
 export type ShipDestination = { province: string; id?: string; label?: string };
 
 /**
+ * Tabel yang SAMA ada di supabase/shipping.sql (database menghitung ongkir pesanan dari sana): ubah keduanya bersamaan.
  * Tarif reguler per kg dari Jakarta/Tangerang (perkiraan rata-rata kurir reguler) dan estimasi lama kirim.
  * Ubah angka di sini bila tarif kurir langganan berbeda.
  */
@@ -101,7 +102,8 @@ export function matchProvince(name: string | undefined | null): string | null {
   return PROVINCES.find(p => p.toLowerCase() === n) ?? PROVINCES.find(p => n.includes(p.toLowerCase())) ?? null;
 }
 
-const roundUp500 = (n: number) => Math.ceil(n / 500) * 500;
+/** Bulatkan ke atas kelipatan Rp 500. Pakai pecahan bulat (num/den) supaya hasilnya sama persis dengan supabase/shipping.sql. */
+const roundUp500 = (num: number, den = 1) => Math.ceil(num / (den * 500)) * 500;
 const etdText = ([a, b]: [number, number]) => (a === b ? `${a} hari` : `${a}-${b} hari`);
 
 /** Kargo hanya ditawarkan mulai berat ini (kg). */
@@ -115,10 +117,10 @@ export function tableQuote(province: string, pcs: number): ShipQuote | null {
   if (!rate) return null;
   const options: ShipOption[] = [
     { id: 'tabel:reguler', courier: 'Reguler', service: 'REG', label: 'Kurir reguler (JNE/J&T/SiCepat)', cost: roundUp500(rate.perKg * kg), etd: etdText(rate.etd) },
-    { id: 'tabel:ekonomi', courier: 'Ekonomi', service: 'ECO', label: 'Kurir ekonomi', cost: roundUp500(rate.perKg * 0.8 * kg), etd: etdText([rate.etd[0] + 1, rate.etd[1] + 2]) },
+    { id: 'tabel:ekonomi', courier: 'Ekonomi', service: 'ECO', label: 'Kurir ekonomi', cost: roundUp500(rate.perKg * 4 * kg, 5), etd: etdText([rate.etd[0] + 1, rate.etd[1] + 2]) },
   ];
   if (kg >= CARGO_MIN_KG) {
-    options.push({ id: 'tabel:kargo', courier: 'Kargo', service: 'CARGO', label: 'Kargo darat/laut (hemat untuk order besar)', cost: roundUp500(rate.perKg * 0.5 * kg), etd: etdText([rate.etd[0] + 2, rate.etd[1] + 4]) });
+    options.push({ id: 'tabel:kargo', courier: 'Kargo', service: 'CARGO', label: 'Kargo darat/laut (hemat untuk order besar)', cost: roundUp500(rate.perKg * kg, 2), etd: etdText([rate.etd[0] + 2, rate.etd[1] + 4]) });
   }
   options.sort((a, b) => a.cost - b.cost);
   return { source: 'table', grams, kg, options };
