@@ -14,6 +14,7 @@ import { categories as categoryInfo } from '@/lib/categories';
 import { qrisReady } from '@/lib/payments';
 import { toCard, type CardProduct } from '@/lib/catalog';
 import { BRAND } from '@/lib/site';
+import { normalizeTiers } from '@/lib/discounts';
 
 const num = (n: number) => n.toLocaleString('id-ID');
 
@@ -64,6 +65,16 @@ export default function Storefront({ settings, products, sections, checkout }: {
   });
 
 
+  // Judul hero: dua kata terakhir disorot
+  const titleWords = settings.hero_title.trim().split(/\s+/);
+  const titleTail = titleWords.slice(-2).join(' ');
+  const titleHead = titleWords.slice(0, -2).join(' ');
+  // Kartu foto hero: satu per kategori (atau foto hero dari admin kalau katalog belum lengkap)
+  const heroCards = showArt
+    ? heroPicks.map(({ c, p }) => ({ href: `/kategori/${c.slug}`, image: p.image, alt: `${p.name}, goodie bag ${c.name.toLowerCase()}`, label: c.name, from: c.from }))
+    : hero ? [{ href: '/produk', image: hero, alt: `Goodie bag dari ${BRAND}`, label: 'Katalog goodie bag', from: 0 }] : [];
+  const maxDiscount = normalizeTiers(settings.qty_discounts).reduce((m, t) => Math.max(m, t.percent), 0);
+
   const customOn = sections.custom.enabled;
 
   return (
@@ -71,57 +82,43 @@ export default function Storefront({ settings, products, sections, checkout }: {
       <main id="top" className="home">
         <span id="konten" tabIndex={-1} />
 
-        {/* ---------- Hero ---------- */}
-        <section className="container hero2" aria-labelledby="hero-title">
-          <div className={showArt || hero ? 'hero-panel' : 'hero-panel hero-panel--solo'}>
-            <div className="hero-copy">
-              <p className="seclabel hero-label">Supplier goodie bag untuk reseller, event, dan corporate</p>
-              <h1 id="hero-title" className="h-display">{settings.hero_title}</h1>
-              <p className="lead hero-lead">{settings.hero_subtitle}</p>
-              <dl className="hero-stats">
-                <div><dt>{num(total)}</dt><dd>desain di katalog</dd></div>
-                {cheapest && <div><dt>{money(cheapest.price)}</dt><dd>harga mulai /pcs</dd></div>}
-                {minMoq > 0 && <div><dt>{num(minMoq)} pcs</dt><dd>minimum order</dd></div>}
-              </dl>
-              <div className="hero-cta">
-                <a className="btn btn-primary btn-lg" href="/produk">Lihat katalog ({num(total)} produk) <ArrowRight size={18} aria-hidden="true" /></a>
-                {checkout
-                  ? <a className="btn btn-ghost hero-wa" href={wa} target="_blank" rel="noopener noreferrer">Butuh custom? Konsultasi via WhatsApp</a>
-                  : <a className="btn btn-wa-outline btn-lg hero-wa" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Konsultasi via WhatsApp</a>}
+        {/* ---------- Hero (panel gelap premium + tumpukan foto produk) ---------- */}
+        <section className="container hx" aria-labelledby="hero-title">
+          <div className="hx-panel">
+            <div className="hx-copy">
+              <p className="hx-kicker"><span className="hx-dot" aria-hidden="true" />Supplier goodie bag untuk reseller, event &amp; corporate</p>
+              <h1 id="hero-title" className="hx-title">{titleHead}{titleHead && ' '}<span className="hx-hl">{titleTail}</span></h1>
+              <p className="hx-lead">{settings.hero_subtitle}</p>
+              <div className="hx-cta">
+                <a className="btn btn-lg hx-btn-main" href="/produk">Lihat katalog <ArrowRight size={18} aria-hidden="true" /></a>
+                <a className="btn btn-lg hx-btn-wa" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Konsultasi gratis</a>
               </div>
+              <ul className="hx-trust" aria-label="Keunggulan">
+                <li><BadgeCheck size={16} aria-hidden="true" /> Bisa custom logo &amp; motif</li>
+                <li><PackageCheck size={16} aria-hidden="true" /> Ready stock{minMoq > 0 ? `, min. ${num(minMoq)} pcs` : ''}</li>
+                <li><MapPin size={16} aria-hidden="true" /> Kirim ke seluruh Indonesia</li>
+              </ul>
             </div>
 
-            {showArt ? (
-              <div className="hero-art">
-                {heroPicks.map(({ c, p }, i) => (
-                  <a className="hero-fig" key={c.slug} href={`/kategori/${c.slug}`}>
-                    <figure>
-                      <div className="ph">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          {...responsiveImg(p.image, i === 0 ? [384, 640, 828] : [256, 384, 640], i === 0 ? '(max-width: 639px) 62vw, 30vw' : '(max-width: 639px) 62vw, (max-width: 899px) 30vw, 15vw')}
-                          alt={`${p.name}, goodie bag ${c.name.toLowerCase()}`}
-                          width={800} height={800}
-                          {...(i === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
-                          decoding="async"
-                        />
-                      </div>
-                      <figcaption>
-                        <b>{c.name}</b>
-                        {c.from > 0 && <span className="num">mulai {money(c.from)} /pcs</span>}
-                      </figcaption>
-                    </figure>
-                  </a>
-                ))}
-              </div>
-            ) : hero ? (
-              <div className="hero-art hero-art--single">
-                <div className="ph">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img {...responsiveImg(hero, [640, 828, 1080], '(max-width: 899px) 100vw, 45vw')} alt={`Goodie bag dari ${BRAND}`} width={1200} height={1200} fetchPriority="high" decoding="async" />
-                </div>
-              </div>
-            ) : null}
+            <div className="hx-art" aria-hidden={heroCards.length === 0 ? true : undefined}>
+              {heroCards.map((h, i) => (
+                <a className={`hx-card hx-card--${i}`} key={h.href + i} href={h.href} tabIndex={i === 0 ? 0 : -1}>
+                  <div className="hx-ph">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      {...responsiveImg(h.image, i === 0 ? [384, 640, 828] : [256, 384, 640], i === 0 ? '(max-width: 639px) 56vw, 28vw' : '(max-width: 639px) 40vw, 18vw')}
+                      alt={h.alt} width={800} height={800}
+                      {...(i === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
+                      decoding="async"
+                    />
+                  </div>
+                  <span className="hx-cap"><b>{h.label}</b>{h.from > 0 && <small className="num">mulai {money(h.from)}/pcs</small>}</span>
+                </a>
+              ))}
+              {cheapest && <span className="hx-chip hx-chip--price"><small>Harga mulai</small><b className="num">{money(cheapest.price)}<em>/pcs</em></b></span>}
+              <span className="hx-chip hx-chip--count"><b className="num">{num(total)}+</b><small>desain siap pesan</small></span>
+              {maxDiscount > 0 && <span className="hx-chip hx-chip--deal"><b>Diskon grosir</b><small>hingga {maxDiscount}%</small></span>}
+            </div>
           </div>
         </section>
 

@@ -674,3 +674,15 @@ body .toko.toko .prose h2{ letter-spacing:-.02em }
 .toko .ln-unit .badge{ height:20px; font-size:11px }
 .toko .ln-nudge{ display:block; margin-top:4px; font-size:var(--fs-12); color:var(--ok); font-weight:var(--w-semi) }
 .toko .sums .sums-save dt,.toko .sums .sums-save dd{ color:var(--ok); font-weight:var(--w-semi) }
+
+/* Notifikasi hasil link email (components/auth-toast.tsx) — di luar .toko agar tampil di semua halaman */
+.authtoast{ position:fixed; z-index:9999; left:50%; top:16px; transform:translateX(-50%); display:flex; align-items:flex-start; gap:12px; width:min(440px,calc(100vw - 32px)); padding:14px 14px 14px 16px; border-radius:14px; background:#fff; color:#111318; border:1px solid #d1fae5; box-shadow:0 18px 40px -12px rgba(17,19,24,.28); font:14px/1.45 var(--font-body,system-ui),sans-serif; animation:authtoast-in .3s ease both }
+.authtoast > div{ display:grid; gap:2px; flex:1; min-width:0 }
+.authtoast b{ font-weight:700; font-size:15px }
+.authtoast span{ color:#4b5563 }
+.authtoast-ic{ flex:none; color:#16a34a; margin-top:1px }
+.authtoast button{ flex:none; display:grid; place-items:center; width:30px; height:30px; margin:-4px -4px 0 0; border:0; border-radius:8px; background:transparent; color:#6b7280; cursor:pointer }
+.authtoast button:hover{ background:#f3f4f6; color:#111318 }
+@keyframes authtoast-in{ from{ opacity:0; transform:translate(-50%,-8px) } to{ opacity:1; transform:translate(-50%,0) } }
+@media (prefers-reduced-motion:reduce){ .authtoast{ animation:none } }
+.toko .resend{ display:grid; gap:var(--s-3) }

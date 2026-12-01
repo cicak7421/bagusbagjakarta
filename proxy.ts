@@ -46,6 +46,8 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser(); // getUser() memverifikasi token ke server Auth
 
   if (!isAdminArea) {
+    // Halaman password baru tanpa sesi = link reset tidak valid/kedaluwarsa → arahkan ke minta link baru
+    if (!user && pathname === '/akun/reset-password') return to('/akun/lupa-password?e=link');
     if (!user && !PUBLIC_ACCOUNT_PAGES.has(pathname)) return to(`/akun/masuk?next=${encodeURIComponent(pathname + search)}`);
     return harden(response);
   }

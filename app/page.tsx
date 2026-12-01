@@ -11,11 +11,11 @@ export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getData();
-  const hero = safeUrl(settings.hero_image_url);
   return {
     description: clip(`Supplier goodie bag spunbond, paperbag, dan coolerbag untuk reseller, event, dan corporate. ${settings.hero_subtitle}`),
     alternates: { canonical: '/' },
-    openGraph: { url: '/', images: hero ? [{ url: hero, alt: `Goodie bag ${BRAND}` }] : undefined },
+    // Gambar share diambil dari app/opengraph-image.tsx (gambar bermerek), bukan foto produk
+    openGraph: { type: 'website', locale: 'id_ID', siteName: BRAND, url: '/', title: `${BRAND} | Supplier Goodie Bag Custom & Ready Stock`, description: 'Goodie bag spunbond, paperbag & coolerbag. Bisa sablon logo, ready stock, kirim ke seluruh Indonesia.' },
   };
 }
 

@@ -9,6 +9,7 @@ import './catalog.css';
 import './pdp.css';
 import './account.css';
 import { siteUrl } from '@/lib/site';
+import AuthToast from '@/components/auth-toast';
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 
@@ -33,5 +34,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#FFFFFF', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="id" className={body.variable}><body>{children}</body></html>;
+  return <html lang="id" className={body.variable}><body>{children}<AuthToast /></body></html>;
 }

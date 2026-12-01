@@ -11,8 +11,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next, e } = await searchParams;
   const { user } = await getSessionUser();
   if (user) redirect(safeNext(next));
-  const notice = e === 'link' ? 'Link sudah tidak berlaku atau sudah dipakai. Silakan masuk, atau minta link baru.'
+  // e=expired / e=link dipasang app/auth/callback saat link dari email gagal dipakai
+  const failed = e === 'expired' || e === 'link';
+  const notice = e === 'expired' ? 'Verifikasi gagal: link sudah kedaluwarsa. Coba masuk dengan email dan password kamu. Kalau akun belum aktif, kami akan menawarkan kirim ulang link verifikasi.'
+    : e === 'link' ? 'Verifikasi gagal: link tidak valid atau sudah pernah dipakai. Kalau akun kamu sudah aktif, silakan langsung masuk. Kalau belum, masuk untuk mengirim ulang link verifikasi.'
     : safeNext(next).startsWith('/checkout') ? 'Masuk dulu untuk melanjutkan checkout. Keranjang kamu tetap tersimpan.'
     : undefined;
-  return <AuthFrame><LoginForm next={next} notice={notice} /></AuthFrame>;
+  return <AuthFrame><LoginForm next={next} notice={notice} noticeTone={failed ? 'danger' : 'info'} /></AuthFrame>;
 }
