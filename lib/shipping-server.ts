@@ -40,7 +40,11 @@ async function call(path: string, init: RequestInit = {}) {
     signal: AbortSignal.timeout(8000),
     cache: 'no-store',
   });
-  if (!res.ok) throw new Error(`rajaongkir ${res.status}`);
+  if (!res.ok) {
+    // Pesan error dari RajaOngkir (meta.message) ikut dicatat supaya penyebabnya terlihat di log server
+    const body = await res.text().catch(() => '');
+    throw new Error(`rajaongkir ${res.status} ${path.split('?')[0]}: ${body.slice(0, 300)}`);
+  }
   return (await res.json()) as { data?: unknown };
 }
 
@@ -53,7 +57,7 @@ export async function searchDestinations(q: string): Promise<DestinationHit[]> {
   const ck = `d:${term.toLowerCase()}`;
   const hit = cached<DestinationHit[]>(ck);
   if (hit) return hit;
-  const json = await call(`/destination/domestic-destination?search=${encodeURIComponent(term)}&limit=10&offset=0`);
+  const json = await call(`/destination/domestic-destination?search=${encodeURIComponent(term)}&limit=10`);
   const rows = Array.isArray(json.data) ? (json.data as Record<string, unknown>[]) : [];
   const out = rows
     .map(r => ({ id: String(r.id ?? ''), label: String(r.label ?? ''), province: matchProvince(String(r.province_name ?? '')) ?? String(r.province_name ?? '') }))
