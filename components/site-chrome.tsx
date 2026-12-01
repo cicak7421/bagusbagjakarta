@@ -232,15 +232,15 @@ export function SiteFooter({ settings, checkout = false, cta = true }: { setting
             <h2>Produk</h2>
             <a href="/produk">Semua produk</a>
             {Object.entries(categories).map(([k, x]) => <a key={k} href={`/kategori/${k}`}>Goodie bag {x.name.toLowerCase()}</a>)}
-            <a href="/#custom">Custom logo &amp; ukuran</a>
+            <a href="/custom">Custom logo &amp; ukuran</a>
           </nav>
           <nav aria-label="Informasi">
             <h2>Informasi</h2>
             <a href="/tentang-kami">Tentang kami</a>
             <a href="/#carapesan">Cara pesan</a>
-            <a href="/#faq">FAQ</a>
+            <a href="/faq">FAQ</a>
             <a href="/blog">Blog &amp; tips</a>
-            <a href="/#kontak">Kontak</a>
+            <a href="/kontak">Kontak</a>
           </nav>
           <nav className="sfoot-help" aria-label="Bantuan">
             <h2>Bantuan</h2>

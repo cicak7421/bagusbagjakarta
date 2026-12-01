@@ -38,7 +38,7 @@ function explain(err: unknown): string {
 /** Minta server membuat ulang halaman publik yang di-cache, supaya perubahan langsung tampil. */
 export const refreshSite = () => { fetch('/api/revalidate', { method: 'POST' }).catch(() => {}); };
 
-const NAV_SUGGESTIONS = ['/#produk', '/#custom', '/#about', '/#faq', '/#kontak', '/blog'];
+const NAV_SUGGESTIONS = ['/produk', '/custom', '/tentang-kami', '/faq', '/kontak', '/blog'];
 
 export default function AdminPanel() {
   const [tab, setTab] = useState<'orders' | 'chat' | 'site' | 'pages' | 'products' | 'blog'>('orders');
@@ -263,7 +263,7 @@ export default function AdminPanel() {
             <p className="hint">Berlaku untuk semua produk, dihitung per varian (warna/ukuran/motif yang sama). Produk tertentu bisa diberi tier khusus atau tanpa diskon di tab Produk &amp; Stok. Harga final dihitung ulang di server saat pesanan dibuat. Klik <b>Simpan perubahan</b> di bawah setelah mengubah.</p>
             <TierRows tiers={settings.qty_discounts ?? []} onChange={t => setSettings(s => ({ ...s, qty_discounts: t }))} />
             <h2 style={{ marginTop: 8 }}>Menu Navigasi</h2>
-            <p className="hint">Atur menu di bagian atas website. Isi link dengan <code>/#produk</code> untuk scroll ke bagian halaman, <code>/blog/nama-artikel</code> untuk membuka artikel, atau <code>https://…</code> untuk link luar. Centang &quot;Tab baru&quot; supaya link terbuka di tab baru.</p>
+            <p className="hint">Atur menu di bagian atas website. Isi link dengan <code>/custom</code>, <code>/faq</code>, <code>/kontak</code> untuk membuka halaman, <code>/blog/nama-artikel</code> untuk membuka artikel, atau <code>https://…</code> untuk link luar. Centang &quot;Tab baru&quot; supaya link terbuka di tab baru.</p>
             <datalist id="navurls">{NAV_SUGGESTIONS.map(u => <option key={u} value={u} />)}{posts.map(p => <option key={p.slug} value={`/blog/${p.slug}`} label={p.title} />)}</datalist>
             <div className="navedit">
               {links.length === 0 && <p className="hint">Belum ada menu — navbar akan kosong.</p>}

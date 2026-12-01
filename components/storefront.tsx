@@ -4,11 +4,11 @@ import { money } from '@/lib/format';
 import { waLink } from '@/lib/wa';
 import { safeUrl } from '@/lib/safe';
 import { responsiveImg } from '@/lib/img';
-import { mapEmbedSrc } from '@/lib/maps';
 import PromoPopup from '@/components/promo-popup';
 import { CustomSectionView, FaqSectionView, HowtoSection } from '@/components/page-sections';
 import type { PageSections } from '@/lib/sections';
-import { LogoMark, StoreShell, catalogMoq, formatWa } from '@/components/site-chrome';
+import { StoreShell, catalogMoq } from '@/components/site-chrome';
+import { AboutSection, ContactSection } from '@/components/subpages';
 import { ProductCard } from '@/components/product-card';
 import { categories as categoryInfo } from '@/lib/categories';
 import { qrisReady } from '@/lib/payments';
@@ -27,9 +27,7 @@ const num = (n: number) => n.toLocaleString('id-ID');
  */
 export default function Storefront({ settings, products, sections, checkout }: { settings: SiteSettings; products: Product[]; sections: PageSections; checkout: boolean }) {
   const wa = waLink(settings);
-  const waText = formatWa(settings.whatsapp_number);
   const hero = safeUrl(settings.hero_image_url);
-  const mapsUrl = safeUrl(settings.google_maps_url);
   const qris = checkout && qrisReady();
   const total = products.length;
 
@@ -228,62 +226,11 @@ export default function Storefront({ settings, products, sections, checkout }: {
 
         {customOn && <CustomSectionView s={sections.custom} settings={settings} />}
 
-        {/* ---------- Tentang: kartu logo perusahaan + teks + keunggulan ---------- */}
-        <section id="about" className="about2" aria-labelledby="about-title">
-          <div className="container about2-grid">
-            <div className="about2-brand">
-              <div className="about2-logo"><LogoMark size={88} /></div>
-              <p className="about2-name">{BRAND}</p>
-              <p className="about2-legal">{settings.company_name}</p>
-              {settings.tagline && <p className="about2-tag">{settings.tagline}</p>}
-              <dl className="about2-stats">
-                <div><dt>Desain siap pesan</dt><dd className="num">{num(total)}+</dd></div>
-                {minMoq > 0 && <div><dt>Minimum order</dt><dd className="num">{num(minMoq)} pcs</dd></div>}
-                <div><dt>Jangkauan kirim</dt><dd>Seluruh Indonesia</dd></div>
-              </dl>
-            </div>
-            <div className="about2-text">
-              <p className="seclabel">Tentang kami</p>
-              <h2 id="about-title">Goodie bag rapi &amp; konsisten untuk setiap brand.</h2>
-              <p className="about2-lead">{settings.about}</p>
-              <ul className="about2-points">
-                <li><span className="about2-ic"><PackageCheck size={20} aria-hidden="true" /></span><span><b>Ready stock</b>Supply rutin untuk reseller, event, dan retail.</span></li>
-                <li><span className="about2-ic"><PenLine size={20} aria-hidden="true" /></span><span><b>Custom branding</b>Logo, motif, dan ukuran sesuai kebutuhan brand.</span></li>
-                <li><span className="about2-ic"><MapPin size={20} aria-hidden="true" /></span><span><b>Gudang sendiri</b>Dikirim dari {settings.address}.</span></li>
-              </ul>
-              <div className="about2-cta">
-                <a className="btn btn-primary" href="/tentang-kami">Kenali kami <ArrowRight size={18} aria-hidden="true" /></a>
-                {waText && <a className="btn btn-outline" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> <span className="num">{waText}</span></a>}
-              </div>
-            </div>
-          </div>
-        </section>
+        <AboutSection settings={settings} total={total} minMoq={minMoq} />
 
         {sections.faq.enabled && <FaqSectionView s={sections.faq} settings={settings} />}
 
-        {/* ---------- Kontak ---------- */}
-        <section id="kontak" className="kontak-band" aria-labelledby="kontak-title">
-          <div className="container kontak-grid">
-            <div className="kontak-text">
-              <p className="seclabel">Kontak</p>
-              <h2 id="kontak-title">Siap jadi partner supply kamu.</h2>
-              <p className="kontak-lead">Untuk harga reseller, custom design, atau quantity besar, hubungi tim kami.</p>
-              <ul className="kontak-facts">
-                {minMoq > 0 && <li>Minimum order mulai {num(minMoq)} pcs per desain</li>}
-                <li>Kirim ke seluruh Indonesia</li>
-                <li>Bisa custom logo, motif, dan ukuran</li>
-              </ul>
-              <a className="btn btn-sun btn-lg" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Chat WhatsApp</a>
-            </div>
-            <div className="card kontak-card">
-              <div className="kontak-map"><iframe title={`Peta lokasi ${settings.company_name}`} src={mapEmbedSrc(settings)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div>
-              <div className="kontak-where">
-                <address><MapPin size={18} aria-hidden="true" /><span>{settings.address}</span></address>
-                {mapsUrl && <a className="linkbtn" href={mapsUrl} target="_blank" rel="noopener noreferrer">Buka Google Maps <ArrowRight size={16} aria-hidden="true" /></a>}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ContactSection settings={settings} minMoq={minMoq} />
       </main>
 
       <PromoPopup promo={settings.promo_popup} />

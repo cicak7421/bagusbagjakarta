@@ -6,11 +6,11 @@ export const MAX_NAV_LINKS = 8;
 /** Menu bawaan (dipakai kalau admin belum mengatur menu). */
 export const DEFAULT_NAV_LINKS: NavLink[] = [
   { label: 'Produk', url: '/#produk' },
-  { label: 'Custom', url: '/#custom' },
-  { label: 'Tentang', url: '/#about' },
-  { label: 'FAQ', url: '/#faq' },
+  { label: 'Custom', url: '/custom' },
+  { label: 'Tentang', url: '/tentang-kami' },
+  { label: 'FAQ', url: '/faq' },
   { label: 'Blog', url: '/blog' },
-  { label: 'Kontak', url: '/#kontak' },
+  { label: 'Kontak', url: '/kontak' },
 ];
 
 /**
@@ -29,6 +29,9 @@ export function normalizeNavUrl(input: unknown): string {
   return '';
 }
 
+/** Menu lama yang dulu hanya menggulir beranda sekarang punya halaman sendiri. */
+const PAGE_FOR_ANCHOR: Record<string, string> = { '/#custom': '/custom', '/#about': '/tentang-kami', '/#tentang': '/tentang-kami', '/#faq': '/faq', '/#kontak': '/kontak' };
+
 /** Ubah data mentah (DB / admin) jadi daftar menu yang aman dirender. */
 export function normalizeNavLinks(raw: unknown): NavLink[] {
   if (!Array.isArray(raw)) return DEFAULT_NAV_LINKS;
@@ -37,7 +40,8 @@ export function normalizeNavLinks(raw: unknown): NavLink[] {
       if (!x || typeof x !== 'object') return null;
       const o = x as Record<string, unknown>;
       const label = typeof o.label === 'string' ? o.label.trim().slice(0, 24) : '';
-      const url = normalizeNavUrl(o.url);
+      const raw = normalizeNavUrl(o.url);
+      const url = PAGE_FOR_ANCHOR[raw] ?? raw;
       return label && url ? { label, url, new_tab: o.new_tab === true } : null;
     })
     .filter((x): x is NavLink => x !== null)

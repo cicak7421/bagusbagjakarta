@@ -514,3 +514,77 @@
   .toko .hx-panel{ grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:var(--s-7); padding:var(--s-8) var(--s-7) }
 }
 @media (prefers-reduced-motion:reduce){ .toko .hx-tile,.toko .hx-tile img,.toko .hx-go,.toko .hx-btn-main svg{ transition:none } .toko .hx-dot{ animation:none } }
+
+/* =====================================================================
+   HALAMAN MENU (/custom, /tentang-kami, /faq, /kontak) — components/subpages.tsx
+   ===================================================================== */
+.toko .ph{ display:block; padding:var(--s-3) 0 0 }
+.toko .ph-panel{
+  position:relative; isolation:isolate; overflow:hidden; display:grid; gap:var(--s-6);
+  padding:var(--s-6) var(--s-5); border-radius:28px; color:#fff;
+  background:
+    radial-gradient(55% 80% at 90% 0%, rgba(236,72,153,.26), transparent 60%),
+    radial-gradient(60% 90% at 100% 100%, rgba(99,102,241,.38), transparent 60%),
+    linear-gradient(150deg,#070a12 0%,#0d1222 50%,#141a33 100%);
+}
+.toko .ph-panel::before{ content:""; position:absolute; inset:0; z-index:-1; opacity:.5; background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.2px); background-size:22px 22px; -webkit-mask-image:radial-gradient(70% 80% at 20% 30%,#000,transparent); mask-image:radial-gradient(70% 80% at 20% 30%,#000,transparent) }
+.toko .ph-copy{ min-width:0 }
+.toko .ph-crumbs{ display:flex; align-items:center; gap:6px; margin:0 0 var(--s-5); font-size:var(--fs-13); color:rgba(255,255,255,.55) }
+.toko .ph-crumbs a{ color:rgba(255,255,255,.75); text-decoration:none }
+.toko .ph-crumbs a:hover{ color:#fff; text-decoration:underline }
+.toko .ph-crumbs [aria-current]{ color:#fff }
+.toko .ph-kicker{ margin:0 0 var(--s-3); font:var(--w-bold) 12px/1.3 var(--font-sans); letter-spacing:.12em; text-transform:uppercase; color:#fcd34d }
+.toko.toko .ph-title{ margin:0; max-width:18ch; color:#fff; font:800 clamp(32px,3.2vw + 14px,54px)/1.04 var(--font-sans); letter-spacing:-.04em; text-wrap:balance }
+.toko .ph-hl{ background:linear-gradient(95deg,#fde68a 0%,#f9a8d4 45%,#a5b4fc 100%); -webkit-background-clip:text; background-clip:text; color:transparent }
+.toko .ph-lead{ margin:var(--s-4) 0 0; max-width:52ch; color:rgba(255,255,255,.72); font-size:var(--fs-18); line-height:1.6 }
+.toko .ph-cta{ display:flex; flex-wrap:wrap; gap:var(--s-3); margin-top:var(--s-6) }
+.toko .ph-btn-main{ background:#fff; border-color:#fff; color:#0b0f19; font-weight:var(--w-bold) }
+.toko .ph-btn-main:hover{ background:#e9ecf5; border-color:#e9ecf5; color:#0b0f19 }
+.toko .ph-btn-ghost{ background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.25); color:#fff }
+.toko .ph-btn-ghost:hover{ background:rgba(255,255,255,.14); color:#fff }
+.toko .ph-panel :focus-visible{ outline-color:#a5b4fc }
+.toko .ph-aside{ align-self:center }
+.toko .ph-checks{ display:grid; gap:10px; margin:0; padding:var(--s-5); list-style:none; border-radius:20px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px) }
+.toko .ph-checks li{ display:flex; align-items:center; gap:12px; font:var(--w-semi) var(--fs-16)/1.35 var(--font-sans) }
+.toko .ph-checks li > span{ flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#22c55e; color:#052e16 }
+@media (max-width:639.98px){ .toko .ph-panel{ border-radius:22px; padding:var(--s-5) var(--s-4) } .toko .ph-cta .btn{ flex:1 1 auto } }
+@media (min-width:900px){
+  .toko .ph-panel{ padding:var(--s-8) var(--s-7) }
+  .toko .ph-panel--aside{ grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr); gap:var(--s-7) }
+}
+
+/* kartu info (kontak, tentang) */
+.toko .ccards{ display:grid; gap:var(--s-4); grid-template-columns:repeat(auto-fit,minmax(240px,1fr)) }
+.toko .ccard{ display:flex; flex-direction:column; gap:6px; padding:var(--s-5); border:1px solid var(--line); border-radius:20px; background:var(--surface,#fff); color:var(--ink); text-decoration:none; transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease) }
+.toko .ccard b{ font:var(--w-bold) var(--fs-18)/1.25 var(--font-sans); letter-spacing:-.01em }
+.toko .ccard > span{ color:var(--mute); line-height:1.5 }
+.toko .ccard > .ccard-ic{ display:grid; place-items:center; width:44px; height:44px; margin-bottom:var(--s-2); border-radius:14px; background:var(--surface-2); color:var(--brand) }
+.toko .ccard > .ccard-go{ display:inline-flex; align-items:center; gap:6px; margin-top:auto; padding-top:var(--s-3); color:var(--ink); font-weight:var(--w-semi) }
+.toko .ccard--wa > .ccard-ic{ background:#dcfce7; color:#15803d }
+.toko .ccard--wa > .num{ color:var(--ink); font:var(--w-bold) 20px/1.2 var(--font-sans) }
+@media (hover:hover){ .toko a.ccard:hover{ transform:translateY(-3px); border-color:var(--line-strong); box-shadow:0 18px 40px -24px rgba(15,23,42,.35) } }
+
+/* halaman FAQ */
+.toko .faqpage-grid{ display:grid; gap:var(--s-6) }
+.toko .faqpage-list summary{ display:flex; align-items:baseline; justify-content:flex-start; gap:var(--s-3) }
+.toko .faqpage-list summary::after{ margin-left:auto }
+.toko .faqpage-n{ flex:none; font-size:var(--fs-13); font-weight:var(--w-bold); color:var(--mute) }
+.toko .faqpage-side{ display:grid; gap:var(--s-4); align-content:start }
+.toko .faqpage-card{ display:grid; gap:var(--s-2); padding:var(--s-5); border-radius:20px; background:var(--surface-2) }
+.toko .faqpage-card b{ font-size:var(--fs-18) }
+.toko .faqpage-card p{ margin:0 0 var(--s-2); color:var(--mute) }
+.toko .faqpage-links{ display:grid; border:1px solid var(--line); border-radius:20px; overflow:hidden }
+.toko .faqpage-links a{ display:flex; justify-content:space-between; align-items:center; padding:14px var(--s-5); color:var(--ink); text-decoration:none; font-weight:var(--w-semi) }
+.toko .faqpage-links a + a{ border-top:1px solid var(--line) }
+.toko .faqpage-links a:hover{ background:var(--surface-2) }
+@media (min-width:900px){ .toko .faqpage-grid{ grid-template-columns:minmax(0,1fr) 320px; gap:var(--s-7) } .toko .faqpage-side{ position:sticky; top:96px } }
+
+/* ajakan penutup */
+.toko .ctaband{ display:block; padding:var(--sec-y) 0 }
+.toko .ctaband-box{ display:grid; gap:var(--s-5); align-items:center; padding:var(--s-6) var(--s-5); border-radius:24px; color:#fff; background:radial-gradient(60% 120% at 100% 0%,rgba(236,72,153,.3),transparent 60%),linear-gradient(135deg,#0d1222,#1e1b4b) }
+.toko .ctaband-box h2{ margin:0; color:#fff; font-size:clamp(24px,1.6vw + 14px,34px); letter-spacing:-.03em }
+.toko .ctaband-box p{ margin:var(--s-2) 0 0; color:rgba(255,255,255,.72) }
+.toko .ctaband-actions{ display:flex; flex-wrap:wrap; gap:var(--s-3) }
+.toko .ctaband-ghost{ background:transparent; border-color:rgba(255,255,255,.3); color:#fff }
+.toko .ctaband-ghost:hover{ background:rgba(255,255,255,.1); color:#fff }
+@media (min-width:900px){ .toko .ctaband-box{ grid-template-columns:1fr auto; padding:var(--s-7) } }

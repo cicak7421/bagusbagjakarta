@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
-import InfoPage from '@/components/info-page';
+import { ArrowRight, MessageCircle, PackageCheck, PenLine, Truck } from 'lucide-react';
 import { getData } from '@/lib/data';
 import { categories } from '@/lib/categories';
 import { clip } from '@/lib/seo';
-import { safeUrl } from '@/lib/safe';
 import { waLink } from '@/lib/wa';
-import { formatWa } from '@/components/site-chrome';
 import { BRAND } from '@/lib/site';
+import { AboutSection, CtaBand, PageHero, SubPage } from '@/components/subpages';
+import { catalogMoq } from '@/components/site-chrome';
 
 export const revalidate = 300;
 
@@ -20,37 +20,46 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { settings, products, checkoutEnabled } = await getData();
+  const count = (name: string) => products.filter(p => p.category === name).length;
   return (
-    <InfoPage title="Tentang Kami" path="/tentang-kami">
-      {s => (
-        <>
-          {/* settings.about (diatur admin) sudah menjelaskan siapa yang dilayani; kalimat tetap hanya jadi cadangan bila kosong */}
-          {s.about?.trim()
-            ? <p><strong>{BRAND}</strong> ({s.company_name}). {s.about.trim()}</p>
-            : <p><strong>{BRAND}</strong> ({s.company_name}) adalah supplier goodie bag yang melayani reseller, event organizer, perusahaan, dan toko retail.</p>}
+    <SubPage settings={settings} products={products} checkout={checkoutEnabled} path="/tentang-kami" title="Tentang Kami">
+      <PageHero
+        crumb="Tentang kami"
+        kicker={`${BRAND} · ${settings.company_name}`}
+        title={<>Supplier goodie bag untuk <span className="ph-hl">brand yang mau diingat.</span></>}
+        lead={settings.tagline || 'Melayani reseller, event organizer, perusahaan, dan toko retail di seluruh Indonesia.'}
+      >
+        <a className="btn btn-lg ph-btn-main" href="/produk">Lihat katalog <ArrowRight size={18} aria-hidden="true" /></a>
+        <a className="btn btn-lg ph-btn-ghost" href={waLink(settings)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Hubungi kami</a>
+      </PageHero>
 
-          <h2>Apa yang kami sediakan</h2>
-          <ul>
-            {Object.entries(categories).map(([slug, c]) => <li key={slug}><a href={`/kategori/${slug}`}>Goodie bag {c.name.toLowerCase()}</a>: {c.desc}</li>)}
-          </ul>
+      <AboutSection settings={settings} total={products.length} minMoq={catalogMoq(products) ?? 0} more={false} />
 
-          <h2>Cara kami bekerja</h2>
-          <ul>
-            <li><strong>Ready stock.</strong> Stok, harga per pcs, dan minimum order tampil langsung di <a href="/produk">katalog</a>, jadi kamu bisa menghitung kebutuhan sebelum memesan.</li>
-            <li><strong>Custom.</strong> Ukuran, motif, dan logo bisa disesuaikan dengan brand kamu. Tim kami mendampingi dari konsultasi sampai pengiriman.</li>
-            <li><strong>Pengiriman.</strong> Pesanan dikirim dari gudang kami ke seluruh Indonesia. Ongkos kirim dikonfirmasi sesuai alamat dan jumlah barang.</li>
-          </ul>
+      <section className="container sec" aria-labelledby="sedia-title">
+        <div className="sechead"><div><p className="seclabel">Produk</p><h2 id="sedia-title">Apa yang kami sediakan</h2></div></div>
+        <div className="ccards">
+          {Object.entries(categories).map(([slug, c]) => (
+            <a className="ccard" key={slug} href={`/kategori/${slug}`}>
+              <b>Goodie bag {c.name.toLowerCase()}</b>
+              <span>{c.desc}</span>
+              <span className="ccard-go num">Lihat {count(c.name).toLocaleString('id-ID')} desain <ArrowRight size={16} aria-hidden="true" /></span>
+            </a>
+          ))}
+        </div>
+      </section>
 
-          <h2>Alamat &amp; kontak</h2>
-          <p>
-            {s.company_name}<br />
-            {s.address}<br />
-            WhatsApp: <a className="num" href={waLink(s)} target="_blank" rel="noopener noreferrer">{formatWa(s.whatsapp_number)}</a>
-            {safeUrl(s.google_maps_url) && <><br /><a href={safeUrl(s.google_maps_url)} target="_blank" rel="noopener noreferrer">Lihat lokasi di Google Maps</a></>}
-          </p>
-        </>
-      )}
-    </InfoPage>
+      <section className="container sec" aria-labelledby="kerja-title">
+        <div className="sechead"><div><p className="seclabel">Cara kerja</p><h2 id="kerja-title">Cara kami bekerja</h2></div></div>
+        <div className="ccards">
+          <div className="ccard"><span className="ccard-ic"><PackageCheck size={22} aria-hidden="true" /></span><b>Ready stock</b><span>Stok, harga per pcs, dan minimum order tampil langsung di katalog, jadi kebutuhan bisa dihitung sebelum memesan.</span></div>
+          <div className="ccard"><span className="ccard-ic"><PenLine size={22} aria-hidden="true" /></span><b>Custom</b><span>Ukuran, motif, dan logo bisa disesuaikan. Tim kami mendampingi dari konsultasi sampai pengiriman.</span></div>
+          <div className="ccard"><span className="ccard-ic"><Truck size={22} aria-hidden="true" /></span><b>Pengiriman</b><span>Dikirim dari gudang kami ({settings.address}) ke seluruh Indonesia.</span></div>
+        </div>
+      </section>
+
+      <CtaBand settings={settings} title="Mau kerja sama?" text="Untuk harga reseller, event, atau corporate order, hubungi tim kami." />
+    </SubPage>
   );
 }
