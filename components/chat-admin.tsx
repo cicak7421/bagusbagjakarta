@@ -187,18 +187,30 @@ export default function ChatAdmin({ supabase, notify, active = true }: { supabas
 
       <div className="chatadm-grid">
         <aside className="panel chatadm-list">
-          <div className="chatadm-filter">
-            <button type="button" className={filter === 'open' ? 'sel' : ''} onClick={() => setFilter('open')}>Aktif</button>
-            <button type="button" className={filter === 'all' ? 'sel' : ''} onClick={() => setFilter('all')}>Semua</button>
+          <div className="chatadm-listhead">
+            <b>Percakapan</b>
+            <div className="chatadm-filter" role="tablist" aria-label="Filter percakapan">
+              <button type="button" role="tab" aria-selected={filter === 'open'} className={filter === 'open' ? 'sel' : ''} onClick={() => setFilter('open')}>Aktif <span>{threads.filter(t => t.status === 'open').length}</span></button>
+              <button type="button" role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'sel' : ''} onClick={() => setFilter('all')}>Semua <span>{threads.length}</span></button>
+            </div>
           </div>
-          {shown.length === 0 && <p className="hint">Belum ada percakapan.</p>}
-          {shown.map(t => (
-            <button type="button" key={t.id} className={`chatadm-item${t.id === sel ? ' sel' : ''}${t.unread_admin ? ' unread' : ''}`} onClick={() => setSel(t.id)}>
-              <span className="ci-top"><b>{t.visitor_name || 'Pengunjung'}</b><small>{fmt(t.last_message_at)}</small></span>
-              <span className="ci-msg">{t.last_message}</span>
-              {t.unread_admin > 0 && <em>{t.unread_admin}</em>}
-            </button>
-          ))}
+          {shown.length === 0 && <p className="chatadm-empty"><MessageCircle size={22} aria-hidden="true" />{filter === 'open' ? 'Tidak ada percakapan aktif.' : 'Belum ada percakapan.'}</p>}
+          {shown.map(t => {
+            const nm = (t.visitor_name || 'Pengunjung').trim();
+            const ini = nm.split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('') || '?';
+            return (
+              <button type="button" key={t.id} className={`chatadm-item${t.id === sel ? ' sel' : ''}${t.unread_admin ? ' unread' : ''}${t.status === 'closed' ? ' closed' : ''}`} onClick={() => setSel(t.id)}>
+                <span className="ci-av" aria-hidden="true">{ini}</span>
+                <span className="ci-body">
+                  <span className="ci-top"><b>{nm}</b><small>{fmt(t.last_message_at)}</small></span>
+                  <span className="ci-bottom">
+                    <span className="ci-msg">{t.last_message || '—'}</span>
+                    {t.unread_admin > 0 ? <em aria-label={`${t.unread_admin} belum dibaca`}>{t.unread_admin}</em> : t.status === 'closed' ? <i className="ci-done">Selesai</i> : null}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </aside>
 
         <section className="panel chatadm-thread">

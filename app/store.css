@@ -163,3 +163,31 @@ body{background:#fff}
 .tierrow label span{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--muted)}
 .tierrow input{width:110px;border:1px solid #dbe3ee;border-radius:10px;padding:9px 10px;font:600 14px var(--font-body);background:#fff}
 .vhead select{border:1px solid #dbe3ee;border-radius:8px;padding:6px 8px;font:600 12px var(--font-body);background:#fff}
+
+/* ---- Live Chat admin: daftar percakapan (terang, rapi) ---- */
+.chatadm-list{padding:0;gap:0;background:#fff;color:#111318}
+.chatadm-listhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 12px;background:#fff;border-bottom:1px solid #eef1f5}
+.chatadm-listhead>b{font-size:15px;font-weight:800;color:#111318}
+.chatadm-filter{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#f1f4f8}
+.chatadm-filter button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;border-radius:999px;padding:6px 12px;font:700 12px var(--font-body);color:#5d6472;cursor:pointer}
+.chatadm-filter button span{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e3e8ef;color:#5d6472;font-size:11px;display:inline-grid;place-items:center}
+.chatadm-filter .sel{background:#fff;color:#111318;border-color:transparent;box-shadow:0 1px 3px rgba(17,19,24,.12)}
+.chatadm-filter .sel span{background:#111318;color:#fff}
+.chatadm-empty{display:grid;justify-items:center;gap:8px;margin:0;padding:40px 16px;color:#8792a2;font-size:13px;text-align:center}
+.chatadm-item{display:flex;align-items:center;gap:12px;margin:0;border-radius:0;padding:12px 14px;border-bottom:1px solid #f1f4f8;color:#111318;background:#fff}
+.chatadm-item:hover{background:#f7f9fc}
+.chatadm-item.sel{background:#eef4ff;box-shadow:inset 3px 0 0 #2563eb}
+.ci-av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#e8eefc;color:#1d4ed8;font:800 14px var(--font-body);letter-spacing:-.02em}
+.chatadm-item.unread .ci-av{background:#2563eb;color:#fff}
+.chatadm-item.closed .ci-av{background:#f1f4f8;color:#8792a2}
+.ci-body{flex:1;min-width:0;display:grid;gap:3px}
+.chatadm-item .ci-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.chatadm-item .ci-top b{font-size:14px;font-weight:700;color:#111318;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatadm-item .ci-top small{flex:none;font-size:11px;color:#8792a2}
+.ci-bottom{display:flex;align-items:center;gap:8px;min-width:0}
+.chatadm-item .ci-msg{flex:1;min-width:0;padding:0;font-size:13px;color:#5d6472}
+.chatadm-item.unread .ci-top b,.chatadm-item.unread .ci-msg{color:#111318;font-weight:800}
+.chatadm-item.unread .ci-top small{color:#2563eb;font-weight:700}
+.chatadm-item em{position:static;flex:none;min-width:20px;height:20px;background:#2563eb}
+.ci-done{flex:none;font-style:normal;font-size:11px;font-weight:700;color:#8792a2;background:#f1f4f8;border-radius:999px;padding:2px 8px}
+.chatadm-thread>.hint{display:grid;place-items:center;flex:1;min-height:320px;margin:0;color:#8792a2;text-align:center}
