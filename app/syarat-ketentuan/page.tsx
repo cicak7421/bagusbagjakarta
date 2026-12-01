@@ -4,7 +4,7 @@ import InfoPage from '@/components/info-page';
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: 'Syarat & Ketentuan',
-  description: 'Syarat dan ketentuan pemesanan goodie bag di Tre Joy Ease Indonesia: harga, minimum order, pembayaran, pengiriman, dan pembatalan.',
+  description: 'Syarat dan ketentuan pemesanan goodie bag di Bagus-Bagus: harga, minimum order, pembayaran, pengiriman, dan pembatalan.',
   alternates: { canonical: '/syarat-ketentuan' },
 };
 

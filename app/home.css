@@ -408,3 +408,5 @@
   .toko .about2-brand{ padding:var(--s-7) var(--s-6); min-height:460px }
 }
 @media (min-width:1200px){ .toko .about2-grid{ gap:var(--s-8) } }
+
+.toko .about2-legal{ margin:-4px 0 0; font-size:var(--fs-13); color:rgba(255,255,255,.6) }

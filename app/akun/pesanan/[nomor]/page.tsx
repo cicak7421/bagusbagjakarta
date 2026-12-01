@@ -10,6 +10,7 @@ import { midtransConfigured } from '@/lib/midtrans';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { CopyButton } from '@/components/account-view';
 import PayPanel from '@/components/pay-panel';
+import { BRAND } from '@/lib/site';
 import {
   CUSTOMER_ORDER_COLUMNS, fmtDateTime, isOrderNumber, normalizeOrder, ORDER_STATUS_LABEL, ORDER_STEPS, PAYMENT_STATUS_LABEL, QRIS_MAX_AMOUNT, variantLabel,
   type PaymentStatus,
@@ -45,10 +46,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
   // Ongkir belum tercantum (mis. secret key belum dipasang) → customer minta total final ke admin dulu sebelum transfer
   const shippingSet = o.shipping_cost > 0;
   const waText = shippingSet
-    ? `Halo ${settings.company_name}, saya ingin bertanya tentang pesanan ${o.order_number} (total ${money(o.total)}).`
-    : `Halo ${settings.company_name}, saya sudah membuat pesanan ${o.order_number} (subtotal ${money(o.subtotal)}). Mohon info ongkos kirim dan total yang harus ditransfer.`;
+    ? `Halo ${BRAND}, saya ingin bertanya tentang pesanan ${o.order_number} (total ${money(o.total)}).`
+    : `Halo ${BRAND}, saya sudah membuat pesanan ${o.order_number} (subtotal ${money(o.subtotal)}). Mohon info ongkos kirim dan total yang harus ditransfer.`;
   const waHref = waBase + encodeURIComponent(waText);
-  const waPaidHref = waBase + encodeURIComponent(`Halo ${settings.company_name}, saya sudah transfer untuk pesanan ${o.order_number} sebesar ${money(o.total)}. Berikut bukti transfernya:`);
+  const waPaidHref = waBase + encodeURIComponent(`Halo ${BRAND}, saya sudah transfer untuk pesanan ${o.order_number} sebesar ${money(o.total)}. Berikut bukti transfernya:`);
   const addr = [o.shipping_address, o.shipping_city, o.shipping_postal_code].filter(Boolean).join(', ');
   const items = o.order_items ?? [];
   const pcs = items.reduce((a, i) => a + i.qty, 0);

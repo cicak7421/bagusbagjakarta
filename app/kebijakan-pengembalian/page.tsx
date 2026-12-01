@@ -4,7 +4,7 @@ import InfoPage from '@/components/info-page';
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: 'Kebijakan Pengembalian & Refund',
-  description: 'Ketentuan pembatalan pesanan, komplain barang rusak atau tidak sesuai, dan pengembalian dana di Tre Joy Ease Indonesia.',
+  description: 'Ketentuan pembatalan pesanan, komplain barang rusak atau tidak sesuai, dan pengembalian dana di Bagus-Bagus.',
   alternates: { canonical: '/kebijakan-pengembalian' },
 };
 

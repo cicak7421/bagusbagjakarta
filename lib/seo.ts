@@ -1,6 +1,7 @@
 import { siteUrl } from '@/lib/site';
 import type { SiteSettings } from '@/lib/types';
 import { safeUrl } from '@/lib/safe';
+import { BRAND } from '@/lib/site';
 
 /** Potong teks di batas kata (maks ~158 karakter) untuk meta description. */
 export function clip(text: string, max = 158) {
@@ -19,7 +20,7 @@ export function organizationLd(s: SiteSettings) {
   return {
     '@type': ['Organization', 'Store'],
     '@id': `${siteUrl}/#org`,
-    name: s.company_name.replace(/^PT\s+/i, ''),
+    name: BRAND,
     legalName: s.company_name,
     url: siteUrl,
     logo: `${siteUrl}/icon.svg`,

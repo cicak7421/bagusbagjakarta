@@ -19,9 +19,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = (await getPosts()).find(p => p.slug === slug);
   if (!post) return { title: 'Artikel tidak ditemukan', robots: { index: false } };
-  // Judul SEO dari admin kadang sudah diakhiri nama toko ("… | Tre Joy Ease"). Akhiran itu dilepas supaya
-  // pola judul dari app/layout.tsx ("… | Tre Joy Ease Indonesia") dipakai sama seperti halaman lain.
-  const title = (post.meta_title || post.title).replace(/\s*[|·–-]\s*(PT\s+)?Tre Joy Ease(\s+Indonesia)?\s*$/i, '').trim() || post.title;
+  // Judul SEO dari admin kadang sudah diakhiri nama toko ("… | Bagus-Bagus"). Akhiran itu dilepas supaya
+  // pola judul dari app/layout.tsx ("… | Bagus-Bagus") dipakai sama seperti halaman lain.
+  const title = (post.meta_title || post.title).replace(/\s*[|·–]\s*((PT\s+)?Tre Joy Ease(\s+Indonesia)?|Bagus-Bagus)\s*$/i, '').trim() || post.title;
   const description = (post.meta_description || post.excerpt).slice(0, 160);
   return {
     title, description, alternates: { canonical: `/blog/${post.slug}` },

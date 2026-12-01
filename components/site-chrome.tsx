@@ -16,14 +16,14 @@ import { qrisReady } from '@/lib/payments';
    ===================================================================== */
 
 /**
- * Logo perusahaan: monogram "TJE" di kotak hitam membulat. Warna bisa diganti lewat --logo-bg / --logo-fg.
+ * Logo perusahaan: monogram "BB" di kotak hitam membulat. Warna bisa diganti lewat --logo-bg / --logo-fg.
  * Punya file logo resmi? Simpan sebagai public/logo.svg lalu ganti isi fungsi ini dengan <img src="/logo.svg" …/>.
  */
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
     <svg className="logo-mark" viewBox="0 0 40 40" width={size} height={size} fill="none" aria-hidden="true" focusable="false">
       <rect width="40" height="40" rx="11" fill="var(--logo-bg,var(--brand))" />
-      <text x="20" y="25.2" textAnchor="middle" fill="var(--logo-fg,#fff)" fontFamily="var(--font-sans),system-ui,sans-serif" fontSize="13.5" fontWeight="800" letterSpacing="-0.6">TJE</text>
+      <text x="20" y="25.2" textAnchor="middle" fill="var(--logo-fg,#fff)" fontFamily="var(--font-sans),system-ui,sans-serif" fontSize="13.5" fontWeight="800" letterSpacing="-0.4">BB</text>
     </svg>
   );
 }
@@ -31,9 +31,9 @@ export function LogoMark({ size = 36 }: { size?: number }) {
 /** Logo (header, footer, laci menu, halaman akun). `tone="light"` untuk latar gelap. */
 export function Brand({ href = '/', tone }: { href?: string; tone?: 'light' }) {
   return (
-    <a className={tone === 'light' ? 'brand brand--light' : 'brand'} href={href} aria-label="Tre Joy Ease Indonesia, beranda">
+    <a className={tone === 'light' ? 'brand brand--light' : 'brand'} href={href} aria-label="Bagus-Bagus, beranda">
       <LogoMark />
-      <span className="brand-text"><span className="brand-name">Tre Joy Ease</span><span className="brand-desc">Supplier goodie bag</span></span>
+      <span className="brand-text"><span className="brand-name">Bagus-Bagus</span><span className="brand-desc">Supplier goodie bag</span></span>
     </a>
   );
 }

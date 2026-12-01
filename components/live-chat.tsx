@@ -122,9 +122,9 @@ export default function LiveChat({ waHref }: { waHref: string }) {
       {open && (
         <section id="livechat" className="lc-panel" role="dialog" aria-label="Live chat">
           <header className="lc-head">
-            <span className="lc-avatar" aria-hidden="true">TJE</span>
+            <span className="lc-avatar" aria-hidden="true">BB</span>
             <div>
-              <b>Tre Joy Ease</b>
+              <b>Bagus-Bagus</b>
               <small>{online === null ? 'Memeriksa status…' : online ? <><i className="lc-on" /> Customer Service online</> : <><i className="lc-off" /> Customer Service sedang offline</>}</small>
             </div>
             <button type="button" className="lc-x" onClick={() => setOpen(false)} aria-label="Tutup chat"><X size={18} /></button>

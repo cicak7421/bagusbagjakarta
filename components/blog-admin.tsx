@@ -9,7 +9,7 @@ import { IMAGE_EXT } from '@/lib/safe';
 
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const toLocal = (iso: string | null) => iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
-const blank = (): BlogPost => ({ id: crypto.randomUUID(), title: '', slug: '', excerpt: '', content: '', cover_image_url: '', category: 'Tips', author: 'Tim Tre Joy Ease', meta_title: '', meta_description: '', is_published: false, published_at: null });
+const blank = (): BlogPost => ({ id: crypto.randomUUID(), title: '', slug: '', excerpt: '', content: '', cover_image_url: '', category: 'Tips', author: 'Tim Bagus-Bagus', meta_title: '', meta_description: '', is_published: false, published_at: null });
 
 export default function BlogAdmin({ notify }: { notify: Notify }) {
   const supabase = createClient();

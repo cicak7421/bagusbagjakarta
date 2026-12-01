@@ -30,7 +30,7 @@ select
   'Goodie Bag Custom: Logo, Motif, dan Ukuran Sesuai Brand Kamu',
   'custom-goodie-bag',
   'Semua yang perlu kamu tahu tentang goodie bag custom: pilihan bahan, logo, motif, ukuran, sampai alur pemesanannya.',
-  $article$Goodie bag custom membuat brand kamu ikut dibawa pulang oleh setiap orang yang menerimanya. Tim Tre Joy Ease membantu mengubah kebutuhan reseller, event, corporate, dan retail menjadi produk yang siap diproduksi.
+  $article$Goodie bag custom membuat brand kamu ikut dibawa pulang oleh setiap orang yang menerimanya. Tim Bagus-Bagus membantu mengubah kebutuhan reseller, event, corporate, dan retail menjadi produk yang siap diproduksi.
 
 ## Apa saja yang bisa dicustom?
 

@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Tre Joy Ease Indonesia',
-    short_name: 'Tre Joy Ease',
+    name: 'Bagus-Bagus',
+    short_name: 'Bagus-Bagus',
     description: 'Supplier goodie bag spunbond, paperbag, dan coolerbag. Ready stock dan custom.',
     start_url: '/',
     display: 'standalone',

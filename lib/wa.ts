@@ -1,5 +1,6 @@
 import type { Product, SiteSettings, VariantOption } from '@/lib/types';
 import { money } from '@/lib/format';
+import { BRAND } from '@/lib/site';
 
 export { money };
 
@@ -19,9 +20,9 @@ export function waLink(s: SiteSettings, p?: Product, sel: WaSelection = {}) {
   let text = s.whatsapp_message;
   if (p) {
     const lines: string[] = [];
-    if (sel.intent === 'notify') lines.push(`Halo ${s.company_name}, tolong kabari saya kalau ${p.name} (${p.category}) sudah ready lagi.`);
-    else if (sel.intent === 'custom') lines.push(`Halo ${s.company_name}, saya mau tanya produksi custom / pre-order untuk ${p.name} (${p.category}).`);
-    else lines.push(`Halo ${s.company_name}, saya tertarik dengan ${p.name} (${p.category}).`);
+    if (sel.intent === 'notify') lines.push(`Halo ${BRAND}, tolong kabari saya kalau ${p.name} (${p.category}) sudah ready lagi.`);
+    else if (sel.intent === 'custom') lines.push(`Halo ${BRAND}, saya mau tanya produksi custom / pre-order untuk ${p.name} (${p.category}).`);
+    else lines.push(`Halo ${BRAND}, saya tertarik dengan ${p.name} (${p.category}).`);
     lines.push(`Ukuran: ${clean(sel.size?.name || p.size)}`);
     if (sel.color) lines.push(`Warna: ${clean(sel.color.name)}`);
     if (sel.motif) lines.push(`Motif: ${clean(sel.motif.name)}`);

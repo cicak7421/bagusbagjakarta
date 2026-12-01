@@ -4,7 +4,7 @@ import InfoPage from '@/components/info-page';
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: 'Kebijakan Privasi',
-  description: 'Bagaimana Tre Joy Ease Indonesia mengumpulkan, memakai, dan melindungi data pribadi customer saat mendaftar akun dan memesan.',
+  description: 'Bagaimana Bagus-Bagus mengumpulkan, memakai, dan melindungi data pribadi customer saat mendaftar akun dan memesan.',
   alternates: { canonical: '/kebijakan-privasi' },
 };
 

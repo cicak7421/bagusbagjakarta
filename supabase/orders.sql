@@ -264,9 +264,9 @@ begin
 
   select email into v_email from auth.users where id = uid;
 
-  -- Nomor pesanan unik: TJE-YYMMDD-XXXXXX
+  -- Nomor pesanan unik: BB-YYMMDD-XXXXXX
   loop
-    v_number := 'TJE-' || to_char(now() at time zone 'Asia/Jakarta', 'YYMMDD') || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+    v_number := 'BB-' || to_char(now() at time zone 'Asia/Jakarta', 'YYMMDD') || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
     exit when not exists (select 1 from public.orders where order_number = v_number);
   end loop;
 

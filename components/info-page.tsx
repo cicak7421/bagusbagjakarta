@@ -5,6 +5,7 @@ import { waLink } from '@/lib/wa';
 import { siteUrl } from '@/lib/site';
 import { jsonLdScript } from '@/lib/seo';
 import type { SiteSettings } from '@/lib/types';
+import { BRAND } from '@/lib/site';
 
 /** Kerangka halaman informasi (tentang kami, syarat, privasi, pengembalian). */
 export default async function InfoPage({ title, path, updated, children }: {
@@ -28,7 +29,7 @@ export default async function InfoPage({ title, path, updated, children }: {
             </header>
             <div className="prose">{children(settings)}</div>
             <aside className="panel-soft articlecta" aria-label="Bantuan">
-              <div><b>Ada pertanyaan?</b><span>Tim {settings.company_name} siap membantu lewat WhatsApp.</span></div>
+              <div><b>Ada pertanyaan?</b><span>Tim {BRAND} siap membantu lewat WhatsApp.</span></div>
               <a className="btn btn-wa-outline" href={waLink(settings)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Chat WhatsApp</a>
             </aside>
           </article>

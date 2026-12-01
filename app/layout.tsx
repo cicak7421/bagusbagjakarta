@@ -15,18 +15,18 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 // Font variabel (tanpa daftar weight): toko memakai 400-700, panel admin tetap mendapat 800.
 const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-body', display: 'swap', preload: true, adjustFontFallback: true });
 
-const title = 'Tre Joy Ease Indonesia | Supplier Goodie Bag Custom & Ready Stock';
+const title = 'Bagus-Bagus | Supplier Goodie Bag Custom & Ready Stock';
 const description = 'Supplier goodie bag spunbond, paperbag, dan coolerbag untuk reseller, event, retail, dan corporate. Ready stock, bisa custom logo dan motif, kirim ke seluruh Indonesia.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: title, template: '%s | Tre Joy Ease Indonesia' },
+  title: { default: title, template: '%s | Bagus-Bagus' },
   description,
-  applicationName: 'Tre Joy Ease Indonesia',
+  applicationName: 'Bagus-Bagus',
   keywords: ['goodie bag', 'goodie bag custom', 'tas spunbond', 'paperbag custom', 'coolerbag', 'supplier goodie bag', 'goodie bag reseller', 'goodie bag Jakarta', 'goodie bag Tangerang', 'grosir goodie bag'],
   category: 'shopping',
   formatDetection: { telephone: false, address: false, email: false },
-  openGraph: { type: 'website', locale: 'id_ID', siteName: 'Tre Joy Ease Indonesia', title, description },
+  openGraph: { type: 'website', locale: 'id_ID', siteName: 'Bagus-Bagus', title, description },
   twitter: { card: 'summary_large_image', title, description },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
 };

@@ -206,7 +206,7 @@ export default function AdminPanel() {
   return (
     <main className="admin">
       <aside>
-        <div className="brand"><span className="brandmark">T</span><span>Tre Joy Ease <b>Admin</b></span></div>
+        <div className="brand"><span className="brandmark">B</span><span>Bagus-Bagus <b>Admin</b></span></div>
         <div className="sidegroup">
           <button className={tab === 'orders' ? 'sel' : ''} onClick={() => setTab('orders')}><ClipboardList /> Pesanan</button>
           <button className={tab === 'chat' ? 'sel' : ''} onClick={() => setTab('chat')}><MessagesSquare /> Live Chat</button>
@@ -227,7 +227,7 @@ export default function AdminPanel() {
             <h2>Konten & Media</h2><p className="hint">Semua field di bawah bisa diubah tanpa edit HTML.</p>
             <div className="formgrid">{SITE_FIELDS.map(k => <label key={k}>{k.replaceAll('_', ' ')}<input value={settings[k]} onChange={e => setSettings({ ...settings, [k]: e.target.value })} /></label>)}</div>
             <label>about<textarea value={settings.about} onChange={e => setSettings({ ...settings, about: e.target.value })} /></label>
-            <label>Info pembayaran / rekening transfer (tampil di halaman pesanan customer)<textarea placeholder={'Contoh:\nBCA 1234567890 a.n. PT Tre Joy Ease Indonesia\nMandiri 0987654321 a.n. PT Tre Joy Ease Indonesia'} value={settings.payment_info} onChange={e => setSettings({ ...settings, payment_info: e.target.value })} /></label>
+            <label>Info pembayaran / rekening transfer (tampil di halaman pesanan customer)<textarea placeholder={'Contoh:\nBCA 1234567890 a.n. PT. Dinamika Abadi Indonesia\nMandiri 0987654321 a.n. PT. Dinamika Abadi Indonesia'} value={settings.payment_info} onChange={e => setSettings({ ...settings, payment_info: e.target.value })} /></label>
             <div className="mediafields">
               <label>Hero image URL<input value={settings.hero_image_url} onChange={e => setSettings({ ...settings, hero_image_url: e.target.value })} /></label>
               <label>Hero video URL (MP4)<input value={settings.hero_video_url} onChange={e => setSettings({ ...settings, hero_video_url: e.target.value })} /></label>

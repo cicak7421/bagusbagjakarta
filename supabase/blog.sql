@@ -7,7 +7,7 @@ create table if not exists public.blog_posts (
   content text not null default '',
   cover_image_url text not null default '',
   category text not null default '',
-  author text not null default 'Tim Tre Joy Ease',
+  author text not null default 'Tim Bagus-Bagus',
   meta_title text not null default '',
   meta_description text not null default '',
   is_published boolean not null default false,

@@ -13,6 +13,7 @@ import { ProductCard } from '@/components/product-card';
 import { categories as categoryInfo } from '@/lib/categories';
 import { qrisReady } from '@/lib/payments';
 import { toCard, type CardProduct } from '@/lib/catalog';
+import { BRAND } from '@/lib/site';
 
 const num = (n: number) => n.toLocaleString('id-ID');
 
@@ -117,7 +118,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
               <div className="hero-art hero-art--single">
                 <div className="ph">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img {...responsiveImg(hero, [640, 828, 1080], '(max-width: 899px) 100vw, 45vw')} alt={`Goodie bag dari ${settings.company_name}`} width={1200} height={1200} fetchPriority="high" decoding="async" />
+                  <img {...responsiveImg(hero, [640, 828, 1080], '(max-width: 899px) 100vw, 45vw')} alt={`Goodie bag dari ${BRAND}`} width={1200} height={1200} fetchPriority="high" decoding="async" />
                 </div>
               </div>
             ) : null}
@@ -229,7 +230,8 @@ export default function Storefront({ settings, products, sections, checkout }: {
           <div className="container about2-grid">
             <div className="about2-brand">
               <div className="about2-logo"><LogoMark size={88} /></div>
-              <p className="about2-name">{settings.company_name}</p>
+              <p className="about2-name">{BRAND}</p>
+              <p className="about2-legal">{settings.company_name}</p>
               {settings.tagline && <p className="about2-tag">{settings.tagline}</p>}
               <dl className="about2-stats">
                 <div><dt>Desain siap pesan</dt><dd className="num">{num(total)}+</dd></div>

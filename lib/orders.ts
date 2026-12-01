@@ -75,7 +75,7 @@ export const ORDER_STEPS: OrderStatus[] = ['pending_payment', 'paid', 'processin
 /** Batas nominal QRIS per transaksi (maksimal Rp 10.000.000). */
 export const QRIS_MAX_AMOUNT = 10_000_000;
 
-export const isOrderNumber = (s: unknown): s is string => typeof s === 'string' && /^TJE-\d{6}-[A-Z0-9]{6}$/.test(s);
+export const isOrderNumber = (s: unknown): s is string => typeof s === 'string' && /^(TJE|BB)-\d{6}-[A-Z0-9]{6}$/.test(s);
 
 export const variantLabel = (it: Pick<OrderItem, 'color_name' | 'motif_name' | 'size_name'>) =>
   [it.size_name, it.color_name, it.motif_name ? `Motif ${it.motif_name}` : ''].filter(Boolean).join(' · ');

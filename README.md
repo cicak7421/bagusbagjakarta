@@ -1,4 +1,4 @@
-# Tre Joy Ease Indonesia — Goodie Bag Store
+# Bagus-Bagus — Goodie Bag Store (PT. Dinamika Abadi Indonesia)
 
 Toko online B2B/reseller (Next.js 16 + Supabase): katalog dengan varian warna/motif/ukuran, **keranjang & checkout**, **akun customer**, **pesanan + cek status**, pembayaran **QRIS via Midtrans**, panel admin (produk, pesanan, konten, blog), dan pemesanan via WhatsApp untuk order custom/besar.
 

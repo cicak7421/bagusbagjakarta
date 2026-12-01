@@ -7,7 +7,7 @@ create extension if not exists pgcrypto;
 
 create table if not exists public.site_settings (
   id uuid primary key default gen_random_uuid(),
-  company_name text not null default 'PT Tre Joy Ease Indonesia',
+  company_name text not null default 'PT. Dinamika Abadi Indonesia',
   tagline text not null default '',
   about text not null default '',
   hero_title text not null default '',
@@ -66,7 +66,7 @@ do $$ begin
   exception when duplicate_object then null; end $$;
 
 insert into public.site_settings(company_name,tagline,about,hero_title,hero_subtitle,address,google_maps_url,whatsapp_number,whatsapp_message,payment_info)
-select 'PT Tre Joy Ease Indonesia','Partner goodie bag untuk bisnis yang terus bergerak.','Kami membantu reseller, event organizer, corporate, dan retail mendapatkan goodie bag yang rapi, konsisten, dan fleksibel untuk kebutuhan branding.','Goodie Bag yang Bikin Brand Lebih Diingat.','Ready stock untuk gerak cepat. Custom untuk kebutuhan branding yang lebih personal.','Jakarta, Indonesia','https://maps.google.com/?q=Jakarta, Indonesia','6281234567890','Halo Tre Joy Ease, saya ingin konsultasi produk goodie bag.','Pembayaran dikonfirmasi melalui WhatsApp. Admin akan mengirim detail rekening/metode pembayaran setelah pesanan disepakati.'
+select 'PT. Dinamika Abadi Indonesia','Partner goodie bag untuk bisnis yang terus bergerak.','Kami membantu reseller, event organizer, corporate, dan retail mendapatkan goodie bag yang rapi, konsisten, dan fleksibel untuk kebutuhan branding.','Goodie Bag yang Bikin Brand Lebih Diingat.','Ready stock untuk gerak cepat. Custom untuk kebutuhan branding yang lebih personal.','Jakarta, Indonesia','https://maps.google.com/?q=Jakarta, Indonesia','6281234567890','Halo Bagus-Bagus, saya ingin konsultasi produk goodie bag.','Pembayaran dikonfirmasi melalui WhatsApp. Admin akan mengirim detail rekening/metode pembayaran setelah pesanan disepakati.'
 where not exists (select 1 from public.site_settings);
 
 insert into public.products(name,slug,category,description,size,price,min_order,stock_qty,image_url,sort_order,colors,motifs)

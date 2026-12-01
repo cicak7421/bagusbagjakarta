@@ -42,12 +42,11 @@ const nextConfig = {
   // (dengan inlineCss tiap halaman membawa CSS dua kali: di <style> dan di payload RSC).
   // Domain lama dialihkan permanen ke domain resmi supaya Google hanya mengindeks satu alamat.
   // Domain resmi = NEXT_PUBLIC_SITE_URL, KECUALI env itu masih menunjuk ke domain lama (sama dengan lib/site.ts),
-  // maka dipakai https://trejoyease.vercel.app. Pindah ke domain sendiri? Isi NEXT_PUBLIC_SITE_URL dengan domain baru
-  // dan OLD_HOSTS=bagusbagjakarta.vercel.app,trejoyease.vercel.app. /api tidak ikut dialihkan (webhook pembayaran).
+  // maka dipakai https://bagusbagus88.com. Domain lama default: bagusbagjakarta.vercel.app & trejoyease.vercel.app. /api tidak ikut dialihkan (webhook pembayaran).
   async redirects() {
-    const old = (process.env.OLD_HOSTS || "bagusbagjakarta.vercel.app").split(",").map(h => h.trim()).filter(Boolean);
+    const old = (process.env.OLD_HOSTS || "bagusbagjakarta.vercel.app,trejoyease.vercel.app").split(",").map(h => h.trim()).filter(Boolean);
     const fromEnv = (process.env.NEXT_PUBLIC_SITE_URL || "").trim().replace(/\/+$/, "");
-    const site = new URL(fromEnv && !old.some(h => fromEnv.includes(h)) ? fromEnv : "https://trejoyease.vercel.app");
+    const site = new URL(fromEnv && !old.some(h => fromEnv.includes(h)) ? fromEnv : "https://bagusbagus88.com");
     return old.filter(h => h !== site.host).map(host => ({
       source: "/:path((?!api/).*)",
       has: [{ type: "host", value: host }],

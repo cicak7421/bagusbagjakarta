@@ -47,7 +47,7 @@ function OrderCard({ o, supabase, notify, onSaved }: { o: Order; supabase: Supab
     if (!confirm(`Tandai pesanan ${o.order_number} LUNAS secara manual (${money(o.total)})?\n\nPakai ini hanya kalau uangnya benar-benar sudah masuk (mis. transfer bank).`)) return;
     update({ payment_status: 'paid', payment_method: 'manual', admin_note: `${note.trim()} [Lunas manual ${new Date().toLocaleDateString('id-ID')}]`.trim().slice(0, 1000) }, `Pesanan ${o.order_number} ditandai lunas.`);
   };
-  const wa = `https://wa.me/${o.customer_phone.replace(/\D/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(`Halo ${o.customer_name}, kami dari Tre Joy Ease mengenai pesanan ${o.order_number}.`)}`;
+  const wa = `https://wa.me/${o.customer_phone.replace(/\D/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(`Halo ${o.customer_name}, kami dari Bagus-Bagus mengenai pesanan ${o.order_number}.`)}`;
 
   return (
     <details className="ordcard">

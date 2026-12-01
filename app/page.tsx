@@ -5,6 +5,7 @@ import { getData } from '@/lib/data';
 import { safeUrl } from '@/lib/safe';
 import { fillTokens } from '@/lib/sections';
 import { clip, jsonLdScript, organizationLd } from '@/lib/seo';
+import { BRAND } from '@/lib/site';
 
 export const revalidate = 300;
 
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     description: clip(`Supplier goodie bag spunbond, paperbag, dan coolerbag untuk reseller, event, dan corporate. ${settings.hero_subtitle}`),
     alternates: { canonical: '/' },
-    openGraph: { url: '/', images: hero ? [{ url: hero, alt: `Goodie bag ${settings.company_name}` }] : undefined },
+    openGraph: { url: '/', images: hero ? [{ url: hero, alt: `Goodie bag ${BRAND}` }] : undefined },
   };
 }
 
@@ -26,7 +27,7 @@ export default async function Home() {
     '@context': 'https://schema.org',
     '@graph': [
       organizationLd(settings),
-      { '@type': 'WebSite', '@id': `${siteUrl}/#site`, url: siteUrl, name: settings.company_name.replace(/^PT\s+/i, ''), alternateName: settings.company_name, inLanguage: 'id-ID', publisher: { '@id': `${siteUrl}/#org` } },
+      { '@type': 'WebSite', '@id': `${siteUrl}/#site`, url: siteUrl, name: BRAND, alternateName: settings.company_name, inLanguage: 'id-ID', publisher: { '@id': `${siteUrl}/#org` } },
       {
         '@type': 'ItemList', name: 'Katalog goodie bag',
         itemListElement: products.map((p, i) => ({

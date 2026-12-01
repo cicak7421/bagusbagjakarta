@@ -6,6 +6,7 @@ import { clip } from '@/lib/seo';
 import { safeUrl } from '@/lib/safe';
 import { waLink } from '@/lib/wa';
 import { formatWa } from '@/components/site-chrome';
+import { BRAND } from '@/lib/site';
 
 export const revalidate = 300;
 
@@ -26,8 +27,8 @@ export default function AboutPage() {
         <>
           {/* settings.about (diatur admin) sudah menjelaskan siapa yang dilayani; kalimat tetap hanya jadi cadangan bila kosong */}
           {s.about?.trim()
-            ? <p><strong>{s.company_name}</strong>. {s.about.trim()}</p>
-            : <p><strong>{s.company_name}</strong> adalah supplier goodie bag yang melayani reseller, event organizer, perusahaan, dan toko retail.</p>}
+            ? <p><strong>{BRAND}</strong> ({s.company_name}). {s.about.trim()}</p>
+            : <p><strong>{BRAND}</strong> ({s.company_name}) adalah supplier goodie bag yang melayani reseller, event organizer, perusahaan, dan toko retail.</p>}
 
           <h2>Apa yang kami sediakan</h2>
           <ul>

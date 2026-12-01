@@ -7,6 +7,7 @@ import { waLink } from '@/lib/wa';
 import { categories } from '@/lib/categories';
 import { responsiveImg } from '@/lib/img';
 import { EmptyArt, LogoMark, StoreShell, catalogMoq } from '@/components/site-chrome';
+import { BRAND } from '@/lib/site';
 
 export const revalidate = 300;
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 
 export default async function BlogIndex() {
   const [{ settings, products, checkoutEnabled }, posts] = await Promise.all([getData(), getPosts()]);
-  const jsonLd = { '@context': 'https://schema.org', '@type': 'Blog', name: `Blog ${settings.company_name}`, url: `${siteUrl}/blog`, blogPost: posts.map(p => ({ '@type': 'BlogPosting', headline: p.title, url: `${siteUrl}/blog/${p.slug}`, datePublished: p.published_at })) };
+  const jsonLd = { '@context': 'https://schema.org', '@type': 'Blog', name: `Blog ${BRAND}`, url: `${siteUrl}/blog`, blogPost: posts.map(p => ({ '@type': 'BlogPosting', headline: p.title, url: `${siteUrl}/blog/${p.slug}`, datePublished: p.published_at })) };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />

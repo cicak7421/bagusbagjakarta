@@ -12,6 +12,7 @@ import { safeUrl } from '@/lib/safe';
 import { clip, jsonLdScript } from '@/lib/seo';
 import { qrisReady } from '@/lib/payments';
 import { toCard } from '@/lib/catalog';
+import { BRAND } from '@/lib/site';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -58,7 +59,7 @@ export default async function ProductPage({ params }: Props) {
         ...(images.length ? { image: Array.from(new Set(images)).slice(0, 6) } : {}),
         ...(p.colors.length ? { color: p.colors.map(c => c.name).join(', ') } : {}),
         ...(p.size ? { size: p.size } : {}),
-        brand: { '@type': 'Brand', name: settings.company_name.replace(/^PT\s+/i, '') },
+        brand: { '@type': 'Brand', name: BRAND },
         // Tanpa harga → tidak ada "offers" (Google menolak penawaran berharga 0)
         ...(price > 0 ? { offers: {
           '@type': 'Offer', url, priceCurrency: 'IDR', price, itemCondition: 'https://schema.org/NewCondition',
