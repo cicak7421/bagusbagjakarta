@@ -2,12 +2,12 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { NavLink, Product, SiteSettings } from '@/lib/types';
-import { LogOut, Save, Plus, Trash2, Upload, Settings, Package, Image as ImageIcon, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare } from 'lucide-react';
+import { LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare } from 'lucide-react';
 import BlogAdmin from '@/components/blog-admin';
 import OrdersAdmin from '@/components/orders-admin';
 import ChatAdmin from '@/components/chat-admin';
-import VariantEditor from '@/components/variant-editor';
-import { IMAGE_EXT, MAX_UPLOAD_BYTES, safeUrl, slugify, toInt } from '@/lib/safe';
+import ProductAdmin from '@/components/product-admin';
+import { IMAGE_EXT, MAX_UPLOAD_BYTES, safeUrl } from '@/lib/safe';
 import { compressImage, formatBytes } from '@/lib/compress-image';
 import { demoSettings } from '@/lib/demo-settings';
 import { normalizeImages, normalizeOptions, normalizeSizes } from '@/lib/variants';
@@ -16,7 +16,7 @@ import { Toasts, useToasts } from '@/components/toast';
 import { DEFAULT_PROMO, normalizePromo, promoHasContent } from '@/lib/promo';
 import { PromoModal } from '@/components/promo-popup';
 import SectionsAdmin, { validateSections } from '@/components/sections-admin';
-import { ProductTierSetting, TierRows } from '@/components/tier-editor';
+import { TierRows } from '@/components/tier-editor';
 import { normalizeTiers } from '@/lib/discounts';
 import { defaultSections, normalizeSections, type PageSections } from '@/lib/sections';
 
@@ -47,11 +47,9 @@ export default function AdminPanel() {
   const [posts, setPosts] = useState<{ slug: string; title: string }[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [previewPromo, setPreviewPromo] = useState(false);
-  const [dirty, setDirty] = useState<Set<string>>(new Set());
+  const [productsDirty, setProductsDirty] = useState(false);
   const [sections, setSections] = useState<PageSections>(() => defaultSections());
   const [sectionsDirty, setSectionsDirty] = useState(false);
-  const [pq, setPq] = useState('');
-  const [showAll, setShowAll] = useState(false);
   const { items: toasts, notify, dismiss } = useToasts();
   const [supabase] = useState(() => createClient());
 
@@ -77,16 +75,13 @@ export default function AdminPanel() {
     })();
   }, [supabase, notify]);
 
-  const patch = (id: string, d: Partial<Product>) => { setProducts(x => x.map(q => (q.id === id ? { ...q, ...d } : q))); setDirty(s => new Set(s).add(id)); };
-  const clean_ = (id: string) => setDirty(s => { const n = new Set(s); n.delete(id); return n; });
-
   // Peringatan kalau menutup halaman saat masih ada produk yang belum disimpan
   useEffect(() => {
-    if (!dirty.size && !sectionsDirty) return;
+    if (!productsDirty && !sectionsDirty) return;
     const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
-  }, [dirty, sectionsDirty]);
+  }, [productsDirty, sectionsDirty]);
 
   async function upload(file: File, folder: string, where = 'ikon simpan (disket) pada produk ini') {
     if (!IMAGE_EXT[file.type]) { notify('Format gambar harus JPG, PNG, WebP, GIF, atau AVIF.', 'error'); return ''; }
@@ -160,40 +155,6 @@ export default function AdminPanel() {
     finally { setBusy(null); }
   }
 
-  async function saveProduct(p: Product) {
-    if (busy) return;
-    const slug = slugify(p.slug || p.name);
-    if (!p.name.trim() || !slug) return notify('Nama dan slug produk wajib diisi.', 'error');
-    const row = {
-      ...p, slug, name: p.name.trim(),
-      price: Math.max(0, Number(p.price) || 0), stock_qty: toInt(p.stock_qty), min_order: toInt(p.min_order, 1),
-      image_url: safeUrl(p.image_url), colors: normalizeOptions(p.colors), motifs: normalizeOptions(p.motifs), sizes: normalizeSizes(p.sizes), updated_at: new Date().toISOString(),
-      sku: p.sku?.trim() ? p.sku.trim().toUpperCase().slice(0, 24) : null, images: normalizeImages(p.images),
-      ...(p.qty_discounts === undefined ? {} : { qty_discounts: p.qty_discounts === null ? null : normalizeTiers(p.qty_discounts) }),
-    };
-    setBusy(`product:${p.id}`);
-    try {
-      const { data, error } = await supabase.from('products').upsert(row).select('id');
-      if (error) return notify(`Gagal menyimpan produk "${row.name}": ${explain(error)}`, 'error');
-      if (!data?.length) return notify(`Produk "${row.name}" tidak tersimpan: database tidak mengubah data apa pun. Pastikan akun ini terdaftar sebagai admin.`, 'error');
-      patch(p.id, row); clean_(p.id); refreshSite(); notify(`Produk "${row.name}" tersimpan dan sudah tampil di website.`, 'success');
-    } catch (e) { notify(`Gagal menyimpan produk: ${explain(e)}`, 'error'); }
-    finally { setBusy(null); }
-  }
-
-  async function remove(p: Product) {
-    if (busy || !confirm(`Hapus produk "${p.name}" permanen?`)) return;
-    setBusy(`product:${p.id}`);
-    try {
-      const { data, error } = await supabase.from('products').delete().eq('id', p.id).select('id');
-      if (error) return notify(`Gagal menghapus produk: ${explain(error)}`, 'error');
-      // Produk baru yang belum pernah disimpan memang tidak ada di database → tetap boleh dibuang dari daftar.
-      setProducts(x => x.filter(q => q.id !== p.id)); clean_(p.id); refreshSite();
-      notify(data?.length ? `Produk "${p.name}" dihapus.` : `Produk "${p.name}" dibuang dari daftar (belum pernah disimpan).`, 'success');
-    } catch (e) { notify(`Gagal menghapus produk: ${explain(e)}`, 'error'); }
-    finally { setBusy(null); }
-  }
-
   // ---- Popup promosi ----
   const promo = settings.promo_popup ?? DEFAULT_PROMO;
   const setPromo = (d: Partial<typeof DEFAULT_PROMO>) => setSettings(s => ({ ...s, promo_popup: { ...(s.promo_popup ?? DEFAULT_PROMO), ...d } }));
@@ -203,8 +164,6 @@ export default function AdminPanel() {
   const setLinks = (next: NavLink[]) => setSettings(s => ({ ...s, nav_links: next }));
   const patchLink = (i: number, d: Partial<NavLink>) => setLinks(links.map((l, j) => (j === i ? { ...l, ...d } : l)));
   const moveLink = (i: number, dir: -1 | 1) => { const j = i + dir; if (j < 0 || j >= links.length) return; const n = [...links]; [n[i], n[j]] = [n[j], n[i]]; setLinks(n); };
-
-  const add = () => setProducts(x => [...x, { id: crypto.randomUUID(), name: 'Produk Baru', slug: 'produk-baru-' + Date.now(), category: 'Spunbond', description: 'Deskripsi produk.', size: '25 × 35 cm', price: 0, min_order: 100, stock_qty: 0, image_url: '', is_customizable: true, is_active: false, sort_order: 0, colors: [], motifs: [], sizes: [], sku: null, images: [] }, ...x]);
 
   return (
     <main className="admin">
@@ -290,62 +249,7 @@ export default function AdminPanel() {
             <button className="primary" onClick={saveSite} disabled={busy === 'site'}>{busy === 'site' ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan perubahan</>}</button>
           </div>
         ) : (
-          <div>
-            <div className="toolbar">
-              <input className="prodsearch" type="search" placeholder="Cari nama atau kode SKU…" value={pq} onChange={e => setPq(e.target.value)} aria-label="Cari produk" />
-              <button className="primary" onClick={add}><Plus size={17} /> Tambah produk</button>
-            </div>
-            <p className="hint" style={{ margin: '0 0 12px' }}>{products.length} produk, {products.filter(x => x.is_active).length} tampil di website. Produk dengan harga 0 tampil sebagai &quot;Tanya harga&quot;.</p>
-            <div className="productadmin">
-              {(() => { const w = pq.trim().toLowerCase(); const list = products.filter(x => !w || `${x.name} ${x.sku ?? ''} ${x.slug}`.toLowerCase().includes(w) || dirty.has(x.id)); return showAll || w ? list : list.slice(0, 12); })().map(p => (
-                <div className="productrow" key={p.id}>
-                  <div className="thumb">{p.image_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={safeUrl(p.image_url)} alt="" /> : <ImageIcon />}</div>
-                  <div className="fields">
-                    <label className="f2">Nama<input value={p.name} onChange={e => patch(p.id, { name: e.target.value })} /></label>
-                    <label>Kode SKU<input value={p.sku ?? ''} maxLength={24} placeholder="SP34" onChange={e => patch(p.id, { sku: e.target.value })} /></label>
-                    <label>Kategori<select value={p.category} onChange={e => patch(p.id, { category: e.target.value as Product['category'] })}><option>Spunbond</option><option>Paperbag</option><option>Coolerbag</option></select></label>
-                    <label>Ukuran<input value={p.size} onChange={e => patch(p.id, { size: e.target.value })} /></label>
-                    <label>Harga/pcs<input type="number" min={0} value={p.price} onChange={e => patch(p.id, { price: +e.target.value })} /></label>
-                    <label>Stok<input type="number" min={0} value={p.stock_qty} onChange={e => patch(p.id, { stock_qty: +e.target.value })} /></label>
-                    <label>MOQ<input type="number" min={1} value={p.min_order} onChange={e => patch(p.id, { min_order: +e.target.value })} /></label>
-                    <label className="f3">Slug (URL)<input value={p.slug} onChange={e => patch(p.id, { slug: e.target.value })} /></label>
-                    <label className="f3">Image URL<input placeholder="https://…" value={p.image_url} onChange={e => patch(p.id, { image_url: e.target.value })} /></label>
-                    <div className="f3 galedit">
-                      <span>Foto galeri ({(p.images ?? []).length}/8)</span>
-                      <div className="galrow">
-                        {(p.images ?? []).map((u, gi) => (
-                          <span className="galitem" key={u}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={safeUrl(u)} alt="" loading="lazy" />
-                            <button type="button" title="Jadikan foto utama" onClick={() => patch(p.id, { image_url: u, images: [p.image_url, ...(p.images ?? []).filter((_, j) => j !== gi)].filter(Boolean) })}>★</button>
-                            <button type="button" className="danger" title="Hapus foto" onClick={() => patch(p.id, { images: (p.images ?? []).filter((_, j) => j !== gi) })}>×</button>
-                          </span>
-                        ))}
-                        {(p.images ?? []).length < 8 && <label className="galadd"><Upload size={15} /> Tambah<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const url = await upload(f, 'products'); if (url) patch(p.id, { images: [...(p.images ?? []), url] }); }} /></label>}
-                      </div>
-                    </div>
-                    <label className="f3">Deskripsi<textarea value={p.description} onChange={e => patch(p.id, { description: e.target.value })} /></label>
-                    <div className="f3 toggles">
-                      <label className="check"><input type="checkbox" checked={p.is_active} onChange={e => patch(p.id, { is_active: e.target.checked })} /> Tampil di website</label>
-                      <label className="check"><input type="checkbox" checked={p.is_customizable} onChange={e => patch(p.id, { is_customizable: e.target.checked })} /> Bisa custom</label>
-                      <label className="check">Urutan <input type="number" value={p.sort_order} onChange={e => patch(p.id, { sort_order: +e.target.value })} style={{ width: 70 }} /></label>
-                    </div>
-                    <div className="f3"><VariantEditor kind="color" items={p.colors} onChange={colors => patch(p.id, { colors })} upload={f => upload(f, 'variants')} /></div>
-                    <div className="f3"><VariantEditor kind="size" items={p.sizes ?? []} onChange={sizes => patch(p.id, { sizes })} upload={f => upload(f, 'variants')} /></div>
-                    <div className="f3"><ProductTierSetting value={p.qty_discounts} global={normalizeTiers(settings.qty_discounts)} onChange={qty_discounts => patch(p.id, { qty_discounts })} /></div>
-                    <div className="f3"><VariantEditor kind="motif" items={p.motifs} onChange={motifs => patch(p.id, { motifs })} upload={f => upload(f, 'variants')} /></div>
-                  </div>
-                  <div className="rowactions">
-                    {dirty.has(p.id) && <small className="dirtytag">Belum disimpan</small>}
-                    <button className={dirty.has(p.id) ? 'dirtysave' : ''} onClick={() => saveProduct(p)} disabled={busy === `product:${p.id}`} aria-label="Simpan produk">{busy === `product:${p.id}` ? <span className="spin" /> : <Save size={15} />}</button>
-                    <label className="upload" aria-label="Upload foto produk"><Upload size={15} /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const url = await upload(f, 'products'); if (url) patch(p.id, { image_url: url }); }} /></label>
-                    <button className="danger" onClick={() => remove(p)} disabled={busy === `product:${p.id}`} aria-label="Hapus produk"><Trash2 size={15} /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {!showAll && !pq.trim() && products.length > 12 && <div className="toolbar" style={{ justifyContent: 'center', marginTop: 14 }}><button className="navadd" onClick={() => setShowAll(true)}>Tampilkan semua {products.length} produk</button></div>}
-          </div>
+          <ProductAdmin supabase={supabase} products={products} setProducts={setProducts} notify={notify} upload={upload} explain={explain} refreshSite={refreshSite} globalTiers={normalizeTiers(settings.qty_discounts)} onDirtyChange={setProductsDirty} />
         )}
       </section>
       <Toasts items={toasts} dismiss={dismiss} />
