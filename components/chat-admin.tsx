@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Bell, BellOff, CheckCheck, MessageCircle, MessagesSquare, Send, Trash2 } from 'lucide-react';
+import { Bell, BellOff, CheckCheck, Clock, MessageCircle, Monitor, MessagesSquare, Send, Trash2 } from 'lucide-react';
 
 type Notify = (text: string, kind?: 'success' | 'error' | 'info') => void;
 type Thread = { id: string; visitor_name: string; visitor_contact: string; page_url: string; status: 'open' | 'closed'; unread_admin: number; last_message: string; last_message_at: string; created_at: string };
@@ -177,23 +177,31 @@ export default function ChatAdmin({ supabase, notify, active = true }: { supabas
     <div className="chatadm">
       <div className="chat-top">
         <div className={online ? 'acard chat-status on' : 'acard chat-status'}>
-          <button type="button" role="switch" aria-checked={online} aria-label="Status live chat" className={online ? 'aswitch on' : 'aswitch'} onClick={toggleOnline}><i /></button>
-          <div className="chat-status-txt">
-            <b>{!online ? 'Offline' : live === false ? 'Menyambungkan ulang…' : 'Online'}</b>
-            <small>{online ? 'Pengunjung bisa live chat dengan kamu.' : 'Pengunjung diarahkan ke WhatsApp.'} Tetap online selama panel admin ini terbuka; tutup tab = offline otomatis ±2 menit.</small>
+          <div className="chat-card-head">
+            <span className="chat-card-title">Status live chat</span>
+            {notifPerm === 'default' && <button type="button" className="chat-notif" onClick={() => { void Notification.requestPermission().then(setNotifPerm); }}><Bell size={14} /> Izinkan notifikasi</button>}
+            {notifPerm === 'granted' && <span className="chat-notif ok"><Bell size={14} /> Notifikasi aktif</span>}
+            {notifPerm === 'denied' && <span className="chat-notif off" title="Izinkan lagi lewat ikon gembok di kolom alamat browser"><BellOff size={14} /> Notifikasi diblokir</span>}
           </div>
-          {notifPerm === 'default' && <button type="button" className="navadd" onClick={() => { void Notification.requestPermission().then(setNotifPerm); }}><Bell size={14} /> Izinkan notifikasi</button>}
-          {notifPerm === 'denied' && <span className="chat-notif-off" title="Notifikasi diblokir di pengaturan browser"><BellOff size={14} /> Notifikasi diblokir</span>}
+          <div className="chat-status-main">
+            <button type="button" role="switch" aria-checked={online} aria-label="Status live chat" className={online ? 'aswitch on' : 'aswitch'} onClick={toggleOnline}><i /></button>
+            <div className="chat-status-txt">
+              <span className={online ? 'chat-badge on' : 'chat-badge'}><i aria-hidden="true" />{!online ? 'Offline' : live === false ? 'Menyambungkan…' : 'Online'}</span>
+              <small>{online ? 'Pengunjung bisa chat langsung dengan kamu di sini.' : 'Chat di website dialihkan ke WhatsApp.'}</small>
+            </div>
+          </div>
+          <ul className="chat-status-info">
+            <li><Monitor size={14} aria-hidden="true" /> Online selama halaman admin ini terbuka</li>
+            <li><Clock size={14} aria-hidden="true" /> Tutup tab/browser → otomatis offline dalam ±2 menit</li>
+          </ul>
         </div>
         <form className="acard chat-greet" onSubmit={e => { e.preventDefault(); void saveGreeting(); }}>
-          <label className="afield">
-            <span className="afield-l">Sapaan pembuka</span>
-            <span className="chat-greet-row">
-              <input value={greeting} maxLength={200} placeholder="Halo! Ada yang bisa kami bantu?" onChange={e => setGreeting(e.target.value)} />
-              <button type="submit" className="navadd">Simpan</button>
-            </span>
-            <small>Pesan pertama yang dilihat pengunjung saat membuka chat.</small>
-          </label>
+          <div className="chat-card-head"><label className="chat-card-title" htmlFor="chat-greeting">Sapaan pembuka</label></div>
+          <textarea id="chat-greeting" rows={3} value={greeting} maxLength={200} placeholder="Halo! Ada yang bisa kami bantu?" onChange={e => setGreeting(e.target.value)} />
+          <div className="chat-greet-foot">
+            <small>Muncul pertama saat pengunjung membuka chat · {greeting.length}/200</small>
+            <button type="submit" className="navadd">Simpan</button>
+          </div>
         </form>
       </div>
 

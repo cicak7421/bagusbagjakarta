@@ -742,3 +742,26 @@ a,button,summary,label,.sw,.mt{-webkit-tap-highlight-color:rgba(10,88,214,.14);t
   .toasts{max-width:calc(100vw - 24px)}
 }@media(max-width:1000px){.admin{grid-template-rows:auto 1fr}}
 .admin .chat-notif-off{white-space:normal;max-width:130px;line-height:1.3}
+
+/* Live Chat: kartu status & sapaan (v2) */
+.admin .chat-status,.admin .chat-greet{display:flex;flex-direction:column;gap:12px;padding:18px 20px;align-items:stretch}
+.admin .chat-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}
+.admin .chat-card-title{font:700 14px var(--font-body),sans-serif;color:#1e293b;margin:0}
+.admin .chat-notif{display:inline-flex;align-items:center;gap:6px;border:1px solid #dce4ee;background:#fff;border-radius:999px;padding:5px 12px;font:600 12px var(--font-body),sans-serif;color:var(--blue);cursor:pointer;white-space:nowrap}
+.admin button.chat-notif:hover{background:#f2f6fd}
+.admin .chat-notif.ok{color:#15803d;border-color:#bbe5c9;background:#f2fbf5;cursor:default}
+.admin .chat-notif.off{color:var(--muted);cursor:help}
+.admin .chat-status-main{display:flex;align-items:center;gap:14px}
+.admin .chat-status-txt{flex:1;min-width:0;display:grid;gap:4px;justify-items:start}
+.admin .chat-status-txt small{font-size:13px;color:#475569;line-height:1.45}
+.admin .chat-badge{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:3px 10px;background:#eef2f7;color:#475569;font:700 13px var(--font-body),sans-serif}
+.admin .chat-badge i{width:8px;height:8px;border-radius:50%;background:#94a3b8}
+.admin .chat-badge.on{background:#dcfce7;color:#15803d}.admin .chat-badge.on i{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+.admin .chat-status-info{list-style:none;margin:auto 0 0;padding:12px 0 0;border-top:1px dashed #e2e8f1;display:grid;gap:6px}
+.admin .chat-status-info li{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.admin .chat-status-info svg{flex:none;color:#94a3b8}
+.admin .chat-greet textarea{width:100%;min-height:84px;resize:vertical;border:1px solid #d5deea;border-radius:10px;padding:11px 13px;font:500 14px/1.5 var(--font-body),sans-serif;color:var(--ink);background:#fff}
+.admin .chat-greet-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto}
+.admin .chat-greet-foot small{font-size:12px;color:var(--muted)}
+.admin .chat-status.on{background:#fff}
+@media(max-width:600px){.admin .chat-status-main{flex-wrap:nowrap}.admin .chat-greet-foot{flex-wrap:wrap}.admin .chat-greet-foot .navadd{margin-left:auto}}
