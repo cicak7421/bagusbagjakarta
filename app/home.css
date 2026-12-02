@@ -588,3 +588,18 @@
 .toko .ctaband-ghost{ background:transparent; border-color:rgba(255,255,255,.3); color:#fff }
 .toko .ctaband-ghost:hover{ background:rgba(255,255,255,.1); color:#fff }
 @media (min-width:900px){ .toko .ctaband-box{ grid-template-columns:1fr auto; padding:var(--s-7) } }
+
+/* harga sablon (custom, faq) */
+.toko .sprice-box{ display:grid; gap:var(--s-6); padding:var(--s-6) var(--s-5); border:1px solid var(--line); border-radius:24px; background:radial-gradient(70% 120% at 0% 0%,rgba(34,197,94,.10),transparent 60%),var(--surface,#fff) }
+.toko .sprice-main h2{ margin:var(--s-2) 0 0; font-size:clamp(24px,1.6vw + 14px,34px); letter-spacing:-.03em; line-height:1.2 }
+.toko .sprice-big{ color:#15803d; white-space:nowrap }
+.toko .sprice-unit{ color:var(--mute); font-size:.6em; font-weight:var(--w-semi); white-space:nowrap }
+.toko .sprice-formula{ margin:var(--s-3) 0 0; color:var(--mute); line-height:1.6 }
+.toko .sprice-formula b{ color:var(--ink) }
+.toko .sprice-cta{ display:flex; flex-wrap:wrap; gap:var(--s-3); margin-top:var(--s-5) }
+.toko .sprice-list{ display:grid; margin:0; padding:0; list-style:none; border:1px solid var(--line); border-radius:18px; overflow:hidden; background:var(--surface,#fff); align-self:center }
+.toko .sprice-list li{ display:flex; justify-content:space-between; align-items:baseline; gap:var(--s-3); padding:14px var(--s-5) }
+.toko .sprice-list li + li{ border-top:1px solid var(--line) }
+.toko .sprice-list li b{ font-size:var(--fs-18) }
+.toko .sprice-list .sprice-note{ display:block; background:var(--surface-2); color:var(--mute); font-size:var(--fs-13); line-height:1.5 }
+@media (min-width:900px){ .toko .sprice-box{ grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); gap:var(--s-7); padding:var(--s-7) } }

@@ -3,20 +3,22 @@ import { ArrowRight, MessageCircle } from 'lucide-react';
 import { getData } from '@/lib/data';
 import { waLink } from '@/lib/wa';
 import { fillTokens } from '@/lib/sections';
-import { CtaBand, PageHero, SubPage } from '@/components/subpages';
+import { CtaBand, PageHero, SABLON_FAQ, SABLON_TEXT, SubPage } from '@/components/subpages';
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'FAQ — Pertanyaan Seputar Goodie Bag',
-  description: 'Jawaban untuk pertanyaan yang sering ditanyakan: minimum order, custom logo, pembayaran, dan pengiriman goodie bag.',
+  description: `Jawaban pertanyaan seputar goodie bag: harga sablon ${SABLON_TEXT}, minimum order, custom logo, pembayaran, dan pengiriman.`,
   alternates: { canonical: '/faq' },
   openGraph: { title: 'FAQ — Pertanyaan Seputar Goodie Bag', url: '/faq' },
 };
 
 export default async function FaqPage() {
   const { settings, products, sections, checkoutEnabled } = await getData();
-  const items = sections.faq.items.filter(f => f.q);
+  const dbItems = sections.faq.items.filter(f => f.q);
+  // Harga sablon selalu tampil; dilewati kalau admin sudah menulis pertanyaan serupa.
+  const items = dbItems.some(f => /sablon/i.test(f.q) && /harga|biaya/i.test(f.q)) ? dbItems : [SABLON_FAQ, ...dbItems];
   const ld = items.filter(f => f.a).map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: fillTokens(f.a, settings) } }));
   return (
     <SubPage settings={settings} products={products} checkout={checkoutEnabled} path="/faq" title="FAQ"
@@ -45,6 +47,7 @@ export default async function FaqPage() {
               <a className="btn btn-wa-outline" href={waLink(settings)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Chat WhatsApp</a>
             </div>
             <nav className="faqpage-links" aria-label="Halaman terkait">
+              <a href="/custom#harga-sablon">Harga sablon <ArrowRight size={16} aria-hidden="true" /></a>
               <a href="/custom">Cara custom logo <ArrowRight size={16} aria-hidden="true" /></a>
               <a href="/produk">Katalog &amp; harga <ArrowRight size={16} aria-hidden="true" /></a>
               <a href="/kebijakan-pengembalian">Pengembalian &amp; refund <ArrowRight size={16} aria-hidden="true" /></a>

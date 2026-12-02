@@ -138,3 +138,43 @@ export function ContactSection({ settings, minMoq, headingLevel = 2 }: { setting
     </section>
   );
 }
+
+/** Harga sablon dasar: per warna per sisi (dipakai di /custom, /faq, dan artikel blog). */
+export const SABLON_PRICE = 2200;
+export const SABLON_TEXT = `mulai Rp ${num(SABLON_PRICE)} per warna per sisi`;
+export const SABLON_FAQ = {
+  q: 'Berapa harga sablon logo di goodie bag?',
+  a: `Sablon logo ${SABLON_TEXT}. Rumusnya: Rp ${num(SABLON_PRICE)} × jumlah warna × jumlah sisi. Contoh: logo 2 warna di satu sisi = Rp ${num(SABLON_PRICE * 2)} per tas, ditambah harga tasnya. Harga akhir dikonfirmasi tim sesuai area sablon, jenis tas, dan jumlah pesanan.`,
+};
+
+const SABLON_EXAMPLES: [string, number, number][] = [
+  ['Logo 1 warna, 1 sisi', 1, 1],
+  ['Logo 2 warna, 1 sisi', 2, 1],
+  ['Logo 1 warna, 2 sisi', 1, 2],
+  ['Logo 2 warna, 2 sisi', 2, 2],
+];
+
+/** Kartu harga sablon: harga dasar, rumus, dan contoh hitungan. */
+export function SablonPriceSection({ settings }: { settings: SiteSettings }) {
+  return (
+    <section id="harga-sablon" className="container sec sprice" aria-labelledby="sprice-title">
+      <div className="sprice-box">
+        <div className="sprice-main">
+          <p className="seclabel">Harga sablon</p>
+          <h2 id="sprice-title">Sablon logo mulai <span className="sprice-big num">Rp {num(SABLON_PRICE)}</span> <span className="sprice-unit">/ warna / sisi</span></h2>
+          <p className="sprice-formula">Rumusnya sederhana: <b>Rp {num(SABLON_PRICE)} × jumlah warna × jumlah sisi</b>, lalu ditambah harga tasnya.</p>
+          <div className="sprice-cta">
+            <a className="btn btn-primary" href={waLink(settings)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Hitungkan harga</a>
+            <a className="btn btn-outline" href="/blog/harga-sablon-goodie-bag">Cara menghitung <ArrowRight size={18} aria-hidden="true" /></a>
+          </div>
+        </div>
+        <ul className="sprice-list" aria-label="Contoh biaya sablon per tas">
+          {SABLON_EXAMPLES.map(([label, w, s]) => (
+            <li key={label}><span>{label}</span><b className="num">Rp {num(SABLON_PRICE * w * s)}</b></li>
+          ))}
+          <li className="sprice-note">Biaya sablon per tas. Harga akhir dikonfirmasi tim sesuai area sablon, jenis tas, dan jumlah pesanan.</li>
+        </ul>
+      </div>
+    </section>
+  );
+}
