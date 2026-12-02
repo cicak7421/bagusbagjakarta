@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { NavLink, Product, SiteSettings } from '@/lib/types';
 import { LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye } from 'lucide-react';
@@ -37,21 +37,23 @@ const NAV: { group: string; items: { key: Tab; label: string; icon: ReactNode; t
 ];
 const TAB_INFO = Object.fromEntries(NAV.flatMap(g => g.items).map(i => [i.key, i])) as Record<Tab, (typeof NAV)[number]['items'][number]>;
 
-const SITE_SECTIONS = [
-  { id: 'set-identitas', label: 'Identitas' },
-  { id: 'set-kontak', label: 'Kontak & Lokasi' },
-  { id: 'set-tentang', label: 'Tentang & Pembayaran' },
-  { id: 'set-media', label: 'Gambar & Video' },
-  { id: 'set-promo', label: 'Popup Promosi' },
-  { id: 'set-diskon', label: 'Diskon Grosir' },
-  { id: 'set-menu', label: 'Menu Navigasi' },
-  { id: 'set-kirim', label: 'Pengiriman' },
+/** Sub-menu Pengaturan Website. `keys` = kolom site_settings yang diubah di bagian itu (untuk tanda "belum disimpan"). */
+const SITE_SECTIONS: { id: string; label: string; icon: ReactNode; keys: (keyof SiteSettings)[] }[] = [
+  { id: 'set-identitas', label: 'Identitas & Hero', icon: <Store />, keys: ['company_name', 'tagline', 'hero_title', 'hero_subtitle'] },
+  { id: 'set-kontak', label: 'Kontak & Lokasi', icon: <MapPin />, keys: ['whatsapp_number', 'whatsapp_message', 'address', 'google_maps_url'] },
+  { id: 'set-tentang', label: 'Tentang & Pembayaran', icon: <Info />, keys: ['about', 'payment_info'] },
+  { id: 'set-media', label: 'Gambar & Video', icon: <ImageIcon />, keys: ['hero_image_url', 'hero_video_url'] },
+  { id: 'set-promo', label: 'Popup Promosi', icon: <Megaphone />, keys: ['promo_popup'] },
+  { id: 'set-diskon', label: 'Diskon Grosir', icon: <Percent />, keys: ['qty_discounts'] },
+  { id: 'set-menu', label: 'Menu Navigasi', icon: <MenuIcon />, keys: ['nav_links'] },
+  { id: 'set-kirim', label: 'Pengiriman', icon: <Truck />, keys: [] },
 ];
+const TABS: Tab[] = ['orders', 'chat', 'site', 'pages', 'products', 'blog'];
 
-/** Kartu pengaturan: ikon + judul + penjelasan singkat, lalu isinya. */
-function Card({ id, icon, title, desc, children }: { id: string; icon: ReactNode; title: string; desc?: ReactNode; children: ReactNode }) {
+/** Kartu pengaturan: ikon + judul + penjelasan singkat, lalu isinya. Hanya kartu sub-menu aktif yang tampil. */
+function Card({ id, cur, icon, title, desc, children }: { id: string; cur: string; icon: ReactNode; title: string; desc?: ReactNode; children: ReactNode }) {
   return (
-    <section className="acard" id={id} aria-labelledby={`${id}-h`}>
+    <section className="acard" id={id} aria-labelledby={`${id}-h`} hidden={cur !== id}>
       <div className="acard-head">
         <span className="acard-ic" aria-hidden="true">{icon}</span>
         <div><h2 id={`${id}-h`}>{title}</h2>{desc && <p className="hint">{desc}</p>}</div>
@@ -95,6 +97,19 @@ export default function AdminPanel() {
   const [settings, setSettings] = useState<SiteSettings>(demoSettings);
   // Salinan terakhir yang tersimpan, untuk menandai "Belum disimpan" di tab Pengaturan Website
   const [savedSite, setSavedSite] = useState('');
+  const [sub, setSub] = useState(SITE_SECTIONS[0].id);
+  const [shipDirty, setShipDirty] = useState(false);
+
+  // Menu & sub-menu aktif disimpan di URL (#site/set-kontak) supaya refresh tetap di tempat yang sama
+  useEffect(() => {
+    const [t, s] = location.hash.slice(1).split('/');
+    if (TABS.includes(t as Tab)) setTab(t as Tab);
+    if (s && SITE_SECTIONS.some(x => x.id === s)) setSub(s);
+  }, []);
+  const go = (t: Tab, s = sub) => {
+    setTab(t); setSub(s);
+    history.replaceState(null, '', `#${t}${t === 'site' ? `/${s}` : ''}`);
+  };
   const [products, setProducts] = useState<Product[]>([]);
   const [posts, setPosts] = useState<{ slug: string; title: string }[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -133,12 +148,15 @@ export default function AdminPanel() {
 
   // Peringatan kalau menutup halaman saat masih ada produk yang belum disimpan
   const siteDirty = savedSite !== '' && JSON.stringify(settings) !== savedSite;
+  const savedObj = useMemo(() => (savedSite ? JSON.parse(savedSite) as SiteSettings : null), [savedSite]);
+  const secDirty = (id: string) => id === 'set-kirim' ? shipDirty
+    : !!savedObj && (SITE_SECTIONS.find(s => s.id === id)?.keys ?? []).some(k => JSON.stringify(settings[k] ?? null) !== JSON.stringify(savedObj[k] ?? null));
   useEffect(() => {
-    if (!productsDirty && !sectionsDirty && !siteDirty) return;
+    if (!productsDirty && !sectionsDirty && !siteDirty && !shipDirty) return;
     const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
-  }, [productsDirty, sectionsDirty, siteDirty]);
+  }, [productsDirty, sectionsDirty, siteDirty, shipDirty]);
 
   async function upload(file: File, folder: string, where = 'ikon simpan (disket) pada produk ini') {
     if (!IMAGE_EXT[file.type]) { notify('Format gambar harus JPG, PNG, WebP, GIF, atau AVIF.', 'error'); return ''; }
@@ -240,9 +258,9 @@ export default function AdminPanel() {
             <div className="adm-group" key={g.group}>
               <span>{g.group}</span>
               {g.items.map(i => (
-                <button key={i.key} type="button" className={tab === i.key ? 'adm-item sel' : 'adm-item'} aria-current={tab === i.key ? 'page' : undefined} onClick={() => setTab(i.key)}>
+                <button key={i.key} type="button" className={tab === i.key ? 'adm-item sel' : 'adm-item'} aria-current={tab === i.key ? 'page' : undefined} onClick={() => go(i.key)}>
                   {i.icon}<span>{i.label}</span>
-                  {i.key === 'site' && siteDirty && <i className="adm-dot" title="Ada perubahan belum disimpan" />}
+                  {i.key === 'site' && (siteDirty || shipDirty) && <i className="adm-dot" title="Ada perubahan belum disimpan" />}
                   {i.key === 'pages' && sectionsDirty && <i className="adm-dot" title="Ada perubahan belum disimpan" />}
                   {i.key === 'products' && productsDirty && <i className="adm-dot" title="Ada perubahan belum disimpan" />}
                 </button>
@@ -269,35 +287,39 @@ export default function AdminPanel() {
           <SectionsAdmin sections={sections} onChange={s => { setSections(s); setSectionsDirty(true); }} upload={f => upload(f, 'sections', 'tombol "Simpan perubahan" di bawah')} onSave={saveSections} saving={busy === 'sections'} dirty={sectionsDirty} />
         ) : tab === 'site' ? (
           <div className="siteset">
-            <nav className="asubnav" aria-label="Lompat ke bagian">
-              {SITE_SECTIONS.map(s => <a key={s.id} href={`#${s.id}`} onClick={e => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{s.label}</a>)}
+            <nav className="asetnav" aria-label="Bagian pengaturan">
+              {SITE_SECTIONS.map(s => (
+                <button key={s.id} type="button" className={sub === s.id ? 'on' : ''} aria-current={sub === s.id ? 'page' : undefined} onClick={() => { go('site', s.id); window.scrollTo({ top: 0 }); }}>
+                  {s.icon}<span>{s.label}</span>{secDirty(s.id) && <i className="adm-dot" title="Belum disimpan" />}
+                </button>
+              ))}
             </nav>
 
             <div className="siteset-main">
-              <Card id="set-identitas" icon={<Store />} title="Identitas & Hero" desc="Nama toko dan teks besar yang pertama kali dilihat pengunjung di beranda.">
+              <Card cur={sub} id="set-identitas" icon={<Store />} title="Identitas & Hero" desc="Nama toko dan teks besar yang pertama kali dilihat pengunjung di beranda.">
                 <div className="agrid">
                   <Field label="Nama perusahaan"><input value={settings.company_name} onChange={e => set('company_name', e.target.value)} /></Field>
                   <Field label="Tagline" help="Kalimat pendek di bawah nama toko."><input value={settings.tagline} onChange={e => set('tagline', e.target.value)} /></Field>
-                  <Field label="Judul utama (hero)"><input value={settings.hero_title} onChange={e => set('hero_title', e.target.value)} /></Field>
-                  <Field label="Subjudul hero"><input value={settings.hero_subtitle} onChange={e => set('hero_subtitle', e.target.value)} /></Field>
+                  <Field label="Judul utama (hero)" wide><input value={settings.hero_title} onChange={e => set('hero_title', e.target.value)} /></Field>
+                  <Field label="Subjudul hero" help="Kalimat penjelas di bawah judul utama." wide><textarea rows={2} className="short" value={settings.hero_subtitle} onChange={e => set('hero_subtitle', e.target.value)} /></Field>
                 </div>
               </Card>
 
-              <Card id="set-kontak" icon={<MapPin />} title="Kontak & Lokasi" desc="Dipakai untuk tombol WhatsApp, peta, dan data lokasi toko di Google.">
+              <Card cur={sub} id="set-kontak" icon={<MapPin />} title="Kontak & Lokasi" desc="Dipakai untuk tombol WhatsApp, peta, dan data lokasi toko di Google.">
                 <div className="agrid">
                   <Field label="Nomor WhatsApp" help="Format internasional tanpa + atau spasi, contoh 6281234567890."><input inputMode="tel" value={settings.whatsapp_number} onChange={e => set('whatsapp_number', e.target.value)} /></Field>
-                  <Field label="Pesan awal WhatsApp" help="Teks yang otomatis terisi saat pembeli klik tombol WhatsApp."><input value={settings.whatsapp_message} onChange={e => set('whatsapp_message', e.target.value)} /></Field>
+                  <Field label="Pesan awal WhatsApp" help="Teks yang otomatis terisi saat pembeli klik tombol WhatsApp."><textarea rows={2} className="short" value={settings.whatsapp_message} onChange={e => set('whatsapp_message', e.target.value)} /></Field>
                   <Field label="Alamat" help="Tulis lengkap: jalan, kecamatan, kota, provinsi. Penting untuk pencarian lokal di Google." wide><input value={settings.address} onChange={e => set('address', e.target.value)} /></Field>
                   <Field label="Link Google Maps" help="Salin dari tombol Bagikan di Google Maps." wide><input type="url" placeholder="https://maps.app.goo.gl/…" value={settings.google_maps_url} onChange={e => set('google_maps_url', e.target.value)} /></Field>
                 </div>
               </Card>
 
-              <Card id="set-tentang" icon={<Info />} title="Tentang & Pembayaran" desc="Deskripsi toko dan cara pembayaran yang dilihat pembeli.">
+              <Card cur={sub} id="set-tentang" icon={<Info />} title="Tentang & Pembayaran" desc="Deskripsi toko dan cara pembayaran yang dilihat pembeli.">
                 <Field label="Tentang toko" help="Tampil di halaman Tentang Kami dan dipakai sebagai deskripsi toko untuk Google."><textarea rows={4} value={settings.about} onChange={e => set('about', e.target.value)} /></Field>
                 <Field label="Info pembayaran / rekening transfer" help="Tampil di halaman pesanan customer."><textarea rows={4} placeholder={'Contoh:\nBCA 1234567890 a.n. PT. Dinamika Abadi Indonesia\nMandiri 0987654321 a.n. PT. Dinamika Abadi Indonesia'} value={settings.payment_info} onChange={e => set('payment_info', e.target.value)} /></Field>
               </Card>
 
-              <Card id="set-media" icon={<ImageIcon />} title="Gambar & Video" desc="Gambar brand untuk hasil pencarian Google dan video hero (opsional).">
+              <Card cur={sub} id="set-media" icon={<ImageIcon />} title="Gambar & Video" desc="Gambar brand untuk hasil pencarian Google dan video hero (opsional).">
                 <div className="amedia">
                   <div className="amedia-thumb">{brandImg ? <img src={brandImg} alt="Pratinjau gambar brand" /> : <ImageIcon aria-hidden="true" />}</div>
                   <div className="amedia-fields">
@@ -311,7 +333,7 @@ export default function AdminPanel() {
                 <Field label="Video hero (link MP4)" help="Opsional. Kosongkan kalau tidak dipakai."><input type="url" placeholder="https://…/video.mp4" value={settings.hero_video_url} onChange={e => set('hero_video_url', e.target.value)} /></Field>
               </Card>
 
-              <Card id="set-promo" icon={<Megaphone />} title="Popup Promosi" desc="Muncul saat pengunjung membuka website dan bisa ditutup dengan tombol X. Setelah ditutup tidak muncul lagi di sesi yang sama, kecuali isinya kamu ganti.">
+              <Card cur={sub} id="set-promo" icon={<Megaphone />} title="Popup Promosi" desc="Muncul saat pengunjung membuka website dan bisa ditutup dengan tombol X. Setelah ditutup tidak muncul lagi di sesi yang sama, kecuali isinya kamu ganti.">
                 <label className="atoggle"><input type="checkbox" checked={promo.enabled} onChange={e => setPromo({ enabled: e.target.checked })} /><span><b>Tampilkan popup promosi</b><small>{promo.enabled ? 'Aktif di website' : 'Tidak tampil di website'}</small></span></label>
                 <div className="apromo">
                   <div className="apromo-img">
@@ -334,11 +356,11 @@ export default function AdminPanel() {
                 {previewPromo && <PromoModal promo={normalizePromo({ ...promo, enabled: true })} onClose={() => setPreviewPromo(false)} />}
               </Card>
 
-              <Card id="set-diskon" icon={<Percent />} title="Diskon Bertingkat (Grosir)" desc={<>Berlaku untuk semua produk, dihitung per varian (warna/ukuran/motif yang sama). Produk tertentu bisa diberi tier khusus atau tanpa diskon di menu Produk &amp; Stok. Harga final dihitung ulang di server saat pesanan dibuat.</>}>
+              <Card cur={sub} id="set-diskon" icon={<Percent />} title="Diskon Bertingkat (Grosir)" desc={<>Berlaku untuk semua produk, dihitung per varian (warna/ukuran/motif yang sama). Produk tertentu bisa diberi tier khusus atau tanpa diskon di menu Produk &amp; Stok. Harga final dihitung ulang di server saat pesanan dibuat.</>}>
                 <TierRows tiers={settings.qty_discounts ?? []} onChange={t => setSettings(s => ({ ...s, qty_discounts: t }))} />
               </Card>
 
-              <Card id="set-menu" icon={<MenuIcon />} title="Menu Navigasi" desc={<>Menu di bagian atas website. Isi link dengan <code>/custom</code>, <code>/faq</code>, <code>/kontak</code>, <code>/blog/nama-artikel</code>, atau <code>https://…</code> untuk link luar.</>}>
+              <Card cur={sub} id="set-menu" icon={<MenuIcon />} title="Menu Navigasi" desc={<>Menu di bagian atas website. Isi link dengan <code>/custom</code>, <code>/faq</code>, <code>/kontak</code>, <code>/blog/nama-artikel</code>, atau <code>https://…</code> untuk link luar.</>}>
                 <datalist id="navurls">{NAV_SUGGESTIONS.map(u => <option key={u} value={u} />)}{posts.map(p => <option key={p.slug} value={`/blog/${p.slug}`} label={p.title} />)}</datalist>
                 <div className="navedit">
                   {links.length === 0 && <p className="hint">Belum ada menu, navbar akan kosong.</p>}
@@ -359,13 +381,13 @@ export default function AdminPanel() {
                 </div>
               </Card>
 
-              <div className="asavebar" role="region" aria-label="Simpan pengaturan website">
+              <div className={siteDirty ? 'asavebar dirty' : 'asavebar'} role="region" aria-label="Simpan pengaturan website" hidden={sub === 'set-kirim'}>
                 <div className="asavebar-info"><i className={siteDirty ? 'dot dirty' : 'dot'} aria-hidden="true" />{siteDirty ? 'Ada perubahan yang belum disimpan' : 'Semua perubahan tersimpan'}</div>
                 <button className="primary" onClick={saveSite} disabled={busy === 'site'}>{busy === 'site' ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan perubahan</>}</button>
               </div>
             </div>
 
-            {ship && <ShippingAdmin supabase={supabase} settingsId={settings.id} initial={ship.v} available={ship.available} notify={notify} explain={explain} refreshSite={refreshSite} />}
+            {ship && <div hidden={sub !== 'set-kirim'}><ShippingAdmin onDirtyChange={setShipDirty} supabase={supabase} settingsId={settings.id} initial={ship.v} available={ship.available} notify={notify} explain={explain} refreshSite={refreshSite} /></div>}
           </div>
         ) : (
           <ProductAdmin supabase={supabase} products={products} setProducts={setProducts} notify={notify} upload={upload} explain={explain} refreshSite={refreshSite} globalTiers={normalizeTiers(settings.qty_discounts)} onDirtyChange={setProductsDirty} />

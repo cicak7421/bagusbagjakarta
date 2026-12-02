@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Save, Store, Truck } from 'lucide-react';
 import { COURIERS, normalizeShipSettings, type ShipSettings } from '@/lib/shipping';
@@ -10,15 +10,16 @@ type Notify = (msg: string, kind?: 'success' | 'error' | 'info') => void;
  * Admin → Website → Pengiriman: matikan kurir tertentu dan aktifkan "Ambil di tempat" (ongkir Rp 0).
  * Disimpan di kolom site_settings.shipping_settings (supabase/shipping-settings.sql), terpisah dari tombol simpan pengaturan lain.
  */
-export default function ShippingAdmin({ supabase, settingsId, initial, available, notify, explain, refreshSite }: {
+export default function ShippingAdmin({ supabase, settingsId, initial, available, notify, explain, refreshSite, onDirtyChange }: {
   supabase: SupabaseClient; settingsId?: string; initial: ShipSettings; available: boolean;
-  notify: Notify; explain: (e: unknown) => string; refreshSite: () => void;
+  notify: Notify; explain: (e: unknown) => string; refreshSite: () => void; onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [s, setS] = useState<ShipSettings>(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
   const [busy, setBusy] = useState(false);
   const dirty = JSON.stringify(s) !== saved;
   const allOff = s.disabled.length === COURIERS.length;
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
   const toggle = (code: string) => setS(x => ({ ...x, disabled: x.disabled.includes(code) ? x.disabled.filter(c => c !== code) : [...x.disabled, code] }));
   const setPickup = (d: Partial<ShipSettings['pickup']>) => setS(x => ({ ...x, pickup: { ...x.pickup, ...d } }));

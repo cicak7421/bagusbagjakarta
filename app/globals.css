@@ -656,3 +656,28 @@ a,button,summary,label,.sw,.mt{-webkit-tap-highlight-color:rgba(10,88,214,.14);t
   .asavebar .primary{flex:1;justify-content:center}
 }@media(max-width:700px){.asavebar-info{flex-basis:100%;font-size:13px}}
 .panel.sections-admin{max-width:960px}
+
+/* Pengaturan Website: sub-menu kiri, satu bagian per layar */
+.siteset{grid-template-columns:230px minmax(0,1fr);gap:24px;max-width:1120px;align-items:start}
+.asetnav{position:sticky;top:24px;display:grid;gap:2px;padding:8px;background:#fff;border:1px solid #e2e8f1;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.asetnav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;border-radius:10px;padding:10px 12px;font:600 14px var(--font-body),sans-serif;color:#475569;text-align:left;cursor:pointer;transition:background .15s,color .15s}
+.asetnav button svg{width:17px;height:17px;flex:none;color:#94a3b8}
+.asetnav button span{flex:1;min-width:0}
+.asetnav button:hover{background:#f3f6fa;color:var(--ink)}
+.asetnav button.on{background:#eaf1fd;color:var(--blue)}
+.asetnav button.on svg{color:var(--blue)}
+.siteset-main{gap:16px}
+.acard[hidden]{display:none}
+.admin .afield textarea.short{min-height:0}
+.asavebar{background:#fff;color:var(--ink);border:1px solid #e2e8f1;box-shadow:0 10px 30px -18px rgba(15,23,42,.35);padding:8px 8px 8px 18px}
+.asavebar-info{font-weight:500;color:var(--muted)}
+.asavebar.dirty{background:#0f1f3d;color:#fff;border-color:#0f1f3d;box-shadow:0 18px 40px -16px rgba(15,23,42,.6)}
+.asavebar.dirty .asavebar-info{color:#fff;font-weight:600}
+.asavebar[hidden]{display:none}
+@media(max-width:1100px){
+  .siteset{grid-template-columns:minmax(0,1fr);gap:14px}
+  .asetnav{top:0;z-index:15;display:flex;overflow-x:auto;padding:6px;border-radius:14px;scrollbar-width:none}
+  .asetnav::-webkit-scrollbar{display:none}
+  .asetnav button{width:auto;flex:none;padding:8px 12px;font-size:13px}
+}
+@media(max-width:1000px){.asetnav{top:56px}}@media(max-width:700px){.asavebar{flex-wrap:nowrap;padding:8px 8px 8px 14px}.asavebar .asavebar-info{flex:1 1 auto;flex-basis:auto;font-size:12px}.asavebar .primary{flex:none;padding:10px 14px;font-size:14px}}
