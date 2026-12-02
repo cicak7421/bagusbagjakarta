@@ -106,6 +106,15 @@ export default function AdminPanel() {
     if (TABS.includes(t as Tab)) setTab(t as Tab);
     if (s && SITE_SECTIONS.some(x => x.id === s)) setSub(s);
   }, []);
+  // Di layar sempit menu jadi baris geser: pastikan item yang aktif selalu kelihatan
+  useEffect(() => {
+    for (const sel of ['.adm-nav .adm-item.sel', '.asetnav button.on']) {
+      const el = document.querySelector<HTMLElement>(sel); const bar = el?.parentElement?.closest<HTMLElement>('.adm-nav, .asetnav');
+      if (!el || !bar || bar.scrollWidth <= bar.clientWidth) continue;
+      const r = el.getBoundingClientRect(), b = bar.getBoundingClientRect();
+      bar.scrollTo({ left: bar.scrollLeft + r.left - b.left - (b.width - r.width) / 2 });
+    }
+  }, [tab, sub]);
   const go = (t: Tab, s = sub) => {
     setTab(t); setSub(s);
     history.replaceState(null, '', `#${t}${t === 'site' ? `/${s}` : ''}`);
@@ -385,9 +394,11 @@ export default function AdminPanel() {
                 <div className="asavebar-info"><i className={siteDirty ? 'dot dirty' : 'dot'} aria-hidden="true" />{siteDirty ? 'Ada perubahan yang belum disimpan' : 'Semua perubahan tersimpan'}</div>
                 <button className="primary" onClick={saveSite} disabled={busy === 'site'}>{busy === 'site' ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan perubahan</>}</button>
               </div>
-            </div>
 
-            {ship && <div hidden={sub !== 'set-kirim'}><ShippingAdmin onDirtyChange={setShipDirty} supabase={supabase} settingsId={settings.id} initial={ship.v} available={ship.available} notify={notify} explain={explain} refreshSite={refreshSite} /></div>}
+              {/* Pengiriman ikut di kolom kanan (dulu jatuh ke bawah menu kiri) */}
+              {sub === 'set-kirim' && !ship && <div className="acard"><div className="acard-body"><p className="hint">Pengaturan pengiriman belum termuat. Muat ulang halaman kalau tulisan ini tidak berubah.</p></div></div>}
+              {ship && <div className="siteset-ship" hidden={sub !== 'set-kirim'}><ShippingAdmin onDirtyChange={setShipDirty} supabase={supabase} settingsId={settings.id} initial={ship.v} available={ship.available} notify={notify} explain={explain} refreshSite={refreshSite} /></div>}
+            </div>
           </div>
         ) : (
           <ProductAdmin supabase={supabase} products={products} setProducts={setProducts} notify={notify} upload={upload} explain={explain} refreshSite={refreshSite} globalTiers={normalizeTiers(settings.qty_discounts)} onDirtyChange={setProductsDirty} />
