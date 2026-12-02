@@ -11,3 +11,15 @@ export const OLD_HOSTS = ['bagusbagjakarta.vercel.app', 'trejoyease.vercel.app']
 
 const fromEnv = (process.env.NEXT_PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '');
 export const siteUrl = fromEnv && !OLD_HOSTS.some(h => fromEnv.includes(h)) ? fromEnv : DEFAULT_SITE_URL;
+
+/**
+ * Lokasi gudang untuk SEO lokal (schema LocalBusiness + halaman /supplier-goodie-bag-tangerang).
+ * Koordinat diambil dari link Google Maps di Admin → Website. Kalau gudang pindah, ubah di sini juga.
+ */
+export const LOCAL = {
+  city: 'Tangerang',
+  region: 'Banten',
+  geo: { latitude: -6.151421, longitude: 106.602985 },
+  /** Area yang dilayani (dipakai di schema areaServed dan teks halaman Tangerang). */
+  areas: ['Kota Tangerang', 'Tangerang Selatan', 'Kabupaten Tangerang', 'Jakarta Barat', 'Jakarta'],
+} as const;
