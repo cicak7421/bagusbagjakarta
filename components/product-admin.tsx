@@ -1,13 +1,13 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ChevronDown, Eye, EyeOff, Image as ImageIcon, Pencil, Plus, Save, Search, Trash2, Upload, X } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, FileSpreadsheet, Image as ImageIcon, Pencil, Plus, Save, Search, Trash2, Upload, X } from 'lucide-react';
 import type { Product } from '@/lib/types';
 import type { DiscountTier } from '@/lib/discounts';
-import { normalizeTiers } from '@/lib/discounts';
-import { safeUrl, slugify, toInt } from '@/lib/safe';
-import { normalizeImages, normalizeOptions, normalizeSizes } from '@/lib/variants';
+import { safeUrl, slugify } from '@/lib/safe';
+import { toRow } from '@/lib/product-row';
 import VariantEditor from '@/components/variant-editor';
+import MassUpdate from '@/components/mass-update';
 import { ProductTierSetting } from '@/components/tier-editor';
 
 type Notify = (msg: string, kind?: 'success' | 'error' | 'info') => void;
@@ -33,18 +33,6 @@ const blank = (): Product => ({
   image_url: '', is_customizable: true, is_active: true, sort_order: 0, colors: [], motifs: [], sizes: [], sku: null, images: [],
 });
 
-/** Bentuk baris yang dikirim ke database (dibersihkan & dinormalkan). */
-function toRow(p: Product) {
-  const slug = slugify(p.slug || `${p.name}${p.sku ? `-${p.sku}` : ''}`);
-  return {
-    ...p, slug, name: p.name.trim(),
-    price: Math.max(0, Number(p.price) || 0), stock_qty: toInt(p.stock_qty), min_order: toInt(p.min_order, 1),
-    image_url: safeUrl(p.image_url), colors: normalizeOptions(p.colors), motifs: normalizeOptions(p.motifs), sizes: normalizeSizes(p.sizes),
-    updated_at: new Date().toISOString(), sku: p.sku?.trim() ? p.sku.trim().toUpperCase().slice(0, 24) : null, images: normalizeImages(p.images),
-    ...(p.qty_discounts === undefined ? {} : { qty_discounts: p.qty_discounts === null ? null : normalizeTiers(p.qty_discounts) }),
-  };
-}
-
 /** Stok yang ditampilkan di daftar: kalau ada stok per ukuran, jumlahkan. */
 const sizeStock = (p: Product) => (p.sizes ?? []).filter(s => typeof s.stock_qty === 'number');
 /** Stok efektif: total stok per ukuran kalau diatur per ukuran, kalau tidak stok utama. */
@@ -66,6 +54,7 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
   // Panel edit: salinan produk yang sedang diedit (null = tertutup)
   const [draft, setDraft] = useState<Product | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [mass, setMass] = useState(false);
   const dirtyCount = Object.keys(edits).length;
 
   useEffect(() => { onDirtyChange?.(dirtyCount > 0 || !!draft); }, [dirtyCount, draft, onDirtyChange]);
@@ -155,8 +144,10 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
     <div className="padm">
       <div className="padm-top">
         <label className="padm-search"><Search size={17} aria-hidden="true" /><input type="search" placeholder="Cari nama atau kode SKU…" value={q} onChange={e => setQ(e.target.value)} aria-label="Cari produk" /></label>
+        <button type="button" className="padm-mu-btn" onClick={() => setMass(true)} disabled={dirtyCount > 0} title={dirtyCount > 0 ? 'Simpan atau batalkan perubahan di daftar dulu' : 'Ubah banyak produk sekaligus lewat Excel'}><FileSpreadsheet size={17} /> Mass update</button>
         <button className="primary" onClick={openNew}><Plus size={17} /> Tambah produk</button>
       </div>
+      {mass && <MassUpdate supabase={supabase} products={products} setProducts={setProducts} notify={notify} explain={explain} refreshSite={refreshSite} onClose={() => setMass(false)} />}
 
       <div className="padm-filters" role="group" aria-label="Filter produk">
         {(['all', ...CATEGORIES] as const).map(c => (
