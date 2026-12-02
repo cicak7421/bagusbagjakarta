@@ -384,8 +384,8 @@
 .toko .about2-brand{ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:var(--s-3); padding:var(--s-6); border-radius:var(--r-lg);
   background:radial-gradient(120% 90% at 100% 0%,#2a2f3a 0%,transparent 55%),var(--ink-deep); color:#fff }
 .toko .about2-brand::after{ content:""; position:absolute; right:-80px; bottom:-80px; width:260px; height:260px; border-radius:50%; border:1px solid rgba(255,255,255,.08); box-shadow:0 0 0 40px rgba(255,255,255,.025),0 0 0 80px rgba(255,255,255,.02); pointer-events:none }
-.toko .about2-logo{ --logo-bg:#fff; --logo-fg:var(--ink-deep); display:inline-flex; padding:0; border-radius:24px; box-shadow:0 10px 30px rgba(0,0,0,.35) }
-.toko .about2-logo .logo-mark{ width:88px; height:88px }
+.toko .about2-logo{ display:inline-flex; padding:12px; background:#fff; border-radius:24px; box-shadow:0 10px 30px rgba(0,0,0,.35) }
+.toko .about2-logo .logo-mark{ width:72px; height:72px }
 .toko .about2-name{ margin:var(--s-3) 0 0; font:var(--w-bold) clamp(22px,1.4vw + 16px,30px)/1.15 var(--font-sans); letter-spacing:-.02em; color:#fff }
 .toko .about2-tag{ margin:0; max-width:34ch; color:rgba(255,255,255,.7); font-size:var(--fs-16) }
 .toko .about2-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:var(--s-2); width:100%; margin:auto 0 0; padding-top:var(--s-5) }

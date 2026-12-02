@@ -9,7 +9,7 @@ h1,h2,h3{letter-spacing:-.025em;line-height:1.1;margin:0}
 .nav{height:64px;position:sticky;top:0;z-index:30;background:rgba(255,255,255,.85);backdrop-filter:saturate(1.8) blur(16px);border-bottom:1px solid var(--line)}
 .navin{height:100%;display:flex;align-items:center;justify-content:space-between;gap:20px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.02em;text-decoration:none}.brand b{font-weight:500;color:var(--mute)}
-.brandmark{width:30px;height:30px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.brandmark{width:30px;height:30px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}.brandmark--img{background:none;border-radius:0}
 .navlinks{display:flex;gap:28px}.navlinks a{text-decoration:none;font-size:14px;color:var(--mute);font-weight:500}.navlinks a:hover{color:var(--ink)}
 .primary,.navcta{border:0;border-radius:999px;background:var(--blue);color:#fff;padding:13px 24px;font:600 15px var(--font-body);display:inline-flex;align-items:center;gap:8px;cursor:pointer;text-decoration:none;transition:background .2s}.primary:hover,.navcta:hover{background:#0847b0}
 .navcta{padding:9px 18px;font-size:14px}.full{width:100%;justify-content:center}

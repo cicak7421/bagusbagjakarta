@@ -31,7 +31,7 @@ function LoginForm() {
 
   return (
     <main className="adminlogin"><div className="loginbox">
-      <div className="brand"><span className="brandmark">B</span><span>Bagus-Bagus <b>Admin</b></span></div>
+      <div className="brand">{/* eslint-disable-next-line @next/next/no-img-element */}<img className="brandmark brandmark--img" src="/icon.svg" alt="" /><span>Bagus-Bagus <b>Admin</b></span></div>
       <h1>Admin Panel</h1><p>Kelola katalog, stok, media, dan informasi perusahaan.</p>
       <form onSubmit={submit}>
         <label>Email<input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@perusahaan.com" /></label>

@@ -173,7 +173,7 @@ export default function AdminPanel() {
   return (
     <main className="admin">
       <aside>
-        <div className="brand"><span className="brandmark">B</span><span>Bagus-Bagus <b>Admin</b></span></div>
+        <div className="brand">{/* eslint-disable-next-line @next/next/no-img-element */}<img className="brandmark brandmark--img" src="/icon.svg" alt="" /><span>Bagus-Bagus <b>Admin</b></span></div>
         <div className="sidegroup">
           <button className={tab === 'orders' ? 'sel' : ''} onClick={() => setTab('orders')}><ClipboardList /> Pesanan</button>
           <button className={tab === 'chat' ? 'sel' : ''} onClick={() => setTab('chat')}><MessagesSquare /> Live Chat</button>

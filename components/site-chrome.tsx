@@ -8,6 +8,7 @@ import MobileMenu from '@/components/mobile-menu';
 import HeaderActions from '@/components/header-actions';
 import LiveChat from '@/components/live-chat';
 import { onlinePayReady } from '@/lib/payments';
+import { LOGO_BAG_PATH, LOGO_BB_PATH, LOGO_HANDLE_PATH } from '@/lib/logo';
 
 /* =====================================================================
    Kerangka toko: logo, StoreShell (pembungkus .toko), header, footer,
@@ -16,14 +17,16 @@ import { onlinePayReady } from '@/lib/payments';
    ===================================================================== */
 
 /**
- * Logo perusahaan: monogram "BB" di kotak hitam membulat. Warna bisa diganti lewat --logo-bg / --logo-fg.
- * Punya file logo resmi? Simpan sebagai public/logo.svg lalu ganti isi fungsi ini dengan <img src="/logo.svg" …/>.
+ * Logo perusahaan: tas tote biru dengan monogram "BB" putih (sama dengan favicon app/icon.svg).
+ * Warna bisa diganti lewat --logo-bg (tas) / --logo-fg (huruf).
  */
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
     <svg className="logo-mark" viewBox="0 0 40 40" width={size} height={size} fill="none" aria-hidden="true" focusable="false">
-      <rect width="40" height="40" rx="11" fill="var(--logo-bg,var(--brand))" />
-      <text x="20" y="25.2" textAnchor="middle" fill="var(--logo-fg,#fff)" fontFamily="var(--font-sans),system-ui,sans-serif" fontSize="13.5" fontWeight="800" letterSpacing="-0.4">BB</text>
+      <path d={LOGO_HANDLE_PATH} stroke="var(--logo-bg,#1559D6)" strokeWidth="3.4" strokeLinecap="round" />
+      <path d={LOGO_BAG_PATH} fill="var(--logo-bg,#1559D6)" />
+      <path d="M6.9 18.2h26.2" stroke="var(--logo-fg,#fff)" strokeOpacity=".35" strokeWidth="1" />
+      <path d={LOGO_BB_PATH} fill="var(--logo-fg,#fff)" fillRule="evenodd" />
     </svg>
   );
 }
