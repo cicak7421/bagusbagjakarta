@@ -611,28 +611,3 @@
 @media (min-width:900px){ .toko .hx-panel--text{ grid-template-columns:minmax(0,1fr); padding:var(--s-8) var(--s-8) } }
 .toko .hx-tile--plain::after{ display:none }
 
-/* Kartu info harga di hero (pengganti foto) — components/storefront.tsx */
-.toko .hx-card{ position:relative; align-self:center; justify-self:end; width:min(100%,440px) }
-.toko .hx-card .hx-glow{ inset:-6% -4% }
-.toko .hx-card-in{ position:relative; display:grid; gap:var(--s-4); padding:var(--s-5); border-radius:24px; background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04)); border:1px solid rgba(255,255,255,.16); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 30px 60px -28px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.14) }
-.toko .hx-card-k{ margin:0; font:var(--w-bold) 12px/1 var(--font-sans); text-transform:uppercase; letter-spacing:.12em; color:rgba(255,255,255,.6) }
-.toko .hx-card-list{ display:grid; gap:8px; margin:0; padding:0; list-style:none }
-.toko .hx-card-list a,.toko .hx-card-sablon{ display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:12px; padding:12px 14px; border-radius:16px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); color:#fff; text-decoration:none; transition:background .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease) }
-.toko .hx-card-list a:hover,.toko .hx-card-sablon:hover{ background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.2); transform:translateX(2px) }
-.toko .hx-card-dot{ width:36px; height:36px; border-radius:12px; background:linear-gradient(135deg,#a5b4fc,#6366f1) }
-.toko .hx-card-dot--spunbond{ background:linear-gradient(135deg,#93c5fd,#2563eb) }
-.toko .hx-card-dot--paperbag{ background:linear-gradient(135deg,#fde68a,#d97706) }
-.toko .hx-card-dot--coolerbag{ background:linear-gradient(135deg,#a7f3d0,#0d9488) }
-.toko .hx-card-name{ display:grid; gap:1px; min-width:0 }
-.toko .hx-card-name b{ font:var(--w-bold) 15px/1.2 var(--font-sans) }
-.toko .hx-card-name small{ font-size:12px; color:rgba(255,255,255,.55) }
-.toko .hx-card-price{ font:var(--w-bold) 17px/1 var(--font-sans); letter-spacing:-.02em }
-.toko .hx-card-go{ color:rgba(255,255,255,.45) }
-.toko .hx-card-sablon{ grid-template-columns:auto 1fr auto; background:linear-gradient(135deg,rgba(253,230,138,.18),rgba(249,168,212,.14)); border-color:rgba(253,230,138,.28) }
-.toko .hx-card-sablon-ic{ display:grid; place-items:center; width:36px; height:36px; border-radius:12px; background:#fde68a; color:#78350f }
-.toko .hx-card-sablon small{ display:block; font-size:12px; color:rgba(255,255,255,.7) }
-.toko .hx-card-sablon b{ font:var(--w-bold) 20px/1.1 var(--font-sans); letter-spacing:-.02em }
-.toko .hx-card-sablon em{ font-style:normal; font-size:12px; color:rgba(255,255,255,.7); margin-left:4px }
-.toko .hx-card .hx-badge{ top:-18px; right:-12px }
-@media (max-width:899.98px){ .toko .hx-card{ justify-self:stretch; width:100% } }
-@media (max-width:639.98px){ .toko .hx-card-in{ padding:var(--s-4); border-radius:20px } .toko .hx-card-list a,.toko .hx-card-sablon{ padding:10px 12px } }

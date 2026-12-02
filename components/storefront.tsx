@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, MapPin, MessageCircle, PackageCheck, PenLine, QrCode, ShoppingBag, Sparkles } from 'lucide-react';
+import { ArrowRight, BadgeCheck, MapPin, MessageCircle, PackageCheck, PenLine, QrCode, ShoppingBag } from 'lucide-react';
 import type { Product, SiteSettings } from '@/lib/types';
 import { money } from '@/lib/format';
 import { waLink } from '@/lib/wa';
@@ -7,7 +7,6 @@ import PromoPopup from '@/components/promo-popup';
 import { CustomSectionView, FaqSectionView, HowtoSection } from '@/components/page-sections';
 import type { PageSections } from '@/lib/sections';
 import { StoreShell, catalogMoq, MIN_REAL_PRICE } from '@/components/site-chrome';
-import { SABLON_PRICE } from '@/components/subpages';
 import { AboutSection, ContactSection } from '@/components/subpages';
 import { ProductCard } from '@/components/product-card';
 import { categories as categoryInfo } from '@/lib/categories';
@@ -71,7 +70,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
 
         {/* ---------- Hero (panel gelap premium + tumpukan foto produk) ---------- */}
         <section className="container hx" aria-labelledby="hero-title">
-          <div className="hx-panel">
+          <div className="hx-panel hx-panel--text">
             <div className="hx-copy">
               <p className="hx-kicker"><span className="hx-dot" aria-hidden="true" />Supplier goodie bag untuk reseller, event &amp; corporate</p>
               <h1 id="hero-title" className="hx-title">{titleHead}{titleHead && ' '}<span className="hx-hl">{titleTail}</span></h1>
@@ -92,31 +91,6 @@ export default function Storefront({ settings, products, sections, checkout }: {
               </dl>
             </div>
 
-            {/* Kartu info harga (tanpa foto): harga mulai per kategori + harga sablon */}
-            <div className="hx-card" aria-label="Harga mulai">
-              <span className="hx-glow" aria-hidden="true" />
-              <div className="hx-card-in">
-                <p className="hx-card-k">Harga mulai per pcs</p>
-                <ul className="hx-card-list">
-                  {cats.filter(x => x.from > 0).map(x => (
-                    <li key={x.slug}>
-                      <a href={`/kategori/${x.slug}`}>
-                        <span className={`hx-card-dot hx-card-dot--${x.slug}`} aria-hidden="true" />
-                        <span className="hx-card-name"><b>{x.name}</b><small>{num(x.list.length)} desain</small></span>
-                        <span className="hx-card-price num">{money(x.from)}</span>
-                        <ArrowRight size={16} aria-hidden="true" className="hx-card-go" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-                <a className="hx-card-sablon" href="/custom#harga-sablon">
-                  <span className="hx-card-sablon-ic" aria-hidden="true"><Sparkles size={18} /></span>
-                  <span><small>Sablon logo mulai</small><b className="num">{money(SABLON_PRICE)}</b><em>/ warna / sisi</em></span>
-                  <ArrowRight size={16} aria-hidden="true" className="hx-card-go" />
-                </a>
-              </div>
-              {maxDiscount > 0 && <span className="hx-badge" aria-hidden="true"><small>hemat</small><b>{maxDiscount}%</b><small>grosir</small></span>}
-            </div>
           </div>
         </section>
 
