@@ -686,3 +686,9 @@ body .toko.toko .prose h2{ letter-spacing:-.02em }
 @keyframes authtoast-in{ from{ opacity:0; transform:translate(-50%,-8px) } to{ opacity:1; transform:translate(-50%,0) } }
 @media (prefers-reduced-motion:reduce){ .authtoast{ animation:none } }
 .toko .resend{ display:grid; gap:var(--s-3) }
+
+/* Status login di header (components/header-actions.tsx) */
+.toko .havatar{ display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--ink); color:#fff; font:var(--w-bold) 12px/1 var(--font-sans); position:relative }
+.toko .hbtn--in .havatar::after{ content:""; position:absolute; right:-2px; bottom:-2px; width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 2px #fff }
+.toko .hbtn--in .hbtn-label,.toko .hbtn--out .hbtn-label{ max-width:110px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.toko .hbtn--out .hbtn-label{ color:var(--brand,#0b5bd3); font-weight:var(--w-bold) }

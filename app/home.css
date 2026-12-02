@@ -611,3 +611,7 @@
 @media (min-width:900px){ .toko .hx-panel--text{ grid-template-columns:minmax(0,1fr); padding:var(--s-8) var(--s-8) } }
 .toko .hx-tile--plain::after{ display:none }
 
+
+/* Judul hero: tanpa garis stabilo (terpotong di beberapa ukuran layar); ruang bawah supaya ekor huruf (g, y) tidak terpotong gradien */
+.toko .hx-hl{ padding-bottom:.14em; margin-bottom:-.08em }
+.toko .hx-hl::after{ content:none }

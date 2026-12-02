@@ -14,10 +14,12 @@ export default async function AccountPage() {
   if (!supabase || !user) redirect('/akun/masuk');
 
   const [p, o] = await Promise.all([
-    supabase.from('profiles').select('full_name,phone,company,address,city,postal_code').eq('id', user.id).maybeSingle(),
+    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     supabase.from('orders').select('order_number,status,payment_status,total,created_at,order_items(product_name,qty)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
   ]);
-  const profile: Profile = { ...EMPTY_PROFILE, ...(p.data ?? {}) };
+  const raw = (p.data ?? {}) as Record<string, unknown>;
+  // username hanya ikut kalau kolomnya sudah ada (supabase/usernames.sql)
+  const profile: Profile = { ...EMPTY_PROFILE, full_name: String(raw.full_name ?? ''), phone: String(raw.phone ?? ''), company: String(raw.company ?? ''), address: String(raw.address ?? ''), city: String(raw.city ?? ''), postal_code: String(raw.postal_code ?? ''), ...('username' in raw ? { username: (raw.username as string | null) ?? '' } : {}) };
   const orders = (o.data ?? []).map(r => normalizeOrder(r as Record<string, unknown>));
   const notReady = !!o.error; // tabel pesanan belum dipasang
 

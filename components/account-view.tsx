@@ -2,8 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, CheckCircle2, Copy, LogOut, Save } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { UsernameHint, useUsernameCheck } from '@/components/auth-forms';
+import { cleanUsername, usernameProblem } from '@/lib/username';
 
-export type Profile = { full_name: string; phone: string; company: string; address: string; city: string; postal_code: string };
+/** `username` undefined = kolom belum ada di database (supabase/usernames.sql belum dijalankan). */
+export type Profile = { full_name: string; phone: string; company: string; address: string; city: string; postal_code: string; username?: string | null };
 export const EMPTY_PROFILE: Profile = { full_name: '', phone: '', company: '', address: '', city: '', postal_code: '' };
 
 export function LogoutButton() {
@@ -55,6 +58,10 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof Profile) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  // Username hanya tampil kalau kolomnya sudah ada di database (supabase/usernames.sql)
+  const hasUsername = initial.username !== undefined;
+  const [savedU, setSavedU] = useState(initial.username ?? '');
+  const uname = useUsernameCheck(f.username ?? '', savedU);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -62,14 +69,22 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
     const phone = f.phone.replace(/[^\d+]/g, '');
     if (phone && !/^\+?\d{8,15}$/.test(phone)) return setMsg({ ok: false, text: 'Nomor WhatsApp tidak valid.' });
     if (f.postal_code && !/^\d{5}$/.test(f.postal_code.trim())) return setMsg({ ok: false, text: 'Kode pos harus 5 angka.' });
+    const u = f.username ?? '';
+    if (hasUsername && u && usernameProblem(u)) return setMsg({ ok: false, text: usernameProblem(u) });
+    if (hasUsername && uname.state === 'taken') return setMsg({ ok: false, text: 'Username sudah dipakai. Coba yang lain.' });
     setBusy(true); setMsg(null);
-    const row = { id: userId, full_name: f.full_name.trim().slice(0, 80), phone, company: f.company.trim().slice(0, 80), address: f.address.trim().slice(0, 300), city: f.city.trim().slice(0, 60), postal_code: f.postal_code.trim(), updated_at: new Date().toISOString() };
+    const row = { id: userId, full_name: f.full_name.trim().slice(0, 80), phone, company: f.company.trim().slice(0, 80), address: f.address.trim().slice(0, 300), city: f.city.trim().slice(0, 60), postal_code: f.postal_code.trim(), updated_at: new Date().toISOString(), ...(hasUsername ? { username: u || null } : {}) };
     const { error } = await createClient().from('profiles').upsert(row);
     setBusy(false);
-    setMsg(error ? { ok: false, text: 'Gagal menyimpan. Coba lagi sebentar lagi.' } : { ok: true, text: 'Data tersimpan.' });
+    if (!error && hasUsername) setSavedU(u);
+    setMsg(error ? { ok: false, text: error.code === '23505' ? 'Username sudah dipakai. Coba yang lain.' : 'Gagal menyimpan. Coba lagi sebentar lagi.' } : { ok: true, text: 'Data tersimpan.' });
   }
   return (
     <form onSubmit={save} className="form profileform">
+      {hasUsername && (
+        <label><span>Username <span className="opt-tag">(untuk login selain email)</span></span><input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} placeholder="mis. tokobunga.jkt" value={f.username ?? ''} onChange={e => setF({ ...f, username: cleanUsername(e.target.value) })} />
+          <UsernameHint u={f.username ?? ''} state={uname.state} /></label>
+      )}
       <div className="form2">
         <label>Nama lengkap<input autoComplete="name" maxLength={80} value={f.full_name} onChange={set('full_name')} /></label>
         <label>Nomor WhatsApp<input type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="081234567890" value={f.phone} onChange={set('phone')} /></label>

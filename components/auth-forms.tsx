@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Info, MailCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/orders';
+import { cleanUsername, usernameProblem } from '@/lib/username';
 
 const MIN_PASSWORD = 8;
 
@@ -85,9 +86,19 @@ export function LoginForm({ next, notice, noticeTone = 'info' }: { next?: string
     e.preventDefault();
     if (loading) return;
     setLoading(true); setErr(''); setUnconfirmed('');
-    const { error } = await createClient().auth.signInWithPassword({ email: email.trim(), password });
+    const id = email.trim();
+    // Tanpa "@" = username: dicocokkan & login di server (email pemiliknya tidak dikirim ke browser)
+    if (!id.includes('@')) {
+      try {
+        const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: id, password }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) { setErr(j.error || 'Username/email atau password salah.'); setLoading(false); return; }
+        location.href = target; return;
+      } catch { setErr('Tidak bisa terhubung ke server. Cek koneksi internet lalu coba lagi.'); setLoading(false); return; }
+    }
+    const { error } = await createClient().auth.signInWithPassword({ email: id, password });
     if (error) {
-      setErr(authError(error, 'Email atau password salah.'));
+      setErr(authError(error, 'Username/email atau password salah.'));
       if (/email not confirmed/i.test(error.message || '')) setUnconfirmed(email.trim());
       setLoading(false); return;
     }
@@ -99,7 +110,7 @@ export function LoginForm({ next, notice, noticeTone = 'info' }: { next?: string
         ? <p className="msg msg--danger" role="alert"><AlertCircle aria-hidden="true" /><span>{notice}</span></p>
         : <p className="msg" role="status"><Info aria-hidden="true" /><span>{notice}</span></p>)}
       <form onSubmit={submit} className="form">
-        <label>Email<input type="email" required autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label>Email atau username<input type="text" required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="nama@email.com atau username" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <PasswordField id="login-password" label="Password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}
           link={<a className="field-link" href="/akun/lupa-password">Lupa password?</a>} />
         <ErrorMsg text={err} />
@@ -112,7 +123,8 @@ export function LoginForm({ next, notice, noticeTone = 'info' }: { next?: string
 }
 
 export function RegisterForm({ next }: { next?: string }) {
-  const [f, setF] = useState({ name: '', phone: '', email: '', password: '' });
+  const [f, setF] = useState({ name: '', username: '', phone: '', email: '', password: '' });
+  const uname = useUsernameCheck(f.username);
   const [agree, setAgree] = useState(false);
   const [err, setErr] = useState('');
   const [sent, setSent] = useState(false);
@@ -125,13 +137,16 @@ export function RegisterForm({ next }: { next?: string }) {
     if (loading) return;
     const phone = f.phone.replace(/[^\d+]/g, '');
     if (f.name.trim().length < 3) return setErr('Nama lengkap wajib diisi.');
+    const uProblem = usernameProblem(f.username);
+    if (uProblem) return setErr(uProblem);
+    if (uname.state === 'taken') return setErr('Username sudah dipakai. Coba yang lain.');
     if (!/^\+?\d{8,15}$/.test(phone)) return setErr('Nomor WhatsApp tidak valid. Contoh: 081234567890');
     if (f.password.length < MIN_PASSWORD) return setErr(`Password minimal ${MIN_PASSWORD} karakter.`);
     if (!agree) return setErr('Centang persetujuan syarat & ketentuan dulu.');
     setLoading(true); setErr('');
     const { data, error } = await createClient().auth.signUp({
       email: f.email.trim(), password: f.password,
-      options: { data: { full_name: f.name.trim().slice(0, 80), phone }, emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(target)}` },
+      options: { data: { full_name: f.name.trim().slice(0, 80), phone, username: f.username }, emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(target)}` },
     });
     if (error) { setErr(authError(error, 'Pendaftaran gagal. Periksa data kamu lalu coba lagi.')); setLoading(false); return; }
     // Supabase tidak mengirim error untuk email yang sudah terdaftar; tandanya: user tanpa identities
@@ -153,6 +168,8 @@ export function RegisterForm({ next }: { next?: string }) {
     <Shell title="Daftar akun" lead="Buat akun untuk checkout lebih cepat dan memantau pesanan.">
       <form onSubmit={submit} className="form">
         <label>Nama lengkap<input required autoComplete="name" maxLength={80} value={f.name} onChange={set('name')} /></label>
+        <label><span>Username <span className="opt-tag">(untuk login)</span></span><input required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} placeholder="mis. tokobunga.jkt" value={f.username} onChange={e => setF({ ...f, username: cleanUsername(e.target.value) })} />
+          <UsernameHint u={f.username} state={uname.state} /></label>
         <label>Nomor WhatsApp<input required type="tel" autoComplete="tel" inputMode="tel" maxLength={20} placeholder="081234567890" value={f.phone} onChange={set('phone')} /></label>
         <label>Email<input required type="email" autoComplete="email" inputMode="email" value={f.email} onChange={set('email')} /></label>
         <PasswordField id="register-password" label="Password" hint={`Minimal ${MIN_PASSWORD} karakter.`} required autoComplete="new-password" minLength={MIN_PASSWORD} value={f.password} onChange={set('password')} />
@@ -221,4 +238,32 @@ export function ResetForm({ email }: { email?: string }) {
       </form>
     </Shell>
   );
+}
+
+/** Cek ketersediaan username (debounce). state: idle | checking | ok | taken | invalid | off (fitur belum aktif di database). */
+export function useUsernameCheck(u: string, current = '') {
+  const [state, setState] = useState<'idle' | 'checking' | 'ok' | 'taken' | 'invalid' | 'off'>('idle');
+  useEffect(() => {
+    if (!u || u === current) { setState('idle'); return; }
+    if (usernameProblem(u)) { setState('invalid'); return; }
+    setState('checking');
+    const ctl = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const j = await (await fetch(`/api/auth/username?u=${encodeURIComponent(u)}`, { signal: ctl.signal })).json();
+        setState(!j.supported ? 'off' : j.available ? 'ok' : 'taken');
+      } catch { /* dibatalkan / offline */ }
+    }, 400);
+    return () => { clearTimeout(t); ctl.abort(); };
+  }, [u, current]);
+  return { state };
+}
+
+export function UsernameHint({ u, state }: { u: string; state: ReturnType<typeof useUsernameCheck>['state'] }) {
+  if (!u) return <small className="field-hint">Huruf kecil, angka, titik, atau garis bawah. 3–20 karakter.</small>;
+  if (state === 'invalid') return <small className="field-hint field-hint--bad">{usernameProblem(u)}</small>;
+  if (state === 'checking') return <small className="field-hint">Mengecek…</small>;
+  if (state === 'taken') return <small className="field-hint field-hint--bad">Username sudah dipakai.</small>;
+  if (state === 'ok') return <small className="field-hint field-hint--ok">Username tersedia.</small>;
+  return <small className="field-hint">Huruf kecil, angka, titik, atau garis bawah. 3–20 karakter.</small>;
 }
