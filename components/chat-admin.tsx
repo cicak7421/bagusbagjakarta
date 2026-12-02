@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Bell, CheckCheck, MessageCircle, Send, Trash2 } from 'lucide-react';
+import { Bell, BellOff, CheckCheck, MessageCircle, MessagesSquare, Send, Trash2 } from 'lucide-react';
 
 type Notify = (text: string, kind?: 'success' | 'error' | 'info') => void;
 type Thread = { id: string; visitor_name: string; visitor_contact: string; page_url: string; status: 'open' | 'closed'; unread_admin: number; last_message: string; last_message_at: string; created_at: string };
@@ -41,6 +41,9 @@ export default function ChatAdmin({ supabase, notify, active = true }: { supabas
   const [filter, setFilter] = useState<'open' | 'all'>('open');
   const unreadTotal = useRef<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  // Izin notifikasi dibaca setelah mount (bukan saat render) supaya HTML server & browser sama
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>('unsupported');
+  useEffect(() => { if ('Notification' in window) setNotifPerm(Notification.permission); }, []);
 
   const loadThreads = useCallback(async () => {
     const { data, error } = await supabase.from('chat_threads').select('id,visitor_name,visitor_contact,page_url,status,unread_admin,last_message,last_message_at,created_at').order('last_message_at', { ascending: false }).limit(100);
@@ -133,7 +136,7 @@ export default function ChatAdmin({ supabase, notify, active = true }: { supabas
     if (error) return notify('Gagal mengubah status: ' + error.message, 'error');
     setOnline(next);
     notify(next ? 'Kamu ONLINE. Biarkan tab ini terbuka supaya pengunjung bisa chat.' : 'Kamu OFFLINE. Pengunjung diarahkan ke WhatsApp.', 'success');
-    if (next && 'Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
+    if (next && 'Notification' in window && Notification.permission === 'default') void Notification.requestPermission().then(setNotifPerm);
   }
 
   async function saveGreeting() {
@@ -172,18 +175,27 @@ export default function ChatAdmin({ supabase, notify, active = true }: { supabas
 
   return (
     <div className="chatadm">
-      <div className="panel chatadm-top">
-        <button type="button" className={online ? 'chat-online on' : 'chat-online'} onClick={toggleOnline} aria-pressed={online}>
-          <i /> {!online ? 'OFFLINE: pengunjung diarahkan ke WhatsApp' : live === false ? 'Menyambungkan ulang…' : 'ONLINE: pengunjung bisa live chat'}
-        </button>
-        <label className="chat-greet">Sapaan pembuka
-          <span><input value={greeting} maxLength={200} onChange={e => setGreeting(e.target.value)} /><button type="button" className="navadd" onClick={saveGreeting}>Simpan</button></span>
-        </label>
-        {'Notification' in (typeof window !== 'undefined' ? window : {}) && (
-          <button type="button" className="navadd" onClick={() => Notification.requestPermission()}><Bell size={14} /> Izinkan notifikasi</button>
-        )}
+      <div className="chat-top">
+        <div className={online ? 'acard chat-status on' : 'acard chat-status'}>
+          <button type="button" role="switch" aria-checked={online} aria-label="Status live chat" className={online ? 'aswitch on' : 'aswitch'} onClick={toggleOnline}><i /></button>
+          <div className="chat-status-txt">
+            <b>{!online ? 'Offline' : live === false ? 'Menyambungkan ulang…' : 'Online'}</b>
+            <small>{online ? 'Pengunjung bisa live chat dengan kamu.' : 'Pengunjung diarahkan ke WhatsApp.'} Tetap online selama panel admin ini terbuka; tutup tab = offline otomatis ±2 menit.</small>
+          </div>
+          {notifPerm === 'default' && <button type="button" className="navadd" onClick={() => { void Notification.requestPermission().then(setNotifPerm); }}><Bell size={14} /> Izinkan notifikasi</button>}
+          {notifPerm === 'denied' && <span className="chat-notif-off" title="Notifikasi diblokir di pengaturan browser"><BellOff size={14} /> Notifikasi diblokir</span>}
+        </div>
+        <form className="acard chat-greet" onSubmit={e => { e.preventDefault(); void saveGreeting(); }}>
+          <label className="afield">
+            <span className="afield-l">Sapaan pembuka</span>
+            <span className="chat-greet-row">
+              <input value={greeting} maxLength={200} placeholder="Halo! Ada yang bisa kami bantu?" onChange={e => setGreeting(e.target.value)} />
+              <button type="submit" className="navadd">Simpan</button>
+            </span>
+            <small>Pesan pertama yang dilihat pengunjung saat membuka chat.</small>
+          </label>
+        </form>
       </div>
-      <p className="hint">Status online aktif selama panel admin ini terbuka (boleh pindah ke menu lain). Tutup tab/browser = otomatis offline dalam ±2 menit. Percakapan tanpa pesan baru selama 7 hari terhapus otomatis.</p>
 
       <div className="chatadm-grid">
         <aside className="panel chatadm-list">
@@ -211,10 +223,17 @@ export default function ChatAdmin({ supabase, notify, active = true }: { supabas
               </button>
             );
           })}
+          <p className="chatadm-note">Percakapan tanpa pesan baru selama 7 hari terhapus otomatis.</p>
         </aside>
 
         <section className="panel chatadm-thread">
-          {!cur ? <p className="hint">Pilih percakapan di sebelah kiri.</p> : (
+          {!cur ? (
+            <div className="chatadm-blank">
+              <span aria-hidden="true"><MessagesSquare size={26} /></span>
+              <b>{threads.length ? 'Pilih percakapan' : 'Belum ada chat masuk'}</b>
+              <small>{threads.length ? 'Klik salah satu percakapan di daftar untuk membaca dan membalas.' : online ? 'Chat dari pengunjung website akan muncul di sini.' : 'Nyalakan status Online supaya pengunjung bisa mengirim chat.'}</small>
+            </div>
+          ) : (
             <>
               <header className="chatadm-head">
                 <div>

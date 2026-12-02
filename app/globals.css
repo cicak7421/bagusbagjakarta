@@ -682,3 +682,63 @@ a,button,summary,label,.sw,.mt{-webkit-tap-highlight-color:rgba(10,88,214,.14);t
 }
 @media(max-width:1000px){.asetnav{top:56px}}@media(max-width:700px){.asavebar{flex-wrap:nowrap;padding:8px 8px 8px 14px}.asavebar .asavebar-info{flex:1 1 auto;flex-basis:auto;font-size:12px}.asavebar .primary{flex:none;padding:10px 14px;font-size:14px}}
 .siteset>.asetnav{grid-column:1;grid-row:1}.siteset>.siteset-main{grid-column:2;grid-row:1;min-width:0}.siteset-ship[hidden]{display:none}@media(max-width:1100px){.siteset>.asetnav,.siteset>.siteset-main{grid-column:1;grid-row:auto}}
+
+/* Sakelar (switch) bersama */
+.aswitch{flex:none;position:relative;width:46px;height:26px;border:0;border-radius:999px;background:#cbd5e1;cursor:pointer;padding:0;transition:background .15s}
+.aswitch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.3);transition:transform .15s}
+.aswitch.on{background:#16a34a}.aswitch.on i{transform:translateX(20px)}
+
+/* Live Chat */
+.admin .chatadm{gap:16px}
+.admin .chat-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.admin .chat-status{display:flex;align-items:center;gap:14px;padding:18px 20px}
+.admin .chat-status-txt{flex:1;min-width:0;display:grid;gap:2px}
+.admin .chat-status-txt b{font-size:16px}
+.admin .chat-status-txt small{color:var(--muted);font-size:12px;line-height:1.45}
+.admin .chat-status.on{border-color:#bbe5c9;background:linear-gradient(0deg,#fff,#f3fbf6)}
+.admin .chat-status.on .chat-status-txt b{color:#15803d}
+.admin .chat-notif-off{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.admin .chat-greet{padding:16px 20px;display:block}
+.admin .chat-greet-row{display:flex;gap:8px}
+.admin .chat-greet-row input{flex:1}
+.admin .chatadm-grid{grid-template-columns:320px minmax(0,1fr);min-height:0;height:min(640px,calc(100vh - 290px));min-height:480px}
+.admin .chatadm-list,.admin .chatadm-thread{max-height:none;height:100%;border-radius:18px;border-color:#e2e8f1}
+.admin .chatadm-list{overflow:auto}
+.admin .chatadm-note{margin:auto 0 0;padding:12px 14px;font-size:11px;color:#94a3b8;text-align:center}
+.admin .chatadm-blank{flex:1;display:grid;place-content:center;justify-items:center;gap:6px;padding:32px;text-align:center}
+.admin .chatadm-blank span{width:56px;height:56px;border-radius:16px;background:#eaf1fd;color:var(--blue);display:grid;place-items:center;margin-bottom:6px}
+.admin .chatadm-blank b{font-size:16px}.admin .chatadm-blank small{color:var(--muted);font-size:13px;max-width:34ch}
+@media(max-width:1100px){.admin .chat-top{grid-template-columns:1fr}}
+@media(max-width:900px){.admin .chatadm-grid{grid-template-columns:1fr;height:auto;min-height:0}.admin .chatadm-list{max-height:300px}.admin .chatadm-thread{min-height:420px}}
+@media(max-width:600px){.admin .chat-status{flex-wrap:wrap}.admin .chat-status .navadd{width:100%;justify-content:center}}
+/* Konten Halaman: pola sama dengan Pengaturan */
+.siteset.sections-admin{max-width:1120px}
+.asetnav .secstate{flex:none;font-size:11px;font-weight:700;color:#15803d;background:#e8f7ee;border-radius:999px;padding:2px 8px}
+.asetnav .secstate.off{color:#9a5a00;background:#fff4e0}
+.acard-head.sm{padding:16px 22px}.acard-head.sm h2{font-size:16px;display:flex;align-items:baseline;gap:8px}
+.secbox-n{font:600 12px var(--font-body),sans-serif;color:var(--muted)}
+.sec-editor{gap:16px}
+.secbox .acard-body{gap:14px}
+.secbox .sitem{border-color:#e6ecf3}
+.sectop .acard-head{border-bottom:0;align-items:center}
+.sectop-act{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sectop-sw{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;cursor:pointer;margin:0}
+.sectop.off{background:#fffaf2;border-color:#f3dfbd}
+.sectop.off .sectop-sw span{color:#9a5a00}
+.ghostbtn{border:0;background:transparent;color:inherit;opacity:.8;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:600 13px var(--font-body),sans-serif;padding:10px 8px;border-radius:10px;white-space:nowrap}
+.ghostbtn:hover{opacity:1;background:rgba(127,127,127,.12)}
+@media(max-width:700px){.sectop .acard-head{flex-wrap:wrap}.sectop-act{margin-left:0;width:100%;justify-content:space-between}.asavebar .ghostbtn span,.asavebar .ghostbtn{font-size:12px;padding:8px 6px}}.adm-item{transition:none}
+.admin .chat-greet,.admin .chat-greet .afield>small{font-weight:400}.admin .chat-greet .afield-l{font-weight:600}
+.admin :is(.sec-editor,.imgfield,.chatadm-reply) :is(input:not([type=checkbox]):not([type=file]):not([type=radio]),textarea,select){width:100%;min-width:0;border:1px solid #d5deea;border-radius:10px;padding:11px 13px;font:500 14px var(--font-body),sans-serif;color:var(--ink);background:#fff;transition:border-color .15s,box-shadow .15s}
+.admin .sec-editor textarea{line-height:1.5}
+.admin .sectop .acard-head h2{font:800 20px/1.25 var(--font-head),sans-serif;margin:0}
+@media(max-width:700px){
+  .asavebar:has(.ghostbtn){flex-wrap:wrap}
+  .asavebar:has(.ghostbtn) .asavebar-info{flex-basis:100%}
+  .asavebar:has(.ghostbtn) .primary{flex:1;justify-content:center}
+  .admin .chat-status-txt{flex:1 1 calc(100% - 64px)}
+  .admin .chat-status .chat-notif-off{flex-basis:100%}
+  .adm-nav .adm-item:not(.sel)>span{display:none}
+  .toasts{max-width:calc(100vw - 24px)}
+}@media(max-width:1000px){.admin{grid-template-rows:auto 1fr}}
+.admin .chat-notif-off{white-space:normal;max-width:130px;line-height:1.3}

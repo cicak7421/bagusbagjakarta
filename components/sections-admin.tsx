@@ -1,6 +1,6 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp, ExternalLink, Image as ImageIcon, Plus, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, HelpCircle, Image as ImageIcon, ListOrdered, Palette, Plus, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
 import { MediaLayout, SectionIcon } from '@/components/page-sections';
 import {
   DEFAULT_CUSTOM, DEFAULT_FAQ, DEFAULT_HOWTO, ICONS, ICON_LABELS, IMG_FITS, IMG_POSITIONS, IMG_RATIOS, IMG_SIZES, LIMITS, PAYMENT_TOKEN,
@@ -128,8 +128,12 @@ function ItemShell({ n, title, open, onToggle, onMove, onRemove, last, children 
   );
 }
 
-const Enabled = ({ value, onChange, what }: { value: boolean; onChange: (v: boolean) => void; what: string }) => (
-  <label className="check sec-enabled"><input type="checkbox" checked={value} onChange={e => onChange(e.target.checked)} /> Tampilkan section {what} di website</label>
+/** Sub-kartu di editor section (Judul & teks, daftar kartu, foto). */
+const Box = ({ title, count, hint, children }: { title: string; count?: string; hint?: string; children: ReactNode }) => (
+  <section className="acard secbox">
+    <div className="acard-head sm"><div><h2>{title}{count && <small className="secbox-n">{count}</small>}</h2>{hint && <p className="hint">{hint}</p>}</div></div>
+    <div className="acard-body">{children}</div>
+  </section>
 );
 
 const LINK_SUGGESTIONS = ['/#produk', '/#custom', '/#faq', '/#kontak', '/blog'];
@@ -141,12 +145,13 @@ function HowEditor({ s, onChange, upload }: { s: HowSection; onChange: (v: HowSe
   const setCards = (cards: HowSection['cards']) => patch({ cards });
   return (
     <div className="sec-editor">
-      <Enabled value={s.enabled} onChange={enabled => patch({ enabled })} what="Cara Pesan" />
+      <Box title="Judul & teks">
       <label className="sf">Judul<input type="text" maxLength={140} value={s.title} onChange={e => patch({ title: e.target.value })} /></label>
       <label className="sf">Teks pengantar<textarea rows={2} maxLength={400} value={s.subtitle} onChange={e => patch({ subtitle: e.target.value })} /></label>
       <label className="sf narrow">Kartu per baris (desktop)<select value={s.columns} onChange={e => patch({ columns: Number(e.target.value) as HowSection['columns'] })}><option value={1}>1 kartu</option><option value={2}>2 kartu</option><option value={3}>3 kartu</option></select></label>
+      </Box>
 
-      <h3 className="sec-h">Kartu cara pesan <small>{s.cards.length}/{LIMITS.cards}</small></h3>
+      <Box title="Kartu cara pesan" count={`${s.cards.length}/${LIMITS.cards}`} hint="Klik kartu untuk mengubah isinya. Urutan bisa digeser dengan panah.">
       <datalist id="howlinks">{LINK_SUGGESTIONS.map(u => <option key={u} value={u} />)}</datalist>
       {s.cards.length === 0 && <p className="hint">Belum ada kartu.</p>}
       {s.cards.map((c, i) => (
@@ -169,10 +174,12 @@ function HowEditor({ s, onChange, upload }: { s: HowSection; onChange: (v: HowSe
         </ItemShell>
       ))}
       <button type="button" className="navadd" disabled={s.cards.length >= LIMITS.cards} onClick={() => { setCards([...s.cards, { icon: 'package', title: 'Kartu baru', text: '', link_label: '', link_url: '', image: null }]); setOpen(s.cards.length); }}><Plus size={14} /> Tambah kartu</button>
+      </Box>
 
-      <h3 className="sec-h">Foto untuk seluruh section</h3>
+      <Box title="Foto section">
       <ImageField label="Foto section (opsional)" hint="Mis. banner atau foto tim di atas / di samping kartu." value={s.image} upload={upload} onChange={image => patch({ image })} center
         body={<div className="pv center"><b>{s.title || 'Judul section'}</b><p>{s.subtitle || 'Teks pengantar…'}</p><div className="pvcards"><i /><i /></div></div>} />
+      </Box>
     </div>
   );
 }
@@ -184,15 +191,16 @@ function CustomEditor({ s, onChange, upload }: { s: CustomSection; onChange: (v:
   const setSteps = (steps: CustomSection['steps']) => patch({ steps });
   return (
     <div className="sec-editor">
-      <Enabled value={s.enabled} onChange={enabled => patch({ enabled })} what="Custom" />
+      <Box title="Judul & teks">
       <label className="sf">Judul<input type="text" maxLength={140} value={s.title} onChange={e => patch({ title: e.target.value })} /></label>
       <label className="sf">Teks pengantar<textarea rows={3} maxLength={700} value={s.text} onChange={e => patch({ text: e.target.value })} /></label>
       <label className="sf">Poin keunggulan (satu poin per baris, maks. {LIMITS.checks})
         <textarea rows={4} value={s.checks.join('\n')} onChange={e => patch({ checks: e.target.value.split('\n').slice(0, LIMITS.checks).map(x => x.slice(0, 40)) })} placeholder={'Custom ukuran\nCustom motif\nPrivate label'} />
       </label>
       <label className="sf narrow">Langkah per baris (desktop)<select value={s.columns} onChange={e => patch({ columns: Number(e.target.value) as CustomSection['columns'] })}><option value={2}>2 langkah</option><option value={3}>3 langkah</option><option value={4}>4 langkah</option></select></label>
+      </Box>
 
-      <h3 className="sec-h">Langkah-langkah <small>{s.steps.length}/{LIMITS.steps}</small></h3>
+      <Box title="Langkah-langkah" count={`${s.steps.length}/${LIMITS.steps}`} hint="Klik langkah untuk mengubah isinya. Urutan bisa digeser dengan panah.">
       {s.steps.length === 0 && <p className="hint">Belum ada langkah.</p>}
       {s.steps.map((st, i) => (
         <ItemShell key={i} n={i + 1} title={st.title} open={open === i} onToggle={o => setOpen(o ? i : open === i ? -1 : open)} last={i === s.steps.length - 1}
@@ -204,10 +212,12 @@ function CustomEditor({ s, onChange, upload }: { s: CustomSection; onChange: (v:
         </ItemShell>
       ))}
       <button type="button" className="navadd" disabled={s.steps.length >= LIMITS.steps} onClick={() => { setSteps([...s.steps, { title: 'Langkah baru', text: '', image: null }]); setOpen(s.steps.length); }}><Plus size={14} /> Tambah langkah</button>
+      </Box>
 
-      <h3 className="sec-h">Foto untuk seluruh section</h3>
+      <Box title="Foto section">
       <ImageField label="Foto section (opsional)" hint="Mis. contoh hasil custom, foto produksi, atau mockup logo." value={s.image} upload={upload} onChange={image => patch({ image })} center
         body={<div className="pv"><b>{s.title || 'Judul section'}</b><p>{s.text || 'Teks pengantar…'}</p><div className="pvcards"><i /><i /><i /></div></div>} />
+      </Box>
     </div>
   );
 }
@@ -219,12 +229,13 @@ function FaqEditor({ s, onChange, upload }: { s: FaqSection; onChange: (v: FaqSe
   const setItems = (items: FaqSection['items']) => patch({ items });
   return (
     <div className="sec-editor">
-      <Enabled value={s.enabled} onChange={enabled => patch({ enabled })} what="FAQ" />
+      <Box title="Judul & teks">
       <label className="sf">Judul<input type="text" maxLength={140} value={s.title} onChange={e => patch({ title: e.target.value })} /></label>
       <label className="sf">Teks pengantar<textarea rows={2} maxLength={400} value={s.subtitle} onChange={e => patch({ subtitle: e.target.value })} /></label>
-      <label className="check"><input type="checkbox" checked={s.open_first} onChange={e => patch({ open_first: e.target.checked })} /> Buka pertanyaan pertama secara otomatis</label>
+      <label className="atoggle"><input type="checkbox" checked={s.open_first} onChange={e => patch({ open_first: e.target.checked })} /><span><b>Buka pertanyaan pertama otomatis</b><small>Jawaban pertama langsung terlihat tanpa diklik</small></span></label>
+      </Box>
 
-      <h3 className="sec-h">Daftar pertanyaan <small>{s.items.length}/{LIMITS.faq}</small></h3>
+      <Box title="Daftar pertanyaan" count={`${s.items.length}/${LIMITS.faq}`} hint="Klik pertanyaan untuk mengubah jawabannya. Urutan bisa digeser dengan panah.">
       {s.items.length === 0 && <p className="hint">Belum ada pertanyaan.</p>}
       {s.items.map((f, i) => (
         <ItemShell key={i} n={i + 1} title={f.q} open={open === i} onToggle={o => setOpen(o ? i : open === i ? -1 : open)} last={i === s.items.length - 1}
@@ -242,19 +253,21 @@ function FaqEditor({ s, onChange, upload }: { s: FaqSection; onChange: (v: FaqSe
         </ItemShell>
       ))}
       <button type="button" className="navadd" disabled={s.items.length >= LIMITS.faq} onClick={() => { setItems([...s.items, { q: '', a: '', image: null }]); setOpen(s.items.length); }}><Plus size={14} /> Tambah pertanyaan</button>
+      </Box>
 
-      <h3 className="sec-h">Foto untuk seluruh section</h3>
+      <Box title="Foto section">
       <ImageField label="Foto section (opsional)" hint="Mis. ilustrasi atau foto tim customer service." value={s.image} upload={upload} onChange={image => patch({ image })} center
         body={<div className="pv center"><b>{s.title || 'Judul section'}</b><p>{s.subtitle || 'Teks pengantar…'}</p><div className="pvlist"><i /><i /><i /></div></div>} />
+      </Box>
     </div>
   );
 }
 
 /* --------------------------------- WADAH --------------------------------- */
 const TABS = [
-  { key: 'howto', label: 'Cara Pesan', anchor: '/#carapesan' },
-  { key: 'custom', label: 'Custom', anchor: '/#custom' },
-  { key: 'faq', label: 'FAQ', anchor: '/#faq' },
+  { key: 'howto', label: 'Cara Pesan', anchor: '/#carapesan', icon: <ListOrdered />, desc: 'Kartu langkah cara memesan di beranda.' },
+  { key: 'custom', label: 'Custom', anchor: '/#custom', icon: <Palette />, desc: 'Penjelasan layanan custom logo & ukuran.' },
+  { key: 'faq', label: 'FAQ', anchor: '/#faq', icon: <HelpCircle />, desc: 'Daftar tanya jawab yang sering ditanyakan.' },
 ] as const;
 
 export default function SectionsAdmin({ sections, onChange, upload, onSave, saving, dirty }: {
@@ -266,20 +279,36 @@ export default function SectionsAdmin({ sections, onChange, upload, onSave, savi
     if (!confirm(`Kembalikan section ${cur.label} ke teks bawaan? Foto dan perubahanmu di section ini akan dihapus (baru berlaku setelah klik Simpan).`)) return;
     onChange({ ...sections, howto: tab === 'howto' ? structuredClone(DEFAULT_HOWTO) : sections.howto, custom: tab === 'custom' ? structuredClone(DEFAULT_CUSTOM) : sections.custom, faq: tab === 'faq' ? structuredClone(DEFAULT_FAQ) : sections.faq });
   };
+  const curSec = sections[tab];
+  const setEnabled = (enabled: boolean) => onChange({ ...sections, [tab]: { ...curSec, enabled } });
   return (
-    <div className="panel sections-admin">
-      <p className="sec-intro">Pilih bagian di bawah, ubah teks dan fotonya, lalu klik <b>Simpan perubahan</b>. Pratinjau foto memakai tampilan yang sama dengan website.</p>
-      <div className="sec-tabs" role="tablist" aria-label="Pilih bagian halaman">
-        {TABS.map(t => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)}>{t.label}{!sections[t.key].enabled && <em>disembunyikan</em>}</button>)}
-      </div>
-      {tab === 'howto' && <HowEditor s={sections.howto} upload={upload} onChange={howto => onChange({ ...sections, howto })} />}
-      {tab === 'custom' && <CustomEditor s={sections.custom} upload={upload} onChange={custom => onChange({ ...sections, custom })} />}
-      {tab === 'faq' && <FaqEditor s={sections.faq} upload={upload} onChange={faq => onChange({ ...sections, faq })} />}
-      <div className="savebar">
-        <div className="savebar-info">{dirty ? <span className="dirtytag">Belum disimpan</span> : <small>Semua perubahan tersimpan</small>}</div>
-        <button type="button" className="navadd" onClick={reset}><RotateCcw size={14} /> Reset section ini</button>
-        <a className="navadd" href={cur.anchor} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> Lihat di website</a>
-        <button type="button" className="primary" onClick={onSave} disabled={saving}>{saving ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan perubahan</>}</button>
+    <div className="siteset sections-admin">
+      <nav className="asetnav" aria-label="Bagian halaman">
+        {TABS.map(t => (
+          <button key={t.key} type="button" className={tab === t.key ? 'on' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => { setTab(t.key); window.scrollTo({ top: 0 }); }}>
+            {t.icon}<span>{t.label}</span><small className={sections[t.key].enabled ? 'secstate' : 'secstate off'}>{sections[t.key].enabled ? 'Tampil' : 'Disembunyikan'}</small>
+          </button>
+        ))}
+      </nav>
+      <div className="siteset-main">
+        <section className={curSec.enabled ? 'acard sectop' : 'acard sectop off'}>
+          <div className="acard-head">
+            <span className="acard-ic" aria-hidden="true">{cur.icon}</span>
+            <div><h2>{cur.label}</h2><p className="hint">{cur.desc}</p></div>
+            <div className="sectop-act">
+              <label className="sectop-sw"><button type="button" role="switch" aria-checked={curSec.enabled} aria-label={`Tampilkan section ${cur.label} di website`} className={curSec.enabled ? 'aswitch on' : 'aswitch'} onClick={() => setEnabled(!curSec.enabled)}><i /></button><span>{curSec.enabled ? 'Tampil di website' : 'Disembunyikan'}</span></label>
+              <a className="navadd" href={cur.anchor} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> Lihat</a>
+            </div>
+          </div>
+        </section>
+        {tab === 'howto' && <HowEditor s={sections.howto} upload={upload} onChange={howto => onChange({ ...sections, howto })} />}
+        {tab === 'custom' && <CustomEditor s={sections.custom} upload={upload} onChange={custom => onChange({ ...sections, custom })} />}
+        {tab === 'faq' && <FaqEditor s={sections.faq} upload={upload} onChange={faq => onChange({ ...sections, faq })} />}
+        <div className={dirty ? 'asavebar dirty' : 'asavebar'} role="region" aria-label="Simpan konten halaman">
+          <div className="asavebar-info"><i className={dirty ? 'dot dirty' : 'dot'} aria-hidden="true" />{dirty ? 'Ada perubahan yang belum disimpan' : 'Semua perubahan tersimpan'}</div>
+          <button type="button" className="ghostbtn" onClick={reset}><RotateCcw size={14} /> Reset section</button>
+          <button type="button" className="primary" onClick={onSave} disabled={saving}>{saving ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan perubahan</>}</button>
+        </div>
       </div>
     </div>
   );
