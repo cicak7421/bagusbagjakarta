@@ -82,7 +82,7 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
   return (
     <form onSubmit={save} className="form profileform">
       {hasUsername && (
-        <label><span>Username <span className="opt-tag">(untuk login selain email)</span></span><input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} placeholder="mis. tokobunga.jkt" value={f.username ?? ''} onChange={e => setF({ ...f, username: cleanUsername(e.target.value) })} />
+        <label>Username<input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} placeholder="mis. tokobunga.jkt" value={f.username ?? ''} onChange={e => setF({ ...f, username: cleanUsername(e.target.value) })} />
           <UsernameHint u={f.username ?? ''} state={uname.state} /></label>
       )}
       <div className="form2">

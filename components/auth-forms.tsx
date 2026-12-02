@@ -168,7 +168,7 @@ export function RegisterForm({ next }: { next?: string }) {
     <Shell title="Daftar akun" lead="Buat akun untuk checkout lebih cepat dan memantau pesanan.">
       <form onSubmit={submit} className="form">
         <label>Nama lengkap<input required autoComplete="name" maxLength={80} value={f.name} onChange={set('name')} /></label>
-        <label><span>Username <span className="opt-tag">(untuk login)</span></span><input required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} placeholder="mis. tokobunga.jkt" value={f.username} onChange={e => setF({ ...f, username: cleanUsername(e.target.value) })} />
+        <label>Username<input required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} placeholder="mis. tokobunga.jkt" value={f.username} onChange={e => setF({ ...f, username: cleanUsername(e.target.value) })} />
           <UsernameHint u={f.username} state={uname.state} /></label>
         <label>Nomor WhatsApp<input required type="tel" autoComplete="tel" inputMode="tel" maxLength={20} placeholder="081234567890" value={f.phone} onChange={set('phone')} /></label>
         <label>Email<input required type="email" autoComplete="email" inputMode="email" value={f.email} onChange={set('email')} /></label>
