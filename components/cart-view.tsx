@@ -7,9 +7,6 @@ import { categories } from '@/lib/categories';
 import { money } from '@/lib/format';
 import { optimizedSrc } from '@/lib/img';
 import { safeUrl } from '@/lib/safe';
-import ShippingPicker from '@/components/shipping-picker';
-import { ServiceFeeInfo } from '@/components/service-fee-info';
-import type { ShipOption } from '@/lib/shipping';
 
 export const lineLabel = (i: CartItem) => [i.size, i.color, i.motif ? `Motif ${i.motif}` : ''].filter(Boolean).join(' · ');
 
@@ -51,8 +48,7 @@ function QtyInput({ item }: { item: CartItem }) {
  * Isi halaman keranjang: kepala halaman, daftar barang, ringkasan, dan bar bawah (HP).
  * `shipNote` dan `art` dikirim dari halaman server supaya komponen kerangka toko tidak ikut ke bundel browser.
  */
-export default function CartView({ shipLive = false, online = false, pickup = null, art }: { shipLive?: boolean; online?: boolean; pickup?: ShipOption | null; art?: React.ReactNode }) {
-  const [shipOpt, setShipOpt] = useState<ShipOption | null>(null);
+export default function CartView({ art }: { art?: React.ReactNode }) {
   const items = useCart();
   // Hindari kedipan "keranjang kosong" sebelum localStorage terbaca
   const [ready, setReady] = useState(false);
@@ -142,20 +138,18 @@ export default function CartView({ shipLive = false, online = false, pickup = nu
               <dl className="sums">
                 <div><dt>Subtotal ({items.length} jenis · {num(pcs)} pcs)</dt><dd>{money(total)}</dd></div>
                 {saved > 0 && <div className="sums-save"><dt>Hemat diskon grosir</dt><dd>−{money(saved)}</dd></div>}
-                <div><dt>Estimasi ongkir{shipOpt && <small className="sums-sub">{shipOpt.id === 'pickup' || shipOpt.id.startsWith('tabel:') ? shipOpt.courier : `${shipOpt.courier} ${shipOpt.service}`} · {shipOpt.etd}</small>}</dt><dd>{shipOpt ? money(shipOpt.cost) : <span className="badge">Pilih provinsi</span>}</dd></div>
-                <div className="grand"><dt>{shipOpt ? 'Estimasi total' : 'Total barang'}</dt><dd>{money(total + (shipOpt?.cost ?? 0))}</dd></div>
+                <div className="grand"><dt>Total barang</dt><dd>{money(total)}</dd></div>
               </dl>
-              {online && <ServiceFeeInfo base={shipOpt ? total + shipOpt.cost : total} title="Biaya layanan bayar online" />}
+              <p className="paynote small">Ongkir dan metode pembayaran dipilih di halaman checkout.</p>
               <a className="btn btn-primary btn-lg btn-block only-lg" href="/checkout">Lanjut ke checkout <ArrowRight size={18} aria-hidden="true" /></a>
-              <div className="cart-ship"><h3>Cek ongkir</h3><ShippingPicker compact pcs={pcs} live={shipLive} pickup={pickup} onChange={v => setShipOpt(v.option)} /></div>
               <p className="paynote small">Harga dan stok dicek ulang saat checkout.</p>
             </div>
           </aside>
 
           <div className="stickybar">
             <div className="stickybar-info">
-              <span className="stickybar-total">{money(total + (shipOpt?.cost ?? 0))}</span>
-              <span className="stickybar-sub">{num(pcs)} pcs · {shipOpt ? 'termasuk estimasi ongkir' : 'belum ongkir'}</span>
+              <span className="stickybar-total">{money(total)}</span>
+              <span className="stickybar-sub">{num(pcs)} pcs · ongkir dihitung saat checkout</span>
             </div>
             <a className="btn btn-primary" href="/checkout">Checkout <ArrowRight size={18} aria-hidden="true" /></a>
           </div>
