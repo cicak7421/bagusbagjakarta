@@ -5,7 +5,7 @@ import { EmptyArt, StoreShell, catalogMoq } from '@/components/site-chrome';
 import CartView from '@/components/cart-view';
 import { waLink } from '@/lib/wa';
 
-export const revalidate = 300;
+export const revalidate = 60;
 export const metadata: Metadata = { title: 'Keranjang', robots: { index: false, follow: false } };
 
 export default async function CartPage() {

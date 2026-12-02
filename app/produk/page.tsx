@@ -10,7 +10,7 @@ import Catalog from '@/components/catalog';
 import { toCard } from '@/lib/catalog';
 import { jsonLdScript } from '@/lib/seo';
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Katalog Goodie Bag: Spunbond, Paperbag, Coolerbag',

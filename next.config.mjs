@@ -61,6 +61,16 @@ const nextConfig = {
         source: '/:file(.+[.](?:svg|png|jpg|jpeg|webp|avif|ico|woff2))',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }],
       },
+      // Halaman (HTML/RSC) jangan disimpan CDN Hostinger: Next sudah menyimpan halaman sendiri (ISR, ~10 ms),
+      // dan cache CDN membuat perubahan dari admin baru tampil setelah s-maxage habis (revalidatePath tidak
+      // bisa membersihkan cache CDN). Aset statis (_next/static, gambar, file berekstensi) tetap di-cache CDN.
+      {
+        source: '/:path((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)',
+        headers: [
+          { key: 'CDN-Cache-Control', value: 'no-store' },
+          { key: 'Surrogate-Control', value: 'no-store' },
+        ],
+      },
       {
         source: '/:path*',
         headers: [

@@ -13,7 +13,7 @@ import { jsonLdScript } from '@/lib/seo';
 
 type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
-export const revalidate = 300;
+export const revalidate = 60;
 export const generateStaticParams = () => Object.keys(categories).map(slug => ({ slug }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

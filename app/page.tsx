@@ -7,7 +7,7 @@ import { fillTokens } from '@/lib/sections';
 import { clip, jsonLdScript, organizationLd } from '@/lib/seo';
 import { BRAND } from '@/lib/site';
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getData();

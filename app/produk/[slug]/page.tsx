@@ -16,7 +16,7 @@ import { BRAND } from '@/lib/site';
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const revalidate = 300;
+export const revalidate = 60;
 // Halaman produk dibuat saat pertama kali dibuka lalu di-cache (produk baru langsung punya halaman)
 export const generateStaticParams = async () => [];
 

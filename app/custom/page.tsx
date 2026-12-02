@@ -7,7 +7,7 @@ import { CustomSectionView, FaqSectionView, HowtoSection } from '@/components/pa
 import { CtaBand, PageHero, SABLON_TEXT, SablonPriceSection, SubPage } from '@/components/subpages';
 import { catalogMoq } from '@/components/site-chrome';
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { sections } = await getData();
