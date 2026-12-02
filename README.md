@@ -70,7 +70,7 @@ Yang **rahasia** tidak boleh diberi awalan `NEXT_PUBLIC_` dan tidak boleh di-com
 - Supabase → Authentication: *Allow new users to sign up* harus **ON** (customer mendaftar sendiri). Admin tetap hanya user di tabel `admin_users`. Isi **Site URL** dan **Redirect URLs** dengan domain website.
 
 ## Pembayaran online (DOKU Checkout)
-1. Isi `SUPABASE_SECRET_KEY`, `DOKU_CLIENT_ID`, dan `DOKU_SECRET_KEY` di Vercel, lalu Redeploy. Tanpa key ini website tetap jalan: pesanan dibuat, pembayaran dikonfirmasi admin lewat WhatsApp/transfer.
+1. Isi `SUPABASE_SECRET_KEY`, `DOKU_CLIENT_ID`, dan `DOKU_SECRET_KEY` di environment variables hosting (Hostinger hPanel → Node.js app), lalu deploy ulang / restart aplikasi. Tanpa key ini website tetap jalan: pesanan dibuat, pembayaran dikonfirmasi admin lewat WhatsApp/transfer.
 2. DOKU Back Office → pasang **Notification URL**: `https://DOMAIN/api/doku/notification` (path harus persis `/api/doku/notification`, dipakai untuk verifikasi signature).
 3. Aktifkan metode yang diinginkan (QRIS, Virtual Account, e-wallet, dll.) di DOKU Back Office. Halaman bayar DOKU otomatis menampilkan semua metode yang aktif.
 4. Uji di sandbox: buat pesanan, klik *Bayar sekarang*, selesaikan pembayaran di halaman DOKU sandbox (simulator), lalu cek status pesanan berubah jadi *Sudah dibayar*.

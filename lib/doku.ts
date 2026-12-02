@@ -5,7 +5,7 @@ import type { PaymentTx, PaymentTxStatus } from '@/lib/payment-sync';
  * DOKU Checkout (halaman bayar DOKU: QRIS, Virtual Account, e-wallet, kartu, paylater, dll.) — HANYA dijalankan di server.
  * Dokumentasi: https://developers.doku.com/accept-payments/doku-checkout
  *
- * Env (tanpa awalan NEXT_PUBLIC_, isi di Vercel → Settings → Environment Variables):
+ * Env (tanpa awalan NEXT_PUBLIC_, isi di panel hosting: Hostinger hPanel → Node.js app → Environment variables):
  *   DOKU_CLIENT_ID       Client ID dari DOKU Back Office (Integration → API Keys)
  *   DOKU_SECRET_KEY      Secret Key dari DOKU Back Office (Integration → API Keys)
  *   DOKU_IS_PRODUCTION   "true" untuk produksi (api.doku.com). Kosong/"false" = sandbox (api-sandbox.doku.com).
