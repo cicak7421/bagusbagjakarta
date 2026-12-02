@@ -23,7 +23,7 @@ export function organizationLd(s: SiteSettings) {
     name: BRAND,
     legalName: s.company_name,
     url: siteUrl,
-    logo: `${siteUrl}/icon.svg`,
+    logo: `${siteUrl}/logo.png`,
     ...(safeUrl(s.hero_image_url) ? { image: safeUrl(s.hero_image_url) } : {}),
     description: s.about,
     ...(phone ? { telephone: `+${phone}` } : {}),
