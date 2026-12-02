@@ -47,6 +47,8 @@ function toRow(p: Product) {
 
 /** Stok yang ditampilkan di daftar: kalau ada stok per ukuran, jumlahkan. */
 const sizeStock = (p: Product) => (p.sizes ?? []).filter(s => typeof s.stock_qty === 'number');
+/** Stok efektif: total stok per ukuran kalau diatur per ukuran, kalau tidak stok utama. */
+const totalStock = (p: Product) => { const s = sizeStock(p); return s.length ? s.reduce((n, x) => n + (x.stock_qty ?? 0), 0) : p.stock_qty; };
 const money = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
 
 /**
@@ -81,7 +83,7 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
   const counts = useMemo(() => ({
     all: products.length,
     hidden: products.filter(p => !p.is_active).length,
-    out: products.filter(p => p.stock_qty <= 0).length,
+    out: products.filter(p => totalStock(p) <= 0).length,
   }), [products]);
 
   const list = useMemo(() => {
@@ -89,7 +91,7 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
     return products.filter(p => {
       if (cat !== 'all' && p.category !== cat) return false;
       if (status === 'hidden' && p.is_active) return false;
-      if (status === 'out' && p.stock_qty > 0) return false;
+      if (status === 'out' && totalStock(p) > 0) return false;
       return !w || `${p.name} ${p.sku ?? ''} ${p.slug}`.toLowerCase().includes(w);
     });
   }, [products, q, cat, status]);
@@ -186,7 +188,7 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
               </label>
               <div className="padm-cell" role="cell">
                 {perSize.length ? (
-                  <button type="button" className="padm-persize" onClick={() => openEdit(p0)} title="Stok diatur per ukuran">{perSize.reduce((s, x) => s + (x.stock_qty ?? 0), 0).toLocaleString('id-ID')} <small>per ukuran</small></button>
+                  <button type="button" className="padm-persize" onClick={() => openEdit(p0)} title="Stok diatur per ukuran">{totalStock(p).toLocaleString('id-ID')} <small>per ukuran</small></button>
                 ) : (
                   <label className="padm-stock"><span className="sr-only">Stok {p.name}</span>
                     <input type="number" min={0} inputMode="numeric" className={p.stock_qty <= 0 ? 'zero' : ''} value={p.stock_qty} onChange={e => quick(p0, { stock_qty: Math.max(0, +e.target.value) })} />
@@ -295,9 +297,24 @@ function ProductDrawer({ p, isNew, saving, globalTiers, onChange, upload, onSave
             <label>Kategori<select value={p.category} onChange={e => onChange({ category: e.target.value as Product['category'] })}>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></label>
             <label>Kode SKU <small>(opsional)</small><input value={p.sku ?? ''} maxLength={24} placeholder="SP34" onChange={e => onChange({ sku: e.target.value })} /></label>
             <label>Harga / pcs<div className="pd-money"><span>Rp</span><input type="number" min={0} inputMode="numeric" value={p.price} onChange={e => onChange({ price: Math.max(0, +e.target.value) })} /></div><small className="pd-help">{p.price > 0 ? money(p.price) : 'Isi 0 untuk tampil "Tanya harga"'}</small></label>
-            <label>Stok (pcs)<input type="number" min={0} inputMode="numeric" value={p.stock_qty} onChange={e => onChange({ stock_qty: Math.max(0, +e.target.value) })} />{sizeStock(p).length > 0 && <small className="pd-help">Stok per ukuran diatur di bagian Varian.</small>}</label>
+            {(p.sizes ?? []).length > 0 ? (
+              <label>Stok total<input value={`${totalStock(p).toLocaleString('id-ID')} pcs`} readOnly tabIndex={-1} /><small className="pd-help">Dijumlah dari stok per ukuran di bawah.</small></label>
+            ) : (
+              <label>Stok (pcs)<input type="number" min={0} inputMode="numeric" value={p.stock_qty} onChange={e => onChange({ stock_qty: Math.max(0, +e.target.value) })} /></label>
+            )}
             <label>Minimal order (pcs)<input type="number" min={1} inputMode="numeric" value={p.min_order} onChange={e => onChange({ min_order: Math.max(1, +e.target.value) })} /></label>
             <label>Ukuran<input value={p.size} placeholder="mis. 32 × 27 × 10 cm" onChange={e => onChange({ size: e.target.value })} /></label>
+            {(p.sizes ?? []).length > 0 && (
+              <div className="span2 pd-sizestock">
+                <b>Stok per ukuran</b>
+                {(p.sizes ?? []).map((s, i) => (
+                  <label key={i}><span>{s.name || `Ukuran ${i + 1}`}</span>
+                    <input type="number" min={0} inputMode="numeric" placeholder={String(p.stock_qty)} value={s.stock_qty ?? ''} onChange={e => onChange({ sizes: (p.sizes ?? []).map((x, j) => (j === i ? { ...x, stock_qty: e.target.value === '' ? null : Math.max(0, +e.target.value) } : x)) })} />
+                  </label>
+                ))}
+                <small className="pd-help">Tambah/hapus ukuran di bagian Varian di bawah.</small>
+              </div>
+            )}
             <label className="span2">Deskripsi<textarea rows={3} value={p.description} placeholder="Bahan, kegunaan, kelebihan…" onChange={e => onChange({ description: e.target.value })} /></label>
             <div className="span2 pd-checks">
               <label className="check"><input type="checkbox" checked={p.is_active} onChange={e => onChange({ is_active: e.target.checked })} /> Tampil di website</label>
