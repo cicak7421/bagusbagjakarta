@@ -35,7 +35,7 @@ function OrderCard({ o, supabase, notify, onSaved }: { o: Order; supabase: Supab
   const saveDetail = () => {
     const cost = Math.max(0, Math.floor(Number(ship) || 0));
     if (cost !== o.shipping_cost && !unpaid) return notify('Ongkir tidak bisa diubah setelah pesanan dibayar.', 'error');
-    if (cost !== o.shipping_cost && qrActive) return notify('Customer sedang punya kode QRIS aktif. Tunggu sampai kedaluwarsa (maks. 30 menit) sebelum mengubah ongkir.', 'error');
+    if (cost !== o.shipping_cost && qrActive) return notify('Customer sedang punya link pembayaran DOKU aktif. Tunggu sampai kedaluwarsa (maks. 60 menit) sebelum mengubah ongkir.', 'error');
     update({ courier: courier.trim().slice(0, 40), tracking_number: resi.trim().slice(0, 60), admin_note: note.trim().slice(0, 1000), ...(unpaid ? { shipping_cost: cost } : {}) }, `Pesanan ${o.order_number} tersimpan.`);
   };
   const setStatus = (s: OrderStatus) => {
@@ -62,7 +62,7 @@ function OrderCard({ o, supabase, notify, onSaved }: { o: Order; supabase: Supab
         </ul>
         <div className="ord-info">
           <p><b>Kirim ke</b><br />{o.customer_name} · {o.customer_phone}<br />{[o.shipping_address, o.shipping_city, o.shipping_postal_code].filter(Boolean).join(', ')}<br />{o.customer_email}</p>
-          <p><b>Pembayaran</b><br />{PAYMENT_STATUS_LABEL[o.payment_status]} ({o.payment_method === 'qris' ? 'QRIS' : 'transfer manual'}){o.paid_at && <><br />{fmtDateTime(o.paid_at)}</>}{o.payment_ref && <><br /><small>Ref Midtrans: {o.payment_ref}</small></>}</p>
+          <p><b>Pembayaran</b><br />{PAYMENT_STATUS_LABEL[o.payment_status]} ({o.payment_method === 'qris' ? 'online DOKU' : 'transfer manual'}){o.paid_at && <><br />{fmtDateTime(o.paid_at)}</>}{o.payment_ref && <><br /><small>Ref DOKU: {o.payment_ref}</small></>}</p>
           {o.notes && <p><b>Catatan customer</b><br />{o.notes}</p>}
         </div>
         <div className="ord-form">

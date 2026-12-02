@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { getData } from '@/lib/data';
 import { getSessionUser } from '@/lib/session';
-import { qrisReady } from '@/lib/payments';
+import { onlinePayReady } from '@/lib/payments';
 import { EmptyArt, StoreShell } from '@/components/site-chrome';
 import { liveShippingReady } from '@/lib/shipping-server';
 import CheckoutForm from '@/components/checkout-form';
@@ -35,7 +35,7 @@ export default async function CheckoutPage() {
             <p className="fs-count" aria-hidden="true">Langkah 2 dari 3</p>
           </div>
         </header>
-        <CheckoutForm profile={profile} email={user.email ?? ''} qris={qrisReady()} shipLive={liveShippingReady()} art={<EmptyArt />} />
+        <CheckoutForm profile={profile} email={user.email ?? ''} qris={onlinePayReady()} shipLive={liveShippingReady()} art={<EmptyArt />} />
       </main>
     </StoreShell>
   );

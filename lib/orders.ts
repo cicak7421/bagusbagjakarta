@@ -75,8 +75,11 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
 /** Urutan langkah untuk indikator progres di halaman pesanan. */
 export const ORDER_STEPS: OrderStatus[] = ['pending_payment', 'paid', 'processing', 'shipped', 'completed'];
 
-/** Batas nominal QRIS per transaksi (maksimal Rp 10.000.000). */
-export const QRIS_MAX_AMOUNT = 10_000_000;
+/**
+ * Batas nominal pembayaran online lewat DOKU per transaksi. Di atas ini pembayaran dibantu admin (transfer bank).
+ * Catatan: QRIS sendiri maksimal Rp 10 juta; untuk nominal lebih besar halaman DOKU tetap menawarkan Virtual Account dll.
+ */
+export const ONLINE_PAY_MAX_AMOUNT = 100_000_000;
 
 export const isOrderNumber = (s: unknown): s is string => typeof s === 'string' && /^(TJE|BB)-\d{6}-[A-Z0-9]{6}$/.test(s);
 

@@ -19,7 +19,7 @@ export default function PrivacyPage() {
           <ul>
             <li><strong>Data akun:</strong> nama, email, nomor WhatsApp, dan password. Password disimpan dalam bentuk terenkripsi (hash), kami tidak bisa melihatnya.</li>
             <li><strong>Data pesanan:</strong> barang yang dipesan, alamat pengiriman, nama perusahaan/toko (kalau diisi), dan catatan pesanan.</li>
-            <li><strong>Data pembayaran:</strong> status dan nomor referensi transaksi dari Midtrans. Kami <strong>tidak</strong> menyimpan PIN, saldo, atau data rekening/e-wallet kamu.</li>
+            <li><strong>Data pembayaran:</strong> status dan nomor referensi transaksi dari DOKU. Kami <strong>tidak</strong> menyimpan PIN, saldo, atau data rekening/e-wallet kamu.</li>
             <li><strong>Data teknis:</strong> cookie yang diperlukan untuk menjaga sesi login, dan isi keranjang yang tersimpan di browser kamu.</li>
           </ul>
 
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
           </ul>
 
           <h2>Dengan siapa data dibagikan</h2>
-          <p>Hanya dengan pihak yang diperlukan untuk menjalankan pesanan: penyedia pembayaran (Midtrans), ekspedisi pengiriman, dan penyedia infrastruktur website (hosting dan database). Kami tidak menjual data pribadi kamu.</p>
+          <p>Hanya dengan pihak yang diperlukan untuk menjalankan pesanan: penyedia pembayaran (DOKU), ekspedisi pengiriman, dan penyedia infrastruktur website (hosting dan database). Kami tidak menjual data pribadi kamu.</p>
 
           <h2>Penyimpanan dan keamanan</h2>
           <p>Data disimpan di database dengan akses terbatas: setiap customer hanya bisa melihat datanya sendiri, dan seluruh koneksi ke website memakai HTTPS. Data pesanan disimpan selama diperlukan untuk keperluan layanan dan pencatatan usaha.</p>

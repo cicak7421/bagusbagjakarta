@@ -1,16 +1,18 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser, noStore, sameOrigin } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { chargeQris, midtransConfigured } from '@/lib/midtrans';
-import { isOrderNumber, QRIS_MAX_AMOUNT } from '@/lib/orders';
+import { createCheckout, dokuConfigured } from '@/lib/doku';
+import { isOrderNumber, ONLINE_PAY_MAX_AMOUNT } from '@/lib/orders';
+import { siteUrl } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 const MAX_ATTEMPTS = 8;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: noStore });
 
 /**
- * Buat (atau ambil ulang) kode QRIS untuk sebuah pesanan.
+ * Buat (atau ambil ulang) halaman bayar DOKU Checkout untuk sebuah pesanan.
  * Nominal SELALU dari database. Browser hanya mengirim nomor pesanan.
+ * Link bayar disimpan di kolom payment_qr_url (nama kolom lama, isinya sekarang URL halaman bayar DOKU).
  */
 export async function POST(request: Request, { params }: { params: Promise<{ nomor: string }> }) {
   if (!sameOrigin(request)) return json({ error: 'Permintaan tidak valid.' }, 403);
@@ -20,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
   const { supabase, user } = await getSessionUser();
   if (!supabase || !user) return json({ error: 'Sesi login habis. Silakan masuk lagi.' }, 401);
   const admin = createAdminClient();
-  if (!admin || !midtransConfigured()) return json({ error: 'Pembayaran QRIS belum aktif. Hubungi admin lewat WhatsApp.' }, 503);
+  if (!admin || !dokuConfigured()) return json({ error: 'Pembayaran online belum aktif. Hubungi admin lewat WhatsApp.' }, 503);
 
   // Dibaca dengan sesi customer → RLS menjamin ini pesanannya sendiri
   const { data: own } = await supabase.from('orders').select('id').eq('order_number', nomor).eq('user_id', user.id).maybeSingle();
@@ -34,12 +36,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
   if (o.payment_method !== 'qris') return json({ error: 'Pesanan ini dibayar lewat admin. Hubungi kami lewat WhatsApp.' }, 409);
   const total = Math.round(Number(o.total));
   if (!(total > 0)) return json({ error: 'Total pesanan tidak valid.' }, 409);
-  if (total > QRIS_MAX_AMOUNT) return json({ error: 'Total di atas batas QRIS (Rp 10.000.000). Pembayaran lewat transfer bank, hubungi admin.' }, 409);
+  if (total > ONLINE_PAY_MAX_AMOUNT) return json({ error: 'Total di atas batas pembayaran online. Pembayaran lewat transfer bank, hubungi admin.' }, 409);
 
-  // Kode yang masih aktif dipakai ulang (klik ganda / refresh tidak membuat tagihan baru)
+  // Link yang masih aktif dipakai ulang (klik ganda / refresh tidak membuat tagihan baru)
   const now = new Date();
   if (o.payment_status === 'pending' && o.payment_qr_url && o.payment_expires_at && new Date(o.payment_expires_at).getTime() - now.getTime() > 60_000) {
-    return json({ qr_url: o.payment_qr_url, expires_at: o.payment_expires_at });
+    return json({ pay_url: o.payment_qr_url, expires_at: o.payment_expires_at });
   }
   if (o.payment_attempt >= MAX_ATTEMPTS) return json({ error: 'Terlalu banyak percobaan bayar untuk pesanan ini. Hubungi admin lewat WhatsApp.' }, 429);
 
@@ -52,18 +54,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
   if (!locked?.length) return json({ error: 'Pembayaran sedang diproses. Tunggu beberapa detik lalu muat ulang halaman.' }, 409);
 
   try {
-    const r = await chargeQris({ orderId: ref, amount: total, customer: { name: o.customer_name, email: o.customer_email, phone: o.customer_phone }, now });
-    if (!r.ok || !r.qrUrl) {
-      console.error('[midtrans] charge gagal', ref, r.data.status_code, r.data.status_message);
+    const r = await createCheckout({
+      invoice: ref,
+      amount: total,
+      returnUrl: `${siteUrl}/akun/pesanan/${o.order_number}`,
+      customer: { id: user.id, name: o.customer_name, email: o.customer_email, phone: o.customer_phone },
+    });
+    if (!r.ok || !r.url) {
+      console.error('[doku] checkout gagal', ref, r.httpStatus, r.errors);
       await admin.from('orders').update({ payment_status: 'failed' }).eq('id', o.id).eq('payment_ref', ref);
-      await admin.from('payment_events').insert({ order_id: o.id, payment_ref: ref, transaction_status: 'charge_failed', source: 'charge', payload: { status_code: r.data.status_code, status_message: r.data.status_message } });
-      return json({ error: 'Gagal membuat kode QRIS. Coba lagi, atau hubungi admin lewat WhatsApp.' }, 502);
+      await admin.from('payment_events').insert({ order_id: o.id, payment_ref: ref, transaction_status: 'checkout_failed', source: 'charge', payload: { http_status: r.httpStatus, errors: r.errors } });
+      return json({ error: 'Gagal membuat halaman pembayaran. Coba lagi, atau hubungi admin lewat WhatsApp.' }, 502);
     }
     const expires = r.expiresAt.toISOString();
-    await admin.from('orders').update({ payment_transaction_id: r.data.transaction_id ?? null, payment_qr_url: r.qrUrl, payment_qr_string: r.data.qr_string ?? null, payment_expires_at: expires }).eq('id', o.id).eq('payment_ref', ref);
-    return json({ qr_url: r.qrUrl, expires_at: expires });
+    await admin.from('orders').update({ payment_transaction_id: r.tokenId, payment_qr_url: r.url, payment_expires_at: expires }).eq('id', o.id).eq('payment_ref', ref);
+    return json({ pay_url: r.url, expires_at: expires });
   } catch (e) {
-    console.error('[midtrans] charge error', ref, e instanceof Error ? e.message : e);
+    console.error('[doku] checkout error', ref, e instanceof Error ? e.message : e);
     await admin.from('orders').update({ payment_status: 'failed' }).eq('id', o.id).eq('payment_ref', ref);
     return json({ error: 'Layanan pembayaran sedang tidak bisa dihubungi. Coba lagi sebentar lagi.' }, 502);
   }

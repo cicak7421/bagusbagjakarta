@@ -10,7 +10,7 @@ import { ProductCard } from '@/components/product-card';
 import { productSoldOut, startingPrice } from '@/lib/variants';
 import { safeUrl } from '@/lib/safe';
 import { clip, jsonLdScript } from '@/lib/seo';
-import { qrisReady } from '@/lib/payments';
+import { onlinePayReady } from '@/lib/payments';
 import { toCard } from '@/lib/catalog';
 import { BRAND } from '@/lib/site';
 
@@ -83,7 +83,7 @@ export default async function ProductPage({ params }: Props) {
             <a href={catHref}>{p.category}</a><ChevronRight size={14} aria-hidden="true" />
             <span aria-current="page">{p.name}</span>
           </nav>
-          <ProductBuy product={p} settings={settings} checkout={checkoutEnabled} qris={checkoutEnabled && qrisReady()} shipNote={<ShipNote settings={settings} compact />} />
+          <ProductBuy product={p} settings={settings} checkout={checkoutEnabled} qris={checkoutEnabled && onlinePayReady()} shipNote={<ShipNote settings={settings} compact />} />
 
           <section className="pdpinfo" aria-labelledby="desc-title">
             <div className="pdp-desc">

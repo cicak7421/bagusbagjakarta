@@ -28,8 +28,8 @@ export default function TermsPage() {
 
           <h2>3. Pemesanan dan pembayaran</h2>
           <ul>
-            <li>Pesanan ready stock dapat dibuat langsung di website. Pembayaran dilakukan sesuai petunjuk di halaman pesanan: QRIS (diproses oleh Midtrans, terkonfirmasi otomatis) atau transfer bank dengan konfirmasi admin.</li>
-            <li>QRIS berlaku untuk total sampai Rp 10.000.000 per transaksi. Di atas itu, pembayaran dilakukan lewat transfer bank dengan konfirmasi admin.</li>
+            <li>Pesanan ready stock dapat dibuat langsung di website. Pembayaran dilakukan sesuai petunjuk di halaman pesanan: pembayaran online lewat DOKU (QRIS, Virtual Account bank, e-wallet, dan metode lain yang tersedia; terkonfirmasi otomatis) atau transfer bank dengan konfirmasi admin.</li>
+            <li>Pembayaran online berlaku untuk total sampai Rp 100.000.000 per transaksi (khusus QRIS maksimal Rp 10.000.000). Di atas itu, pembayaran dilakukan lewat transfer bank dengan konfirmasi admin.</li>
             <li>Pesanan yang belum dibayar dalam 24 jam dapat dibatalkan otomatis dan stoknya dilepas kembali.</li>
             <li>Pesanan custom (logo, motif, atau ukuran khusus) disepakati lewat WhatsApp, termasuk harga, uang muka, dan waktu produksi.</li>
           </ul>

@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Clock, Landmark, MessageCircle, QrCode, RefreshCw } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Clock, CreditCard, ExternalLink, Landmark, MessageCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { money } from '@/lib/format';
 
@@ -8,9 +8,10 @@ type Props = {
   orderNumber: string;
   total: number;
   paymentStatus: string;
+  /** Link halaman bayar DOKU yang masih aktif (kolom payment_qr_url). */
   qrUrl: string | null;
   expiresAt: string | null;
-  /** QRIS bisa dipakai (Midtrans aktif & total di bawah batas). Kalau false, arahkan ke WhatsApp. */
+  /** Pembayaran online bisa dipakai (DOKU aktif & total di bawah batas). Kalau false, transfer manual / WhatsApp. */
   qrisAvailable: boolean;
   overLimit: boolean;
   waHref: string;
@@ -26,7 +27,7 @@ const fmtLeft = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); 
 /** Sisa waktu di bawah ini: lencana hitung mundur berubah jadi warna peringatan. */
 const HURRY_MS = 5 * 60 * 1000;
 
-/** Kotak pembayaran di halaman pesanan: buat kode QRIS, tampilkan, dan pantau sampai lunas. */
+/** Kotak pembayaran di halaman pesanan: buka halaman bayar DOKU, lalu pantau sampai lunas. */
 export default function PayPanel(p: Props) {
   const [qr, setQr] = useState(p.paymentStatus === 'pending' ? p.qrUrl : null);
   const [expires, setExpires] = useState(p.paymentStatus === 'pending' ? p.expiresAt : null);
@@ -45,8 +46,10 @@ export default function PayPanel(p: Props) {
     try {
       const res = await fetch(`/api/orders/${p.orderNumber}/pay`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) { setErr(j.error || 'Gagal membuat kode QRIS. Coba lagi sebentar lagi.'); return; }
-      setQr(j.qr_url); setExpires(j.expires_at); setNow(Date.now());
+      if (!res.ok) { setErr(j.error || 'Gagal membuka halaman pembayaran. Coba lagi sebentar lagi.'); return; }
+      setQr(j.pay_url); setExpires(j.expires_at); setNow(Date.now());
+      // Langsung ke halaman bayar DOKU; setelah bayar, DOKU mengarahkan kembali ke halaman pesanan ini.
+      location.assign(j.pay_url);
     } catch { setErr('Tidak bisa terhubung ke server. Cek koneksi internet lalu coba lagi.'); }
     finally { setBusy(false); }
   }, [busy, p.orderNumber]);
@@ -120,27 +123,26 @@ export default function PayPanel(p: Props) {
         </>
       ) : active ? (
         <>
-          <div className="qrbox">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr!} alt={`Kode QRIS untuk pesanan ${p.orderNumber}`} width={280} height={280} />
-          </div>
+          <p className="paynote">Halaman pembayaran DOKU untuk pesanan ini masih aktif. Lanjutkan pembayaran, lalu halaman ini otomatis berubah setelah pembayaran diterima.</p>
           <p className={left < HURRY_MS ? 'badge big badge--warn qrtimer' : 'badge big qrtimer'} aria-live="off">
             <Clock size={16} aria-hidden="true" /><span>Berlaku <b className="num">{fmtLeft(left)}</b> lagi</span>
           </p>
+          <a className="btn btn-primary btn-lg btn-block" href={qr!}><ExternalLink size={18} aria-hidden="true" /> Lanjutkan pembayaran</a>
           <ol className="paysteps">
-            <li>Buka aplikasi e-wallet atau m-banking (GoPay, OVO, DANA, ShopeePay, BCA, dll).</li>
-            <li>Pilih <b>Scan / QRIS</b>, lalu scan kode di atas.</li>
-            <li>Pastikan nominalnya <b className="num">{money(p.total)}</b>, lalu bayar. Halaman ini otomatis berubah saat pembayaran masuk.</li>
+            <li>Pilih metode di halaman DOKU: QRIS, Virtual Account bank, e-wallet, atau metode lain yang tersedia.</li>
+            <li>Pastikan nominalnya <b className="num">{money(p.total)}</b>, lalu selesaikan pembayaran.</li>
+            <li>Setelah berhasil, kamu kembali ke halaman ini dan status pesanan berubah menjadi <b>Sudah dibayar</b>.</li>
           </ol>
         </>
       ) : (
         <>
           {expired
-            ? <p className="msg msg--warn"><AlertTriangle aria-hidden="true" /><span>Kode QRIS sebelumnya sudah kedaluwarsa. Buat kode baru untuk membayar.</span></p>
-            : <p className="paynote">Bayar dengan QRIS dari aplikasi e-wallet atau m-banking apa pun. Pesanan terkonfirmasi otomatis.</p>}
+            ? <p className="msg msg--warn"><AlertTriangle aria-hidden="true" /><span>Link pembayaran sebelumnya sudah kedaluwarsa. Klik tombol di bawah untuk membuat yang baru.</span></p>
+            : <p className="paynote">Bayar online lewat DOKU: QRIS, Virtual Account bank, e-wallet, dan metode lain. Pesanan terkonfirmasi otomatis.</p>}
           <button type="button" className="btn btn-primary btn-lg btn-block" onClick={create} disabled={busy}>
-            {busy ? <><span className="spin" aria-hidden="true" /> Membuat kode…</> : qr ? <><RefreshCw size={18} aria-hidden="true" /> Buat kode QRIS baru</> : <><QrCode size={18} aria-hidden="true" /> Bayar dengan QRIS</>}
+            {busy ? <><span className="spin" aria-hidden="true" /> Membuka pembayaran…</> : qr ? <><RefreshCw size={18} aria-hidden="true" /> Buat link pembayaran baru</> : <><CreditCard size={18} aria-hidden="true" /> Bayar sekarang</>}
           </button>
+          <p className="paynote"><ShieldCheck size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Pembayaran diproses oleh DOKU. Kami tidak menyimpan data kartu atau rekening kamu.</p>
         </>
       )}
 

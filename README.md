@@ -55,8 +55,9 @@ Di HP, posisi kiri/kanan otomatis menjadi atas/bawah. Di jawaban FAQ, tulis `{{p
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publik | Koneksi Supabase (aman terlihat di browser, dijaga RLS). |
 | `NEXT_PUBLIC_SITE_URL` | publik | Alamat website, dipakai canonical/sitemap. |
 | `SUPABASE_SECRET_KEY` | **rahasia** | Supabase → Project Settings → API Keys → Secret key. Dipakai server untuk mencatat pembayaran. |
-| `MIDTRANS_SERVER_KEY` | **rahasia** | Midtrans → Settings → Access Keys → Server Key. |
-| `MIDTRANS_IS_PRODUCTION` | server | `true` hanya untuk Server Key produksi. Kosong = sandbox. |
+| `DOKU_CLIENT_ID` | server | DOKU Back Office → Integration → API Keys → Client ID. |
+| `DOKU_SECRET_KEY` | **rahasia** | DOKU Back Office → Integration → API Keys → Secret Key. |
+| `DOKU_IS_PRODUCTION` | server | `true` hanya untuk key produksi. Kosong = sandbox. |
 
 Yang **rahasia** tidak boleh diberi awalan `NEXT_PUBLIC_` dan tidak boleh di-commit. Isi di Vercel → Settings → Environment Variables, lalu **Redeploy**.
 
@@ -68,14 +69,14 @@ Yang **rahasia** tidak boleh diberi awalan `NEXT_PUBLIC_` dan tidak boleh di-com
 - Checkout bisa dimatikan tanpa deploy: `update site_settings set checkout_enabled = false;`
 - Supabase → Authentication: *Allow new users to sign up* harus **ON** (customer mendaftar sendiri). Admin tetap hanya user di tabel `admin_users`. Isi **Site URL** dan **Redirect URLs** dengan domain website.
 
-## Pembayaran QRIS (Midtrans)
-1. Isi `SUPABASE_SECRET_KEY` dan `MIDTRANS_SERVER_KEY` di Vercel, lalu Redeploy. Tanpa dua key ini website tetap jalan: pesanan dibuat, pembayaran dikonfirmasi admin lewat WhatsApp/transfer.
-2. Dashboard Midtrans → Settings → Configuration → **Payment Notification URL**: `https://DOMAIN/api/midtrans/notification`.
-3. Pastikan metode **QRIS** aktif di akun Midtrans (Core API).
-4. Uji di sandbox: buat pesanan, klik *Bayar dengan QRIS*, lalu bayar lewat simulator QRIS Midtrans dengan URL gambar QR.
-5. Produksi: ganti ke Server Key produksi dan set `MIDTRANS_IS_PRODUCTION=true`.
+## Pembayaran online (DOKU Checkout)
+1. Isi `SUPABASE_SECRET_KEY`, `DOKU_CLIENT_ID`, dan `DOKU_SECRET_KEY` di Vercel, lalu Redeploy. Tanpa key ini website tetap jalan: pesanan dibuat, pembayaran dikonfirmasi admin lewat WhatsApp/transfer.
+2. DOKU Back Office → pasang **Notification URL**: `https://DOMAIN/api/doku/notification` (path harus persis `/api/doku/notification`, dipakai untuk verifikasi signature).
+3. Aktifkan metode yang diinginkan (QRIS, Virtual Account, e-wallet, dll.) di DOKU Back Office. Halaman bayar DOKU otomatis menampilkan semua metode yang aktif.
+4. Uji di sandbox: buat pesanan, klik *Bayar sekarang*, selesaikan pembayaran di halaman DOKU sandbox (simulator), lalu cek status pesanan berubah jadi *Sudah dibayar*.
+5. Produksi: ganti ke key produksi dan set `DOKU_IS_PRODUCTION=true`.
 
-Pengamanan pembayaran: nominal selalu dari database; Server Key hanya di server; status lunas hanya dari notifikasi yang signature SHA-512-nya valid **dan** dicek ulang ke API Midtrans; nominal dibandingkan dengan total pesanan; notifikasi ganda tidak berpengaruh; halaman pesanan juga mengecek status langsung ke Midtrans kalau notifikasi terlambat. QRIS dibatasi Rp 10.000.000 per transaksi; di atas itu diarahkan ke transfer bank.
+Pengamanan pembayaran: nominal selalu dari database; Secret Key hanya di server; status lunas hanya dari notifikasi yang Client-Id dan signature HMAC-SHA256-nya valid (dicek ulang ke API Check Status DOKU); nominal dibandingkan dengan total pesanan; notifikasi ganda tidak berpengaruh; halaman pesanan juga mengecek status langsung ke DOKU kalau notifikasi terlambat. Pembayaran online dibatasi Rp 100.000.000 per transaksi (QRIS sendiri maks. Rp 10 juta, metode lain tetap tersedia); di atas itu diarahkan ke transfer bank.
 
 ## Performa & SEO
 - Halaman publik statis dengan ISR 5 menit; panel admin memicu pembaruan langsung saat menyimpan (`/api/revalidate`).

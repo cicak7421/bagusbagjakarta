@@ -6,13 +6,13 @@ import { getData } from '@/lib/data';
 import { money } from '@/lib/format';
 import { safeUrl } from '@/lib/safe';
 import { optimizedSrc } from '@/lib/img';
-import { midtransConfigured } from '@/lib/midtrans';
+import { dokuConfigured } from '@/lib/doku';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { CopyButton } from '@/components/account-view';
 import PayPanel from '@/components/pay-panel';
 import { BRAND } from '@/lib/site';
 import {
-  CUSTOMER_ORDER_COLUMNS, fmtDateTime, isOrderNumber, normalizeOrder, ORDER_STATUS_LABEL, ORDER_STEPS, PAYMENT_STATUS_LABEL, QRIS_MAX_AMOUNT, variantLabel,
+  CUSTOMER_ORDER_COLUMNS, fmtDateTime, isOrderNumber, normalizeOrder, ORDER_STATUS_LABEL, ORDER_STEPS, PAYMENT_STATUS_LABEL, ONLINE_PAY_MAX_AMOUNT, variantLabel,
   type PaymentStatus,
 } from '@/lib/orders';
 
@@ -40,8 +40,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
   const stepIndex = ORDER_STEPS.indexOf(o.status);
   const cancelled = o.status === 'cancelled';
-  const overLimit = o.total > QRIS_MAX_AMOUNT;
-  const qrisAvailable = o.payment_method === 'qris' && !overLimit && midtransConfigured() && !!createAdminClient();
+  const overLimit = o.total > ONLINE_PAY_MAX_AMOUNT;
+  const qrisAvailable = o.payment_method === 'qris' && !overLimit && dokuConfigured() && !!createAdminClient();
   const waBase = `https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}?text=`;
   // Ongkir belum tercantum (mis. secret key belum dipasang) → customer minta total final ke admin dulu sebelum transfer
   const shippingSet = o.shipping_cost > 0;

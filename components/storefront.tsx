@@ -11,7 +11,7 @@ import { StoreShell, catalogMoq } from '@/components/site-chrome';
 import { AboutSection, ContactSection } from '@/components/subpages';
 import { ProductCard } from '@/components/product-card';
 import { categories as categoryInfo } from '@/lib/categories';
-import { qrisReady } from '@/lib/payments';
+import { onlinePayReady } from '@/lib/payments';
 import { toCard } from '@/lib/catalog';
 import { BRAND } from '@/lib/site';
 import { normalizeTiers } from '@/lib/discounts';
@@ -28,7 +28,7 @@ const num = (n: number) => n.toLocaleString('id-ID');
 export default function Storefront({ settings, products, sections, checkout }: { settings: SiteSettings; products: Product[]; sections: PageSections; checkout: boolean }) {
   const wa = waLink(settings);
   const hero = safeUrl(settings.hero_image_url);
-  const qris = checkout && qrisReady();
+  const qris = checkout && onlinePayReady();
   const total = products.length;
 
   const cards = products.map(toCard);
@@ -116,7 +116,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
             <li><MapPin size={20} aria-hidden="true" /><span>Dikirim dari {settings.address}</span></li>
             <li>
               {qris ? <QrCode size={20} aria-hidden="true" /> : checkout ? <ShoppingBag size={20} aria-hidden="true" /> : <MessageCircle size={20} aria-hidden="true" />}
-              <span>{qris ? 'Bayar QRIS di website' : checkout ? 'Checkout di website' : 'Pesan dibantu lewat WhatsApp'}</span>
+              <span>{qris ? 'Bayar online: QRIS, VA, e-wallet' : checkout ? 'Checkout di website' : 'Pesan dibantu lewat WhatsApp'}</span>
             </li>
           </ul>
         </div>

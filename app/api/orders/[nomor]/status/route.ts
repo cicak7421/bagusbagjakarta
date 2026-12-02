@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser, noStore } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getTransactionStatus, midtransConfigured } from '@/lib/midtrans';
+import { dokuConfigured, getDokuStatus } from '@/lib/doku';
 import { applyPaymentStatus } from '@/lib/payment-sync';
 import { isOrderNumber } from '@/lib/orders';
 
@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 /**
  * Status pembayaran pesanan milik customer yang login.
- * Kalau masih menunggu, tanya langsung ke Midtrans. Jadi pesanan tetap terkonfirmasi
+ * Kalau masih menunggu, tanya langsung ke DOKU (Check Status API). Jadi pesanan tetap terkonfirmasi
  * walaupun notifikasi (webhook) terlambat atau gagal terkirim.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ nomor: string }> }) {
@@ -23,16 +23,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nom
   if (!own) return json({ error: 'not-found' }, 404);
 
   const admin = createAdminClient();
-  if (own.payment_status === 'pending' && admin && midtransConfigured()) {
+  if (own.payment_status === 'pending' && admin && dokuConfigured()) {
     const { data: o } = await admin.from('orders').select('id,status,payment_status,payment_ref,total,admin_note').eq('id', own.id).single();
     if (o?.payment_ref) {
-      const tx = await getTransactionStatus(o.payment_ref);
-      if (tx?.transaction_status) {
+      const tx = await getDokuStatus(o.payment_ref);
+      if (tx) {
         try {
           await applyPaymentStatus(admin, o, tx, 'poll');
           const { data: fresh } = await admin.from('orders').select('status,payment_status').eq('id', o.id).single();
           if (fresh) return json(fresh);
-        } catch (e) { console.error('[midtrans] sync error', nomor, e instanceof Error ? e.message : e); }
+        } catch (e) { console.error('[doku] sync error', nomor, e instanceof Error ? e.message : e); }
       }
     }
   }

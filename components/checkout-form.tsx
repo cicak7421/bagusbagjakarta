@@ -5,7 +5,7 @@ import { cartSaved, cartTotal, clearCart, lineInfo, useCart } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { optimizedSrc } from '@/lib/img';
 import { safeUrl } from '@/lib/safe';
-import { isOrderNumber, QRIS_MAX_AMOUNT } from '@/lib/orders';
+import { isOrderNumber, ONLINE_PAY_MAX_AMOUNT } from '@/lib/orders';
 import { CartEmpty, cartPcs, lineLabel } from '@/components/cart-view';
 import { PaymentOptions } from '@/components/payment-options';
 import ShippingPicker from '@/components/shipping-picker';
@@ -16,7 +16,7 @@ import type { Profile } from '@/components/account-view';
  * Form checkout. Yang dikirim ke server hanya: id produk, pilihan varian, jumlah, alamat, tujuan, dan id layanan kirim.
  * Harga, stok, subtotal (fungsi database create_order) dan ONGKIR (app/api/checkout) dihitung ulang di server.
  *
- * `qris`     : QRIS aktif di server (hanya memengaruhi daftar metode bayar yang ditampilkan).
+ * `qris`     : pembayaran online (DOKU) aktif di server (hanya memengaruhi daftar metode bayar yang ditampilkan).
  * `shipLive` : API kurir aktif di server (cari kecamatan + tarif kurir langsung).
  * `art`      : ilustrasi keadaan kosong dari halaman server (<EmptyArt />).
  */
@@ -141,10 +141,10 @@ export default function CheckoutForm({ profile, email, qris = false, shipLive = 
           <h2 id="co-pay"><span className="stepno" aria-hidden="true">3</span>Pembayaran</h2>
           <p className="cocard-lead">Pembayaran dilakukan di halaman pesanan, setelah kamu menekan Buat pesanan.</p>
           <PaymentOptions qris={qris} />
-          {grand > QRIS_MAX_AMOUNT && (
+          {grand > ONLINE_PAY_MAX_AMOUNT && (
             <p className="msg">
               <Info aria-hidden="true" />
-              <span>Total di atas Rp 10.000.000 (batas QRIS). Setelah pesanan dibuat, pembayaran dilakukan lewat transfer bank dengan bantuan admin.</span>
+              <span>Total di atas Rp 100.000.000 (batas pembayaran online). Setelah pesanan dibuat, pembayaran dilakukan lewat transfer bank dengan bantuan admin.</span>
             </p>
           )}
         </section>
