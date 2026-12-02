@@ -19,6 +19,8 @@ export function mapEmbedSrc(s: Pick<SiteSettings, 'google_maps_url' | 'address'>
       if (d) return embed(`${d[1]},${d[2]}`);
       const at = raw.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
       if (at) return embed(`${at[1]},${at[2]}`);
+      const search = u.pathname.match(/\/maps\/search\/(-?\d+(?:\.\d+)?),\+?(-?\d+(?:\.\d+)?)/);
+      if (search) return embed(`${search[1]},${search[2]}`);
       const q = u.searchParams.get('q') || u.searchParams.get('query');
       if (q) return embed(q);
       const place = u.pathname.match(/\/maps\/place\/([^/]+)/);

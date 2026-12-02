@@ -239,6 +239,7 @@ export function SiteFooter({ settings, checkout = false, cta = true }: { setting
             <a href="/produk">Semua produk</a>
             {Object.entries(categories).map(([k, x]) => <a key={k} href={`/kategori/${k}`}>Goodie bag {x.name.toLowerCase()}</a>)}
             <a href="/custom">Custom logo &amp; ukuran</a>
+            <a href="/supplier-goodie-bag-tangerang">Supplier goodie bag Tangerang</a>
           </nav>
           <nav aria-label="Informasi">
             <h2>Informasi</h2>

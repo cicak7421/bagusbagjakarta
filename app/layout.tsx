@@ -16,8 +16,8 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 // Font variabel (tanpa daftar weight): toko memakai 400-700, panel admin tetap mendapat 800.
 const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-body', display: 'swap', preload: true, adjustFontFallback: true });
 
-const title = 'Bagus-Bagus | Supplier Goodie Bag Custom & Ready Stock';
-const description = 'Supplier goodie bag spunbond, paperbag, dan coolerbag untuk reseller, event, retail, dan corporate. Ready stock, bisa custom logo dan motif, kirim ke seluruh Indonesia.';
+const title = 'Supplier Goodie Bag Tangerang, Custom & Ready Stock | Bagus-Bagus';
+const description = 'Supplier goodie bag di Tangerang: spunbond, paperbag, dan coolerbag untuk reseller, event, dan corporate. Ready stock, bisa custom logo, kirim ke seluruh Indonesia.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
