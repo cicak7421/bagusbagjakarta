@@ -44,9 +44,12 @@ export default function ShippingAdmin({ supabase, settingsId, initial, available
   }
 
   return (
-    <div className="panel shipadm">
-      <h2>Pengiriman</h2>
-      <p className="hint">Pilih jasa kirim yang ditawarkan ke pembeli, dan aktifkan Ambil di tempat kalau pembeli boleh mengambil sendiri (ongkir Rp 0).</p>
+    <section className="acard shipadm" id="set-kirim" aria-labelledby="set-kirim-h">
+      <div className="acard-head">
+        <span className="acard-ic" aria-hidden="true"><Truck /></span>
+        <div><h2 id="set-kirim-h">Pengiriman</h2><p className="hint">Pilih jasa kirim yang ditawarkan ke pembeli, dan aktifkan Ambil di tempat kalau pembeli boleh mengambil sendiri (ongkir Rp 0). Bagian ini punya tombol simpan sendiri.</p></div>
+      </div>
+      <div className="acard-body">
       {!available && <p className="shipadm-warn">Kolom database untuk pengaturan ini belum dibuat. Saat ini semua kurir aktif dan Ambil di tempat nonaktif. Jalankan <code>supabase/shipping-settings.sql</code> di Supabase SQL Editor supaya bisa disimpan.</p>}
 
       <h3><Truck size={16} aria-hidden="true" /> Jasa kirim</h3>
@@ -63,17 +66,19 @@ export default function ShippingAdmin({ supabase, settingsId, initial, available
       <p className="hint">Berlaku untuk tarif langsung dari kurir. Kalau layanan kurir sedang gangguan, pembeli tetap melihat tarif perkiraan per provinsi.</p>
 
       <h3><Store size={16} aria-hidden="true" /> Ambil di tempat</h3>
-      <label className="check"><input type="checkbox" checked={s.pickup.enabled} onChange={e => setPickup({ enabled: e.target.checked })} /> Tawarkan Ambil di tempat (ongkir Rp 0)</label>
+      <label className="atoggle"><input type="checkbox" checked={s.pickup.enabled} onChange={e => setPickup({ enabled: e.target.checked })} /><span><b>Tawarkan Ambil di tempat</b><small>Ongkir Rp 0, pembeli mengambil sendiri</small></span></label>
       {s.pickup.enabled && (
-        <div className="formgrid" style={{ margin: '12px 0' }}>
-          <label>Alamat pengambilan<input value={s.pickup.address} maxLength={200} placeholder="mis. Gudang Bagus-Bagus, Jl. … Jakarta Barat" onChange={e => setPickup({ address: e.target.value })} /></label>
-          <label>Catatan / jam ambil (opsional)<input value={s.pickup.note} maxLength={200} placeholder="mis. Senin–Sabtu 09.00–17.00, konfirmasi via WhatsApp" onChange={e => setPickup({ note: e.target.value })} /></label>
+        <div className="agrid">
+          <label className="afield"><span className="afield-l">Alamat pengambilan</span><input value={s.pickup.address} maxLength={200} placeholder="mis. Gudang Bagus-Bagus, Jl. … Tangerang" onChange={e => setPickup({ address: e.target.value })} /></label>
+          <label className="afield"><span className="afield-l">Catatan / jam ambil (opsional)</span><input value={s.pickup.note} maxLength={200} placeholder="mis. Senin–Sabtu 09.00–17.00, konfirmasi via WhatsApp" onChange={e => setPickup({ note: e.target.value })} /></label>
         </div>
       )}
 
-      <div className="toolbar" style={{ marginTop: 16 }}>
+      <div className="acard-foot">
+        <span className="hint">{dirty ? 'Ada perubahan pengiriman yang belum disimpan.' : 'Pengaturan pengiriman tersimpan.'}</span>
         <button className="primary" onClick={save} disabled={busy || !dirty}>{busy ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan pengiriman</>}</button>
       </div>
-    </div>
+      </div>
+    </section>
   );
 }

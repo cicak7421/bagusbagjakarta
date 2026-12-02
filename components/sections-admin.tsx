@@ -268,8 +268,7 @@ export default function SectionsAdmin({ sections, onChange, upload, onSave, savi
   };
   return (
     <div className="panel sections-admin">
-      <h2>Konten Halaman</h2>
-      <p className="hint">Ubah teks, tambah foto, dan atur tata letak foto untuk tiga bagian di halaman utama. Pratinjau di tiap foto memakai tampilan yang sama dengan website. Perubahan baru tampil di website setelah klik <b>Simpan perubahan</b>.</p>
+      <p className="sec-intro">Pilih bagian di bawah, ubah teks dan fotonya, lalu klik <b>Simpan perubahan</b>. Pratinjau foto memakai tampilan yang sama dengan website.</p>
       <div className="sec-tabs" role="tablist" aria-label="Pilih bagian halaman">
         {TABS.map(t => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)}>{t.label}{!sections[t.key].enabled && <em>disembunyikan</em>}</button>)}
       </div>

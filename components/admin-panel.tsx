@@ -1,8 +1,8 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { NavLink, Product, SiteSettings } from '@/lib/types';
-import { LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare } from 'lucide-react';
+import { LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye } from 'lucide-react';
 import BlogAdmin from '@/components/blog-admin';
 import OrdersAdmin from '@/components/orders-admin';
 import ChatAdmin from '@/components/chat-admin';
@@ -22,7 +22,55 @@ import { TierRows } from '@/components/tier-editor';
 import { normalizeTiers } from '@/lib/discounts';
 import { defaultSections, normalizeSections, type PageSections } from '@/lib/sections';
 
-const SITE_FIELDS = ['company_name', 'tagline', 'hero_title', 'hero_subtitle', 'address', 'google_maps_url', 'whatsapp_number', 'whatsapp_message'] as const;
+type Tab = 'orders' | 'chat' | 'site' | 'pages' | 'products' | 'blog';
+const NAV: { group: string; items: { key: Tab; label: string; icon: ReactNode; title: string; desc: string }[] }[] = [
+  { group: 'Toko', items: [
+    { key: 'orders', label: 'Pesanan', icon: <ClipboardList />, title: 'Pesanan Masuk', desc: 'Pantau pembayaran dan proses pesanan dari pembeli.' },
+    { key: 'chat', label: 'Live Chat', icon: <MessagesSquare />, title: 'Live Chat', desc: 'Balas pertanyaan pengunjung website secara langsung.' },
+    { key: 'products', label: 'Produk & Stok', icon: <Package />, title: 'Katalog Produk', desc: 'Kelola produk, harga, varian, foto, dan stok.' },
+  ] },
+  { group: 'Website', items: [
+    { key: 'site', label: 'Pengaturan', icon: <Settings />, title: 'Pengaturan Website', desc: 'Identitas toko, kontak, popup promosi, diskon, menu, dan pengiriman.' },
+    { key: 'pages', label: 'Konten Halaman', icon: <LayoutTemplate />, title: 'Konten Halaman', desc: 'Atur teks dan foto bagian Cara Pesan, Custom, dan FAQ di beranda.' },
+    { key: 'blog', label: 'Blog', icon: <FileText />, title: 'Artikel Blog', desc: 'Tulis dan kelola artikel untuk menarik pengunjung dari Google.' },
+  ] },
+];
+const TAB_INFO = Object.fromEntries(NAV.flatMap(g => g.items).map(i => [i.key, i])) as Record<Tab, (typeof NAV)[number]['items'][number]>;
+
+const SITE_SECTIONS = [
+  { id: 'set-identitas', label: 'Identitas' },
+  { id: 'set-kontak', label: 'Kontak & Lokasi' },
+  { id: 'set-tentang', label: 'Tentang & Pembayaran' },
+  { id: 'set-media', label: 'Gambar & Video' },
+  { id: 'set-promo', label: 'Popup Promosi' },
+  { id: 'set-diskon', label: 'Diskon Grosir' },
+  { id: 'set-menu', label: 'Menu Navigasi' },
+  { id: 'set-kirim', label: 'Pengiriman' },
+];
+
+/** Kartu pengaturan: ikon + judul + penjelasan singkat, lalu isinya. */
+function Card({ id, icon, title, desc, children }: { id: string; icon: ReactNode; title: string; desc?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="acard" id={id} aria-labelledby={`${id}-h`}>
+      <div className="acard-head">
+        <span className="acard-ic" aria-hidden="true">{icon}</span>
+        <div><h2 id={`${id}-h`}>{title}</h2>{desc && <p className="hint">{desc}</p>}</div>
+      </div>
+      <div className="acard-body">{children}</div>
+    </section>
+  );
+}
+
+/** Satu field: label jelas di atas, keterangan kecil di bawah. */
+function Field({ label, help, wide, children }: { label: string; help?: ReactNode; wide?: boolean; children: ReactNode }) {
+  return (
+    <label className={wide ? 'afield wide' : 'afield'}>
+      <span className="afield-l">{label}</span>
+      {children}
+      {help && <small>{help}</small>}
+    </label>
+  );
+}
 
 /** Ubah error Supabase jadi kalimat yang bisa langsung ditindaklanjuti. */
 function explain(err: unknown): string {
@@ -43,8 +91,10 @@ export const refreshSite = () => { fetch('/api/revalidate', { method: 'POST' }).
 const NAV_SUGGESTIONS = ['/produk', '/custom', '/tentang-kami', '/faq', '/kontak', '/blog'];
 
 export default function AdminPanel() {
-  const [tab, setTab] = useState<'orders' | 'chat' | 'site' | 'pages' | 'products' | 'blog'>('orders');
+  const [tab, setTab] = useState<Tab>('orders');
   const [settings, setSettings] = useState<SiteSettings>(demoSettings);
+  // Salinan terakhir yang tersimpan, untuk menandai "Belum disimpan" di tab Pengaturan Website
+  const [savedSite, setSavedSite] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
   const [posts, setPosts] = useState<{ slug: string; title: string }[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -71,7 +121,8 @@ export default function AdminPanel() {
           // page_sections disimpan terpisah (tab Konten Halaman) supaya tidak ikut tertimpa saat menyimpan Pengaturan Website
           const { page_sections: rawSections, shipping_settings: rawShip, ...siteRow } = s.data as Record<string, unknown> & { page_sections?: unknown; shipping_settings?: unknown };
           setShip({ v: 'shipping_settings' in s.data ? normalizeShipSettings(rawShip) : DEFAULT_SHIP_SETTINGS, available: 'shipping_settings' in s.data });
-          setSettings({ ...demoSettings, ...(siteRow as unknown as SiteSettings), nav_links: normalizeNavLinks(siteRow.nav_links), promo_popup: normalizePromo(siteRow.promo_popup) });
+          const loaded = { ...demoSettings, ...(siteRow as unknown as SiteSettings), nav_links: normalizeNavLinks(siteRow.nav_links), promo_popup: normalizePromo(siteRow.promo_popup) };
+          setSettings(loaded); setSavedSite(JSON.stringify(loaded));
           setSections(normalizeSections(rawSections));
         }
         if (p.data) setProducts(p.data.map(r => ({ ...r, colors: normalizeOptions(r.colors), motifs: normalizeOptions(r.motifs), sizes: normalizeSizes(r.sizes), images: normalizeImages(r.images) })));
@@ -81,12 +132,13 @@ export default function AdminPanel() {
   }, [supabase, notify]);
 
   // Peringatan kalau menutup halaman saat masih ada produk yang belum disimpan
+  const siteDirty = savedSite !== '' && JSON.stringify(settings) !== savedSite;
   useEffect(() => {
-    if (!productsDirty && !sectionsDirty) return;
+    if (!productsDirty && !sectionsDirty && !siteDirty) return;
     const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
-  }, [productsDirty, sectionsDirty]);
+  }, [productsDirty, sectionsDirty, siteDirty]);
 
   async function upload(file: File, folder: string, where = 'ikon simpan (disket) pada produk ini') {
     if (!IMAGE_EXT[file.type]) { notify('Format gambar harus JPG, PNG, WebP, GIF, atau AVIF.', 'error'); return ''; }
@@ -137,7 +189,8 @@ export default function AdminPanel() {
         .upsert({ ...clean, qty_discounts: normalizeTiers(clean.qty_discounts), nav_links: navLinks, promo_popup: promo, id: clean.id || undefined, updated_at: new Date().toISOString() }).select().maybeSingle();
       if (error) return notify(`Gagal menyimpan: ${explain(error)}`, 'error');
       if (!data) return notify('Gagal menyimpan: database tidak mengubah data apa pun. Pastikan akun ini terdaftar sebagai admin (security.sql).', 'error');
-      setSettings({ ...clean, qty_discounts: normalizeTiers(clean.qty_discounts), id: data.id ?? clean.id, nav_links: navLinks, promo_popup: promo });
+      const next = { ...clean, qty_discounts: normalizeTiers(clean.qty_discounts), id: data.id ?? clean.id, nav_links: navLinks, promo_popup: promo };
+      setSettings(next); setSavedSite(JSON.stringify(next));
       refreshSite(); notify('Pengaturan website tersimpan dan sudah tampil di website.', 'success');
     } catch (e) { notify(`Gagal menyimpan: ${explain(e)}`, 'error'); }
     finally { setBusy(null); }
@@ -170,89 +223,149 @@ export default function AdminPanel() {
   const patchLink = (i: number, d: Partial<NavLink>) => setLinks(links.map((l, j) => (j === i ? { ...l, ...d } : l)));
   const moveLink = (i: number, dir: -1 | 1) => { const j = i + dir; if (j < 0 || j >= links.length) return; const n = [...links]; [n[i], n[j]] = [n[j], n[i]]; setLinks(n); };
 
+  const set = <K extends keyof SiteSettings>(k: K, v: SiteSettings[K]) => setSettings(s => ({ ...s, [k]: v }));
+  const info = TAB_INFO[tab];
+  const brandImg = safeUrl(settings.hero_image_url);
+
   return (
     <main className="admin">
-      <aside>
-        <div className="brand">{/* eslint-disable-next-line @next/next/no-img-element */}<img className="brandmark brandmark--img" src="/icon.svg" alt="" /><span>Bagus-Bagus <b>Admin</b></span></div>
-        <div className="sidegroup">
-          <button className={tab === 'orders' ? 'sel' : ''} onClick={() => setTab('orders')}><ClipboardList /> Pesanan</button>
-          <button className={tab === 'chat' ? 'sel' : ''} onClick={() => setTab('chat')}><MessagesSquare /> Live Chat</button>
-          <button className={tab === 'site' ? 'sel' : ''} onClick={() => setTab('site')}><Settings /> Website</button>
-          <button className={tab === 'pages' ? 'sel' : ''} onClick={() => setTab('pages')}><LayoutTemplate /> Konten Halaman</button>
-          <button className={tab === 'products' ? 'sel' : ''} onClick={() => setTab('products')}><Package /> Produk & Stok</button>
-          <button className={tab === 'blog' ? 'sel' : ''} onClick={() => setTab('blog')}><FileText /> Blog</button>
-          <a href="/" target="_blank" rel="noopener noreferrer"><ExternalLink /> Lihat Website</a>
+      <aside className="adm-side">
+        <div className="adm-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" />
+          <div><b>Bagus-Bagus</b><small>Panel Admin</small></div>
         </div>
-        <button className="logout" onClick={async () => { await supabase.auth.signOut(); location.href = '/admin/login'; }}><LogOut /> Logout</button>
+        <nav className="adm-nav" aria-label="Menu admin">
+          {NAV.map(g => (
+            <div className="adm-group" key={g.group}>
+              <span>{g.group}</span>
+              {g.items.map(i => (
+                <button key={i.key} type="button" className={tab === i.key ? 'adm-item sel' : 'adm-item'} aria-current={tab === i.key ? 'page' : undefined} onClick={() => setTab(i.key)}>
+                  {i.icon}<span>{i.label}</span>
+                  {i.key === 'site' && siteDirty && <i className="adm-dot" title="Ada perubahan belum disimpan" />}
+                  {i.key === 'pages' && sectionsDirty && <i className="adm-dot" title="Ada perubahan belum disimpan" />}
+                  {i.key === 'products' && productsDirty && <i className="adm-dot" title="Ada perubahan belum disimpan" />}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="adm-foot">
+          <a className="adm-item" href="/" target="_blank" rel="noopener noreferrer"><ExternalLink /><span>Lihat Website</span></a>
+          <button type="button" className="adm-item out" onClick={async () => { await supabase.auth.signOut(); location.href = '/admin/login'; }}><LogOut /><span>Logout</span></button>
+        </div>
       </aside>
+
       <section className="admincontent">
-        <header><div><span className="kicker">CONTROL CENTER</span><h1>{tab === 'orders' ? 'Pesanan Masuk' : tab === 'chat' ? 'Live Chat' : tab === 'site' ? 'Pengaturan Website' : tab === 'pages' ? 'Konten Halaman' : tab === 'blog' ? 'Artikel Blog' : 'Katalog Produk'}</h1></div></header>
+        <header className="adm-head">
+          <span className="kicker">CONTROL CENTER</span>
+          <h1>{info.title}</h1>
+          <p className="adm-desc">{info.desc}</p>
+        </header>
+
         {/* Live Chat selalu terpasang (disembunyikan saja) supaya status ONLINE & notifikasi chat tetap jalan saat admin membuka menu lain */}
         <div hidden={tab !== 'chat'}><ChatAdmin supabase={supabase} notify={notify} active={tab === 'chat'} /></div>
         {tab === 'orders' ? <OrdersAdmin supabase={supabase} notify={notify} /> : tab === 'chat' ? null : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
           <SectionsAdmin sections={sections} onChange={s => { setSections(s); setSectionsDirty(true); }} upload={f => upload(f, 'sections', 'tombol "Simpan perubahan" di bawah')} onSave={saveSections} saving={busy === 'sections'} dirty={sectionsDirty} />
         ) : tab === 'site' ? (
-          <div className="panel">
-            <h2>Konten & Media</h2><p className="hint">Semua field di bawah bisa diubah tanpa edit HTML.</p>
-            <div className="formgrid">{SITE_FIELDS.map(k => <label key={k}>{k.replaceAll('_', ' ')}<input value={settings[k]} onChange={e => setSettings({ ...settings, [k]: e.target.value })} /></label>)}</div>
-            <label>about<textarea value={settings.about} onChange={e => setSettings({ ...settings, about: e.target.value })} /></label>
-            <label>Info pembayaran / rekening transfer (tampil di halaman pesanan customer)<textarea placeholder={'Contoh:\nBCA 1234567890 a.n. PT. Dinamika Abadi Indonesia\nMandiri 0987654321 a.n. PT. Dinamika Abadi Indonesia'} value={settings.payment_info} onChange={e => setSettings({ ...settings, payment_info: e.target.value })} /></label>
-            <div className="mediafields">
-              <div style={{ display: 'grid', gap: 7 }}>
-                <label>Gambar brand untuk Google (opsional, tidak tampil di beranda)<input placeholder="https://…"value={settings.hero_image_url} onChange={e => setSettings({ ...settings, hero_image_url: e.target.value })} /></label>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <label className="upload" style={{ padding: '0 12px', display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, fontWeight: 700 }}><Upload size={15} /> Upload gambar<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const url = await upload(f, 'hero', 'tombol simpan pengaturan website'); if (url) setSettings({ ...settings, hero_image_url: url }); }} /></label>
-                  {settings.hero_image_url && <button type="button" className="upload" style={{ padding: '0 12px', fontSize: 12, fontWeight: 700 }} onClick={() => setSettings({ ...settings, hero_image_url: '' })}>Hapus gambar</button>}
+          <div className="siteset">
+            <nav className="asubnav" aria-label="Lompat ke bagian">
+              {SITE_SECTIONS.map(s => <a key={s.id} href={`#${s.id}`} onClick={e => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{s.label}</a>)}
+            </nav>
+
+            <div className="siteset-main">
+              <Card id="set-identitas" icon={<Store />} title="Identitas & Hero" desc="Nama toko dan teks besar yang pertama kali dilihat pengunjung di beranda.">
+                <div className="agrid">
+                  <Field label="Nama perusahaan"><input value={settings.company_name} onChange={e => set('company_name', e.target.value)} /></Field>
+                  <Field label="Tagline" help="Kalimat pendek di bawah nama toko."><input value={settings.tagline} onChange={e => set('tagline', e.target.value)} /></Field>
+                  <Field label="Judul utama (hero)"><input value={settings.hero_title} onChange={e => set('hero_title', e.target.value)} /></Field>
+                  <Field label="Subjudul hero"><input value={settings.hero_subtitle} onChange={e => set('hero_subtitle', e.target.value)} /></Field>
                 </div>
-              </div>
-              <label>Hero video URL (MP4)<input value={settings.hero_video_url} onChange={e => setSettings({ ...settings, hero_video_url: e.target.value })} /></label>
-            </div>
-            <h2 style={{ marginTop: 8 }}>Popup Promosi</h2>
-            <p className="hint">Muncul otomatis saat pengunjung membuka website, dan bisa ditutup dengan tombol X. Gambar dan teks bersifat opsional, isi salah satu atau keduanya. Setelah ditutup, popup tidak muncul lagi selama pengunjung masih di sesi yang sama, dan muncul lagi kalau kamu mengganti isinya.</p>
-            <div className="promoedit">
-              <label className="check"><input type="checkbox" checked={promo.enabled} onChange={e => setPromo({ enabled: e.target.checked })} /> Tampilkan popup promosi di website</label>
-              <div className="promoimg">
-                {promo.image_url ? <img src={promo.image_url} alt="Pratinjau gambar popup" /> : <div className="promoempty">Belum ada gambar</div>}
-                <div className="promoimgbtns">
-                  <label className="upload wide"><Upload size={15} /> {promo.image_url ? 'Ganti gambar' : 'Upload gambar'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const url = await upload(f, 'promo', 'tombol "Simpan perubahan" di bawah'); if (url) setPromo({ image_url: url }); }} /></label>
-                  {promo.image_url && <button type="button" className="navadd" onClick={() => setPromo({ image_url: '' })}><Trash2 size={14} /> Hapus gambar</button>}
+              </Card>
+
+              <Card id="set-kontak" icon={<MapPin />} title="Kontak & Lokasi" desc="Dipakai untuk tombol WhatsApp, peta, dan data lokasi toko di Google.">
+                <div className="agrid">
+                  <Field label="Nomor WhatsApp" help="Format internasional tanpa + atau spasi, contoh 6281234567890."><input inputMode="tel" value={settings.whatsapp_number} onChange={e => set('whatsapp_number', e.target.value)} /></Field>
+                  <Field label="Pesan awal WhatsApp" help="Teks yang otomatis terisi saat pembeli klik tombol WhatsApp."><input value={settings.whatsapp_message} onChange={e => set('whatsapp_message', e.target.value)} /></Field>
+                  <Field label="Alamat" help="Tulis lengkap: jalan, kecamatan, kota, provinsi. Penting untuk pencarian lokal di Google." wide><input value={settings.address} onChange={e => set('address', e.target.value)} /></Field>
+                  <Field label="Link Google Maps" help="Salin dari tombol Bagikan di Google Maps." wide><input type="url" placeholder="https://maps.app.goo.gl/…" value={settings.google_maps_url} onChange={e => set('google_maps_url', e.target.value)} /></Field>
                 </div>
-              </div>
-              <div className="promofields">
-                <label>Judul (opsional)<input type="text" maxLength={80} placeholder="Diskon 20% untuk order pertama" value={promo.title} onChange={e => setPromo({ title: e.target.value })} /></label>
-                <label>Teks (opsional)<textarea maxLength={500} rows={3} placeholder="Tulis detail promo di sini…" value={promo.text} onChange={e => setPromo({ text: e.target.value })} /></label>
-                <div className="promo2">
-                  <label>Teks tombol (opsional)<input type="text" maxLength={24} placeholder="Lihat promo" value={promo.button_label} onChange={e => setPromo({ button_label: e.target.value })} /></label>
-                  <label>Link tombol<input type="text" placeholder="/#produk atau https://…" list="navurls" value={promo.button_url} onChange={e => setPromo({ button_url: e.target.value })} /></label>
-                </div>
-              </div>
-              <button type="button" className="navadd" onClick={() => setPreviewPromo(true)} disabled={!promoHasContent(normalizePromo(promo))}><ExternalLink size={14} /> Pratinjau popup</button>
-            </div>
-            {previewPromo && <PromoModal promo={normalizePromo({ ...promo, enabled: true })} onClose={() => setPreviewPromo(false)} />}
-            <h2 style={{ marginTop: 8 }}>Diskon Bertingkat (Grosir)</h2>
-            <p className="hint">Berlaku untuk semua produk, dihitung per varian (warna/ukuran/motif yang sama). Produk tertentu bisa diberi tier khusus atau tanpa diskon di tab Produk &amp; Stok. Harga final dihitung ulang di server saat pesanan dibuat. Klik <b>Simpan perubahan</b> di bawah setelah mengubah.</p>
-            <TierRows tiers={settings.qty_discounts ?? []} onChange={t => setSettings(s => ({ ...s, qty_discounts: t }))} />
-            <h2 style={{ marginTop: 8 }}>Menu Navigasi</h2>
-            <p className="hint">Atur menu di bagian atas website. Isi link dengan <code>/custom</code>, <code>/faq</code>, <code>/kontak</code> untuk membuka halaman, <code>/blog/nama-artikel</code> untuk membuka artikel, atau <code>https://…</code> untuk link luar. Centang &quot;Tab baru&quot; supaya link terbuka di tab baru.</p>
-            <datalist id="navurls">{NAV_SUGGESTIONS.map(u => <option key={u} value={u} />)}{posts.map(p => <option key={p.slug} value={`/blog/${p.slug}`} label={p.title} />)}</datalist>
-            <div className="navedit">
-              {links.length === 0 && <p className="hint">Belum ada menu — navbar akan kosong.</p>}
-              {links.map((l, i) => (
-                <div className="navrow" key={i}>
-                  <input type="text" aria-label={`Nama menu ${i + 1}`} placeholder="Nama menu" maxLength={24} value={l.label} onChange={e => patchLink(i, { label: e.target.value })} />
-                  <input type="text" aria-label={`Link menu ${i + 1}`} placeholder="/blog/custom-goodie-bag" list="navurls" value={l.url} onChange={e => patchLink(i, { url: e.target.value })} />
-                  <label className="check"><input type="checkbox" checked={!!l.new_tab} onChange={e => patchLink(i, { new_tab: e.target.checked })} /> Tab baru</label>
-                  <div className="mini">
-                    <button type="button" aria-label="Naikkan" disabled={i === 0} onClick={() => moveLink(i, -1)}><ChevronUp size={15} /></button>
-                    <button type="button" aria-label="Turunkan" disabled={i === links.length - 1} onClick={() => moveLink(i, 1)}><ChevronDown size={15} /></button>
-                    <button type="button" className="danger" aria-label="Hapus menu" onClick={() => setLinks(links.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
+              </Card>
+
+              <Card id="set-tentang" icon={<Info />} title="Tentang & Pembayaran" desc="Deskripsi toko dan cara pembayaran yang dilihat pembeli.">
+                <Field label="Tentang toko" help="Tampil di halaman Tentang Kami dan dipakai sebagai deskripsi toko untuk Google."><textarea rows={4} value={settings.about} onChange={e => set('about', e.target.value)} /></Field>
+                <Field label="Info pembayaran / rekening transfer" help="Tampil di halaman pesanan customer."><textarea rows={4} placeholder={'Contoh:\nBCA 1234567890 a.n. PT. Dinamika Abadi Indonesia\nMandiri 0987654321 a.n. PT. Dinamika Abadi Indonesia'} value={settings.payment_info} onChange={e => set('payment_info', e.target.value)} /></Field>
+              </Card>
+
+              <Card id="set-media" icon={<ImageIcon />} title="Gambar & Video" desc="Gambar brand untuk hasil pencarian Google dan video hero (opsional).">
+                <div className="amedia">
+                  <div className="amedia-thumb">{brandImg ? <img src={brandImg} alt="Pratinjau gambar brand" /> : <ImageIcon aria-hidden="true" />}</div>
+                  <div className="amedia-fields">
+                    <Field label="Gambar brand untuk Google" help="Opsional, tidak tampil di beranda."><input type="url" placeholder="https://…" value={settings.hero_image_url} onChange={e => set('hero_image_url', e.target.value)} /></Field>
+                    <div className="abtns">
+                      <label className="navadd upload-btn"><Upload size={15} /> Upload gambar<input type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const url = await upload(f, 'hero', 'tombol "Simpan perubahan" di bawah'); if (url) set('hero_image_url', url); }} /></label>
+                      {settings.hero_image_url && <button type="button" className="navadd dangerbtn" onClick={() => set('hero_image_url', '')}><Trash2 size={14} /> Hapus gambar</button>}
+                    </div>
                   </div>
                 </div>
-              ))}
-              <button type="button" className="navadd" disabled={links.length >= MAX_NAV_LINKS} onClick={() => setLinks([...links, { label: '', url: '', new_tab: false }])}><Plus size={14} /> Tambah menu</button>
+                <Field label="Video hero (link MP4)" help="Opsional. Kosongkan kalau tidak dipakai."><input type="url" placeholder="https://…/video.mp4" value={settings.hero_video_url} onChange={e => set('hero_video_url', e.target.value)} /></Field>
+              </Card>
+
+              <Card id="set-promo" icon={<Megaphone />} title="Popup Promosi" desc="Muncul saat pengunjung membuka website dan bisa ditutup dengan tombol X. Setelah ditutup tidak muncul lagi di sesi yang sama, kecuali isinya kamu ganti.">
+                <label className="atoggle"><input type="checkbox" checked={promo.enabled} onChange={e => setPromo({ enabled: e.target.checked })} /><span><b>Tampilkan popup promosi</b><small>{promo.enabled ? 'Aktif di website' : 'Tidak tampil di website'}</small></span></label>
+                <div className="apromo">
+                  <div className="apromo-img">
+                    {promo.image_url ? <img src={promo.image_url} alt="Pratinjau gambar popup" /> : <div className="promoempty">Belum ada gambar</div>}
+                    <div className="abtns">
+                      <label className="navadd upload-btn"><Upload size={15} /> {promo.image_url ? 'Ganti' : 'Upload'}<input type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const url = await upload(f, 'promo', 'tombol "Simpan perubahan" di bawah'); if (url) setPromo({ image_url: url }); }} /></label>
+                      {promo.image_url && <button type="button" className="navadd dangerbtn" aria-label="Hapus gambar popup" onClick={() => setPromo({ image_url: '' })}><Trash2 size={14} /></button>}
+                    </div>
+                  </div>
+                  <div className="apromo-fields">
+                    <Field label="Judul (opsional)"><input type="text" maxLength={80} placeholder="Diskon 20% untuk order pertama" value={promo.title} onChange={e => setPromo({ title: e.target.value })} /></Field>
+                    <Field label="Teks (opsional)"><textarea maxLength={500} rows={3} placeholder="Tulis detail promo di sini…" value={promo.text} onChange={e => setPromo({ text: e.target.value })} /></Field>
+                    <div className="agrid">
+                      <Field label="Teks tombol (opsional)"><input type="text" maxLength={24} placeholder="Lihat promo" value={promo.button_label} onChange={e => setPromo({ button_label: e.target.value })} /></Field>
+                      <Field label="Link tombol"><input type="text" placeholder="/#produk atau https://…" list="navurls" value={promo.button_url} onChange={e => setPromo({ button_url: e.target.value })} /></Field>
+                    </div>
+                    <button type="button" className="navadd" onClick={() => setPreviewPromo(true)} disabled={!promoHasContent(normalizePromo(promo))}><Eye size={14} /> Pratinjau popup</button>
+                  </div>
+                </div>
+                {previewPromo && <PromoModal promo={normalizePromo({ ...promo, enabled: true })} onClose={() => setPreviewPromo(false)} />}
+              </Card>
+
+              <Card id="set-diskon" icon={<Percent />} title="Diskon Bertingkat (Grosir)" desc={<>Berlaku untuk semua produk, dihitung per varian (warna/ukuran/motif yang sama). Produk tertentu bisa diberi tier khusus atau tanpa diskon di menu Produk &amp; Stok. Harga final dihitung ulang di server saat pesanan dibuat.</>}>
+                <TierRows tiers={settings.qty_discounts ?? []} onChange={t => setSettings(s => ({ ...s, qty_discounts: t }))} />
+              </Card>
+
+              <Card id="set-menu" icon={<MenuIcon />} title="Menu Navigasi" desc={<>Menu di bagian atas website. Isi link dengan <code>/custom</code>, <code>/faq</code>, <code>/kontak</code>, <code>/blog/nama-artikel</code>, atau <code>https://…</code> untuk link luar.</>}>
+                <datalist id="navurls">{NAV_SUGGESTIONS.map(u => <option key={u} value={u} />)}{posts.map(p => <option key={p.slug} value={`/blog/${p.slug}`} label={p.title} />)}</datalist>
+                <div className="navedit">
+                  {links.length === 0 && <p className="hint">Belum ada menu, navbar akan kosong.</p>}
+                  {links.length > 0 && <div className="navrow navrow-head" aria-hidden="true"><span>Nama menu</span><span>Link</span><span /><span /></div>}
+                  {links.map((l, i) => (
+                    <div className="navrow" key={i}>
+                      <input type="text" aria-label={`Nama menu ${i + 1}`} placeholder="Nama menu" maxLength={24} value={l.label} onChange={e => patchLink(i, { label: e.target.value })} />
+                      <input type="text" aria-label={`Link menu ${i + 1}`} placeholder="/blog/custom-goodie-bag" list="navurls" value={l.url} onChange={e => patchLink(i, { url: e.target.value })} />
+                      <label className="check"><input type="checkbox" checked={!!l.new_tab} onChange={e => patchLink(i, { new_tab: e.target.checked })} /> Tab baru</label>
+                      <div className="mini">
+                        <button type="button" aria-label="Naikkan" disabled={i === 0} onClick={() => moveLink(i, -1)}><ChevronUp size={15} /></button>
+                        <button type="button" aria-label="Turunkan" disabled={i === links.length - 1} onClick={() => moveLink(i, 1)}><ChevronDown size={15} /></button>
+                        <button type="button" className="danger" aria-label="Hapus menu" onClick={() => setLinks(links.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
+                      </div>
+                    </div>
+                  ))}
+                  <button type="button" className="navadd" disabled={links.length >= MAX_NAV_LINKS} onClick={() => setLinks([...links, { label: '', url: '', new_tab: false }])}><Plus size={14} /> Tambah menu</button>
+                </div>
+              </Card>
+
+              <div className="asavebar" role="region" aria-label="Simpan pengaturan website">
+                <div className="asavebar-info"><i className={siteDirty ? 'dot dirty' : 'dot'} aria-hidden="true" />{siteDirty ? 'Ada perubahan yang belum disimpan' : 'Semua perubahan tersimpan'}</div>
+                <button className="primary" onClick={saveSite} disabled={busy === 'site'}>{busy === 'site' ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan perubahan</>}</button>
+              </div>
             </div>
-            <button className="primary" onClick={saveSite} disabled={busy === 'site'}>{busy === 'site' ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan perubahan</>}</button>
-            {ship && <div style={{ marginTop: 28 }}><ShippingAdmin supabase={supabase} settingsId={settings.id} initial={ship.v} available={ship.available} notify={notify} explain={explain} refreshSite={refreshSite} /></div>}
+
+            {ship && <ShippingAdmin supabase={supabase} settingsId={settings.id} initial={ship.v} available={ship.available} notify={notify} explain={explain} refreshSite={refreshSite} />}
           </div>
         ) : (
           <ProductAdmin supabase={supabase} products={products} setProducts={setProducts} notify={notify} upload={upload} explain={explain} refreshSite={refreshSite} globalTiers={normalizeTiers(settings.qty_discounts)} onDirtyChange={setProductsDirty} />
