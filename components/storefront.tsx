@@ -1,19 +1,18 @@
-import { ArrowRight, BadgeCheck, MapPin, MessageCircle, PackageCheck, PenLine, QrCode, ShoppingBag } from 'lucide-react';
+import { ArrowRight, BadgeCheck, MapPin, MessageCircle, PackageCheck, PenLine, QrCode, ShoppingBag, Sparkles } from 'lucide-react';
 import type { Product, SiteSettings } from '@/lib/types';
 import { money } from '@/lib/format';
 import { waLink } from '@/lib/wa';
-import { safeUrl } from '@/lib/safe';
 import { responsiveImg } from '@/lib/img';
 import PromoPopup from '@/components/promo-popup';
 import { CustomSectionView, FaqSectionView, HowtoSection } from '@/components/page-sections';
 import type { PageSections } from '@/lib/sections';
-import { StoreShell, catalogMoq } from '@/components/site-chrome';
+import { StoreShell, catalogMoq, MIN_REAL_PRICE } from '@/components/site-chrome';
+import { SABLON_PRICE } from '@/components/subpages';
 import { AboutSection, ContactSection } from '@/components/subpages';
 import { ProductCard } from '@/components/product-card';
 import { categories as categoryInfo } from '@/lib/categories';
 import { onlinePayReady } from '@/lib/payments';
 import { toCard } from '@/lib/catalog';
-import { BRAND } from '@/lib/site';
 import { normalizeTiers } from '@/lib/discounts';
 
 const num = (n: number) => n.toLocaleString('id-ID');
@@ -27,18 +26,17 @@ const num = (n: number) => n.toLocaleString('id-ID');
  */
 export default function Storefront({ settings, products, sections, checkout }: { settings: SiteSettings; products: Product[]; sections: PageSections; checkout: boolean }) {
   const wa = waLink(settings);
-  const hero = safeUrl(settings.hero_image_url);
   const qris = checkout && onlinePayReady();
   const total = products.length;
 
   const cards = products.map(toCard);
-  const priced = cards.filter(c => c.price > 0);
+  const priced = cards.filter(c => c.price >= MIN_REAL_PRICE);
   const cheapest = priced.length ? priced.reduce((a, b) => (b.price < a.price ? b : a)) : null;
   // Minimum order terkecil di katalog (angka yang sama dipakai strip atas di semua halaman)
   const minMoq = catalogMoq(products) ?? 0;
 
   const cats = Object.entries(categoryInfo)
-    .map(([slug, c]) => { const list = cards.filter(p => p.category === c.name); const pr = list.filter(p => p.price > 0).map(p => p.price); return { slug, name: c.name, desc: c.desc, list, from: pr.length ? Math.min(...pr) : 0 }; })
+    .map(([slug, c]) => { const list = cards.filter(p => p.category === c.name); const pr = list.filter(p => p.price >= MIN_REAL_PRICE).map(p => p.price); return { slug, name: c.name, desc: c.desc, list, from: pr.length ? Math.min(...pr) : 0 }; })
     .filter(c => c.list.length);
 
   // Foto dibagi supaya tidak ada produk yang tampil dua kali di beranda: rak, lalu ubin kategori, lalu Tentang.
@@ -73,7 +71,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
 
         {/* ---------- Hero (panel gelap premium + tumpukan foto produk) ---------- */}
         <section className="container hx" aria-labelledby="hero-title">
-          <div className={hero ? 'hx-panel' : 'hx-panel hx-panel--text'}>
+          <div className="hx-panel">
             <div className="hx-copy">
               <p className="hx-kicker"><span className="hx-dot" aria-hidden="true" />Supplier goodie bag untuk reseller, event &amp; corporate</p>
               <h1 id="hero-title" className="hx-title">{titleHead}{titleHead && ' '}<span className="hx-hl">{titleTail}</span></h1>
@@ -94,17 +92,31 @@ export default function Storefront({ settings, products, sections, checkout }: {
               </dl>
             </div>
 
-            {/* Gambar hero opsional: diisi dari Admin > Pengaturan Website > Gambar hero. Kosong = hero tulisan saja. */}
-            {hero && (
-              <div className="hx-art hx-art--1">
-                <span className="hx-glow" aria-hidden="true" />
-                <div className="hx-tile hx-tile--0 hx-tile--plain">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img {...responsiveImg(hero, [640, 828, 1200], '(max-width: 899px) 92vw, 44vw')} alt={`Goodie bag dari ${BRAND}`} width={1200} height={900} fetchPriority="high" decoding="async" />
-                </div>
-                {maxDiscount > 0 && <span className="hx-badge" aria-hidden="true"><small>hemat</small><b>{maxDiscount}%</b><small>grosir</small></span>}
+            {/* Kartu info harga (tanpa foto): harga mulai per kategori + harga sablon */}
+            <div className="hx-card" aria-label="Harga mulai">
+              <span className="hx-glow" aria-hidden="true" />
+              <div className="hx-card-in">
+                <p className="hx-card-k">Harga mulai per pcs</p>
+                <ul className="hx-card-list">
+                  {cats.filter(x => x.from > 0).map(x => (
+                    <li key={x.slug}>
+                      <a href={`/kategori/${x.slug}`}>
+                        <span className={`hx-card-dot hx-card-dot--${x.slug}`} aria-hidden="true" />
+                        <span className="hx-card-name"><b>{x.name}</b><small>{num(x.list.length)} desain</small></span>
+                        <span className="hx-card-price num">{money(x.from)}</span>
+                        <ArrowRight size={16} aria-hidden="true" className="hx-card-go" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <a className="hx-card-sablon" href="/custom#harga-sablon">
+                  <span className="hx-card-sablon-ic" aria-hidden="true"><Sparkles size={18} /></span>
+                  <span><small>Sablon logo mulai</small><b className="num">{money(SABLON_PRICE)}</b><em>/ warna / sisi</em></span>
+                  <ArrowRight size={16} aria-hidden="true" className="hx-card-go" />
+                </a>
               </div>
-            )}
+              {maxDiscount > 0 && <span className="hx-badge" aria-hidden="true"><small>hemat</small><b>{maxDiscount}%</b><small>grosir</small></span>}
+            </div>
           </div>
         </section>
 
@@ -116,7 +128,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
             <li><MapPin size={20} aria-hidden="true" /><span>Dikirim dari {settings.address}</span></li>
             <li>
               {qris ? <QrCode size={20} aria-hidden="true" /> : checkout ? <ShoppingBag size={20} aria-hidden="true" /> : <MessageCircle size={20} aria-hidden="true" />}
-              <span>{qris ? 'Bayar online: QRIS, VA, e-wallet' : checkout ? 'Checkout di website' : 'Pesan dibantu lewat WhatsApp'}</span>
+              <span>{qris ? 'Bayar online: VA, QRIS, minimarket' : checkout ? 'Checkout di website' : 'Pesan dibantu lewat WhatsApp'}</span>
             </li>
           </ul>
         </div>

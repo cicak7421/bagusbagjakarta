@@ -199,7 +199,7 @@ export default function AdminPanel() {
             <label>Info pembayaran / rekening transfer (tampil di halaman pesanan customer)<textarea placeholder={'Contoh:\nBCA 1234567890 a.n. PT. Dinamika Abadi Indonesia\nMandiri 0987654321 a.n. PT. Dinamika Abadi Indonesia'} value={settings.payment_info} onChange={e => setSettings({ ...settings, payment_info: e.target.value })} /></label>
             <div className="mediafields">
               <div style={{ display: 'grid', gap: 7 }}>
-                <label>Gambar hero beranda (opsional)<input placeholder="Kosongkan = hero tulisan saja" value={settings.hero_image_url} onChange={e => setSettings({ ...settings, hero_image_url: e.target.value })} /></label>
+                <label>Gambar brand untuk Google (opsional, tidak tampil di beranda)<input placeholder="https://…"value={settings.hero_image_url} onChange={e => setSettings({ ...settings, hero_image_url: e.target.value })} /></label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <label className="upload" style={{ padding: '0 12px', display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, fontWeight: 700 }}><Upload size={15} /> Upload gambar<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const url = await upload(f, 'hero', 'tombol simpan pengaturan website'); if (url) setSettings({ ...settings, hero_image_url: url }); }} /></label>
                   {settings.hero_image_url && <button type="button" className="upload" style={{ padding: '0 12px', fontSize: 12, fontWeight: 700 }} onClick={() => setSettings({ ...settings, hero_image_url: '' })}>Hapus gambar</button>}

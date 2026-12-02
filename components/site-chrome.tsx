@@ -67,8 +67,11 @@ export function formatWa(number: string) {
  * Dihitung dari `products` hasil getData() yang sudah dipanggil tiap halaman, jadi tidak ada query tambahan.
  * Semua halaman memakai fungsi ini supaya teks strip sama di seluruh toko.
  */
+/** Harga di bawah ini dianggap produk uji/belum diisi benar, tidak dipakai untuk angka ringkasan (harga mulai, minimum order). */
+export const MIN_REAL_PRICE = 500;
+
 export function catalogMoq(products: Product[]): number | undefined {
-  const moqs = products.map(toCard).filter(c => c.price > 0 && c.moq > 0).map(c => c.moq);
+  const moqs = products.map(toCard).filter(c => c.price >= MIN_REAL_PRICE && c.moq > 0).map(c => c.moq);
   return moqs.length ? Math.min(...moqs) : undefined;
 }
 
