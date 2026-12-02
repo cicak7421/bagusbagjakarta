@@ -7,6 +7,7 @@ import PromoPopup from '@/components/promo-popup';
 import { CustomSectionView, FaqSectionView, HowtoSection } from '@/components/page-sections';
 import type { PageSections } from '@/lib/sections';
 import { StoreShell, catalogMoq, MIN_REAL_PRICE } from '@/components/site-chrome';
+import { SABLON_PRICE } from '@/components/subpages';
 import { AboutSection, ContactSection } from '@/components/subpages';
 import { ProductCard } from '@/components/product-card';
 import { categories as categoryInfo } from '@/lib/categories';
@@ -87,6 +88,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
               <dl className="hx-stats">
                 <div><dt>Desain siap pesan</dt><dd className="num">{num(total)}+</dd></div>
                 {cheapest && <div><dt>Harga mulai</dt><dd className="num">{money(cheapest.price)}<em>/pcs</em></dd></div>}
+                <div><dt>Sablon logo mulai</dt><dd className="num">{money(SABLON_PRICE)}<em>/warna/sisi</em></dd></div>
                 {maxDiscount > 0 && <div><dt>Diskon grosir</dt><dd className="num">s.d. {maxDiscount}%</dd></div>}
               </dl>
             </div>
