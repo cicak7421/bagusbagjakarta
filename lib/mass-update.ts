@@ -9,10 +9,13 @@ import type { Cell, SheetSpec } from '@/lib/xlsx';
 export const MU_SHEET = 'Produk';
 export const MU_CATEGORIES: Product['category'][] = ['Spunbond', 'Paperbag', 'Coolerbag'];
 
+export const MU_DELTA = 'Tambah / kurangi';
 export const MU_COLS = ['ID produk', 'Varian ukuran', 'SKU', 'Nama produk', 'Kategori', 'Ukuran', 'Harga/pcs', 'Stok', 'Minimal order', 'Tampil (Ya/Tidak)', 'Urutan'] as const;
 const C = { id: 0, variant: 1, sku: 2, name: 3, cat: 4, size: 5, price: 6, stock: 7, moq: 8, active: 9, sort: 10 };
 
-export type MuFilter = { category: 'all' | Product['category']; status: 'all' | 'active' | 'hidden' | 'out' };
+export type MuKind = 'full' | 'stock';
+export type MuFilter = { category: 'all' | Product['category']; status: 'all' | 'active' | 'hidden' | 'out'; kind?: MuKind };
+export const MU_KIND_LABEL: Record<MuKind, string> = { full: 'Lengkap (harga, stok, dll.)', stock: 'Stok saja' };
 export const MU_STATUS_LABEL: Record<MuFilter['status'], string> = { all: 'Semua', active: 'Tampil', hidden: 'Disembunyikan', out: 'Stok habis' };
 
 const sizeStockList = (p: Product) => (p.sizes ?? []).filter(s => typeof s.stock_qty === 'number');
@@ -29,7 +32,8 @@ export function filterProducts(products: Product[], f: MuFilter) {
 }
 
 /** Sheet template untuk produk-produk yang dipilih. */
-export function templateSheets(products: Product[]): SheetSpec[] {
+export function templateSheets(products: Product[], kind: MuKind = 'full'): SheetSpec[] {
+  if (kind === 'stock') return stockSheets(products);
   const rows: Cell[][] = [[...MU_COLS]];
   for (const p of products) {
     rows.push([p.id, '', p.sku ?? '', p.name, p.category, p.size, Number(p.price) || 0, p.stock_qty, p.min_order, p.is_active ? 'Ya' : 'Tidak', p.sort_order]);
@@ -59,7 +63,47 @@ export function templateSheets(products: Product[]): SheetSpec[] {
   ];
 }
 
+/**
+ * Template "Stok saja": cuma kolom Stok & Tambah / kurangi yang dibaca (SKU/Nama hanya info, judulnya sengaja beda supaya tidak ikut terbaca).
+ * Kolom tambah/kurangi terpisah karena Excel membuang tanda "+" kalau diketik di sel angka.
+ */
+function stockSheets(products: Product[]): SheetSpec[] {
+  const rows: Cell[][] = [['ID produk', 'Varian ukuran', 'SKU (info)', 'Nama produk (info)', 'Stok', MU_DELTA]];
+  for (const p of products) {
+    const per = (p.sizes ?? []).length > 0;
+    rows.push([p.id, '', p.sku ?? '', per ? `${p.name} (stok utama; total per ukuran ${muTotalStock(p)})` : p.name, p.stock_qty, '']);
+    for (const s of p.sizes ?? []) {
+      const cur = typeof s.stock_qty === 'number' ? s.stock_qty : '';
+      rows.push([p.id, s.name, '', `${p.name} · ${s.name}${cur === '' ? ' (ikut stok utama)' : ''}`, cur, '']);
+    }
+  }
+  return [
+    { name: MU_SHEET, rows, header: true, grey: [0, 1, 2, 3], widths: [38, 16, 10, 48, 10, 18] },
+    {
+      name: 'Petunjuk', widths: [110], rows: [
+        ['MASS UPDATE STOK'],
+        [''],
+        ['1. Kolom abu-abu hanya info dan tidak dibaca. Yang dibaca hanya "Stok" dan "Tambah / kurangi".'],
+        ['2. Mau GANTI stok: ubah angka di kolom "Stok", mis. 500.'],
+        ['3. Mau TAMBAH stok (barang masuk): isi kolom "Tambah / kurangi" dengan angka, mis. 200.'],
+        ['   Mau KURANGI stok: isi dengan minus, mis. -50. Stok akhir = Stok + Tambah / kurangi.'],
+        ['4. Baris dengan "Varian ukuran" = stok ukuran itu. Stok ukuran kosong = ikut stok utama produk.'],
+        ['5. Upload lagi di Admin → Produk & Stok → Mass update → Upload. Kamu akan lihat pratinjau sebelum disimpan.'],
+      ],
+    },
+  ];
+}
+
 // ---------- parsing ----------
+/** Stok: "500" = ganti, "+200" / "-50" = tambah/kurangi dari `current`. null = kosong, NaN = tidak valid. */
+function parseStock(raw: string, current: number): number | null {
+  const s = raw.trim().replace(/\s+/g, '');
+  const m = /^([+-])(.+)$/.exec(s);
+  if (!m) return parseNum(s);
+  const n = parseNum(m[2]);
+  if (n === null || Number.isNaN(n)) return NaN;
+  return m[1] === '+' ? current + n : current - n;
+}
 /** "Rp 2.720" / "2.720" / "2720" / "2720,5" / "2,720.50" → angka. null = kosong, NaN = tidak valid. */
 export function parseNum(raw: string): number | null {
   let s = raw.trim().replace(/^rp\.?/i, '').replace(/\s+/g, '');
@@ -93,7 +137,7 @@ function headerMap(rows: string[][]) {
     if (r.includes('id produk')) {
       const idx: Record<keyof typeof C, number> = { ...C };
       (Object.keys(C) as (keyof typeof C)[]).forEach(k => { const at = r.indexOf(MU_COLS[C[k]].toLowerCase()); idx[k] = at; });
-      return { start: i + 1, idx };
+      return { start: i + 1, idx, delta: r.indexOf(MU_DELTA.toLowerCase()) };
     }
   }
   return null;
@@ -103,7 +147,15 @@ function headerMap(rows: string[][]) {
 export function planUpdate(rows: string[][], products: Product[], newId: () => string = () => crypto.randomUUID()): MuPlan {
   const hm = headerMap(rows);
   if (!hm) throw new Error('Kolom "ID produk" tidak ditemukan. Pakai template yang didownload dari menu Mass update.');
-  const { start, idx } = hm;
+  const { start, idx, delta } = hm;
+  /** Stok akhir = kolom Stok (atau stok sekarang kalau kosong) + kolom Tambah / kurangi. null = tidak diubah. */
+  const stockOf = (r: string[], current: number) => {
+    const base = parseStock(get(r, 'stock'), current);
+    const d = delta >= 0 ? parseNum((r[delta] ?? '').trim()) : null;
+    if (d === null) return base;
+    if (Number.isNaN(d) || (base !== null && Number.isNaN(base))) return NaN;
+    return (base ?? current) + d;
+  };
   const get = (r: string[], k: keyof typeof C) => (idx[k] >= 0 ? (r[idx[k]] ?? '').trim() : '');
   const byId = new Map(products.map(p => [p.id, p]));
   const errors: MuError[] = [];
@@ -128,10 +180,12 @@ export function planUpdate(rows: string[][], products: Product[], newId: () => s
       const sizes = base.p.sizes ?? [];
       const si = sizes.findIndex(s => s.name.trim().toLowerCase() === variant.toLowerCase());
       if (si < 0) { err(`Ukuran "${variant}" tidak ada di produk ini. Tambah ukuran baru lewat tombol Edit.`, base.p.name); continue; }
-      const price = parseNum(get(r, 'price')), stock = parseNum(get(r, 'stock'));
+      const price = parseNum(get(r, 'price')), stock = stockOf(r, sizes[si].stock_qty ?? base.p.stock_qty);
       if (Number.isNaN(price) || (price !== null && price < 0)) { err(`Harga ukuran "${variant}" tidak valid.`, base.p.name); continue; }
-      if (Number.isNaN(stock) || (stock !== null && stock < 0)) { err(`Stok ukuran "${variant}" tidak valid.`, base.p.name); continue; }
-      const next: VariantOption = { ...sizes[si], price: price ? Math.round(price) : null, stock_qty: stock === null ? null : Math.floor(stock) };
+      if (Number.isNaN(stock) || (stock !== null && stock < 0)) { err(stock !== null && stock < 0 ? `Stok ukuran "${variant}" jadi minus (${stock}).` : `Stok ukuran "${variant}" tidak valid.`, base.p.name); continue; }
+      // Template "Stok saja" tidak punya kolom harga → harga ukuran tidak disentuh
+      const nextPrice = idx.price < 0 ? sizes[si].price : price ? Math.round(price) : null;
+      const next: VariantOption = { ...sizes[si], price: nextPrice, stock_qty: stock === null ? null : Math.floor(stock) };
       base.p.sizes = sizes.map((s, j) => (j === si ? next : s));
       continue;
     }
@@ -169,7 +223,12 @@ export function planUpdate(rows: string[][], products: Product[], newId: () => s
       else apply(n);
     };
     num('price', 'Harga', 0, n => { p.price = Math.round(n); });
-    num('stock', 'Stok', 0, n => { p.stock_qty = Math.floor(n); });
+    const st = stockOf(r, p.stock_qty);
+    if (st !== null) {
+      if (Number.isNaN(st)) bad.push('Stok bukan angka');
+      else if (st < 0) bad.push(`Stok jadi minus (${st})`);
+      else p.stock_qty = Math.floor(st);
+    }
     num('moq', 'Minimal order', 1, n => { p.min_order = Math.floor(n); });
     num('sort', 'Urutan', -100000, n => { p.sort_order = Math.round(n); });
     const act = parseBool(get(r, 'active'));

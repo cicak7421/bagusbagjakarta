@@ -488,6 +488,7 @@ a,button,summary,label,.sw,.mt{-webkit-tap-highlight-color:rgba(10,88,214,.14);t
 .mu-chips{display:flex;flex-wrap:wrap;gap:6px}
 .mu .chip{min-height:0;padding:7px 14px;border:1px solid #dbe3ee;background:#fff;font:600 13px var(--font-body),sans-serif}.mu .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .mu-action .primary{padding:11px 20px}
+.mu-note{background:#eef4fd;border-radius:10px;padding:10px 12px;color:var(--ink)}
 .mu-drop{position:relative;display:flex;align-items:center;gap:14px;border:1.5px dashed #b9c6da;border-radius:14px;padding:18px;background:#f8fafd;cursor:pointer;color:var(--blue)}
 .mu-drop:hover{background:#eef4fd}.mu-drop.busy{opacity:.7;cursor:progress}
 .mu-drop span{display:grid;gap:2px;color:var(--ink)}.mu-drop small{color:var(--muted);font-size:12px}

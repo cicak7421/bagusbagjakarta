@@ -5,7 +5,7 @@ import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, RefreshCw, Upload
 import type { Product } from '@/lib/types';
 import { toRow } from '@/lib/product-row';
 import { readTable, saveBlob, writeXlsx } from '@/lib/xlsx';
-import { MU_CATEGORIES, MU_SHEET, MU_STATUS_LABEL, filterProducts, planUpdate, reportSheets, templateSheets, type MuFilter, type MuPlan } from '@/lib/mass-update';
+import { MU_CATEGORIES, MU_KIND_LABEL, MU_SHEET, MU_STATUS_LABEL, filterProducts, planUpdate, reportSheets, templateSheets, type MuFilter, type MuKind, type MuPlan } from '@/lib/mass-update';
 import { slugify } from '@/lib/safe';
 
 type Notify = (msg: string, kind?: 'success' | 'error' | 'info') => void;
@@ -35,7 +35,7 @@ const readLocal = (): Log[] => { try { const v = JSON.parse(localStorage.getItem
 /** Mass update produk lewat Excel: download template → edit → upload, plus riwayat. */
 export default function MassUpdate({ supabase, products, setProducts, notify, explain, refreshSite, onClose }: Props) {
   const [tab, setTab] = useState<'download' | 'upload'>('download');
-  const [filter, setFilter] = useState<MuFilter>({ category: 'all', status: 'all' });
+  const [filter, setFilter] = useState<MuFilter>({ category: 'all', status: 'all', kind: 'full' });
   const [logs, setLogs] = useState<Log[]>([]);
   const [localOnly, setLocalOnly] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -74,8 +74,8 @@ export default function MassUpdate({ supabase, products, setProducts, notify, ex
   function downloadTemplate(f: MuFilter, record = true) {
     const list = filterProducts(products, f);
     if (!list.length) return notify('Tidak ada produk yang cocok dengan filter ini.', 'error');
-    const name = `mass_update_produk_${stamp()}.xlsx`;
-    saveBlob(writeXlsx(templateSheets(list)), name);
+    const name = `mass_update_${f.kind === 'stock' ? 'stok' : 'produk'}_${stamp()}.xlsx`;
+    saveBlob(writeXlsx(templateSheets(list, f.kind ?? 'full')), name);
     if (record) addLog({ kind: 'download', file_name: name, filters: f, total_rows: list.length, changed_count: 0, created_count: 0, error_count: 0, details: {} });
   }
 
@@ -135,7 +135,7 @@ export default function MassUpdate({ supabase, products, setProducts, notify, ex
 
   function downloadLog(l: Log) {
     if (l.kind === 'download') {
-      const f: MuFilter = { category: l.filters.category ?? 'all', status: l.filters.status ?? 'all' };
+      const f: MuFilter = { category: l.filters.category ?? 'all', status: l.filters.status ?? 'all', kind: l.filters.kind ?? 'full' };
       return downloadTemplate(f, false);
     }
     saveBlob(writeXlsx(reportSheets(l.details ?? {})), `laporan_${l.file_name.replace(/\.(xlsx|csv)$/i, '')}.xlsx`);
@@ -158,7 +158,11 @@ export default function MassUpdate({ supabase, products, setProducts, notify, ex
 
           {tab === 'download' ? (
             <section className="mu-sec">
-              <p className="hint">Pilih produk yang mau diubah, download file Excel-nya, ubah harga/stok/tampil di Excel, lalu upload lagi di langkah 2.</p>
+              <p className="hint">Pilih produk yang mau diubah, download file Excel-nya, ubah di Excel, lalu upload lagi di langkah 2.</p>
+              <div className="mu-field"><span>Template</span>
+                <div className="mu-chips">{(Object.keys(MU_KIND_LABEL) as MuKind[]).map(k => <button key={k} type="button" className={(filter.kind ?? 'full') === k ? 'chip on' : 'chip'} onClick={() => setFilter(f => ({ ...f, kind: k }))}>{MU_KIND_LABEL[k]}</button>)}</div>
+              </div>
+              {filter.kind === 'stock' && <p className="hint mu-note">Template stok: ganti angka di kolom <b>Stok</b>, atau isi kolom <b>Tambah / kurangi</b> untuk barang masuk (mis. 200) atau keluar (mis. -50).</p>}
               <div className="mu-field"><span>Kategori</span>
                 <div className="mu-chips">{(['all', ...MU_CATEGORIES] as const).map(c => <button key={c} type="button" className={filter.category === c ? 'chip on' : 'chip'} onClick={() => setFilter(f => ({ ...f, category: c }))}>{c === 'all' ? 'Semua' : c}</button>)}</div>
               </div>
@@ -218,7 +222,7 @@ export default function MassUpdate({ supabase, products, setProducts, notify, ex
                 {logs.map(l => (
                   <div className="mu-tr" role="row" key={l.id}>
                     <span>{fmtDate(l.created_at)}</span>
-                    <span>{l.kind === 'download' ? 'Download template' : 'Upload perubahan'}</span>
+                    <span>{l.kind === 'download' ? (l.filters?.kind === 'stock' ? 'Template stok' : 'Template lengkap') : 'Upload perubahan'}</span>
                     <span className="mu-fn" title={`${l.file_name}${l.admin_email ? ` · ${l.admin_email}` : ''}`}>{l.file_name}</span>
                     <span>{l.kind === 'download' ? `${l.total_rows} produk` : <>{l.changed_count + l.created_count} disimpan{l.error_count ? <em className="bad"> · {l.error_count} error</em> : null}</>}</span>
                     <span><button type="button" className="mu-dl" onClick={() => downloadLog(l)} title={l.kind === 'download' ? 'Download ulang template (data terbaru)' : 'Download laporan perubahan & error'}>Download</button></span>
