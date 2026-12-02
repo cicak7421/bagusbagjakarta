@@ -4,6 +4,7 @@ import { money } from '@/lib/format';
 import { waLink } from '@/lib/wa';
 import { responsiveImg } from '@/lib/img';
 import PromoPopup from '@/components/promo-popup';
+import HeroArt from '@/components/hero-art';
 import { CustomSectionView, FaqSectionView, HowtoSection } from '@/components/page-sections';
 import type { PageSections } from '@/lib/sections';
 import { StoreShell, catalogMoq, MIN_REAL_PRICE } from '@/components/site-chrome';
@@ -71,7 +72,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
 
         {/* ---------- Hero (panel gelap premium + tumpukan foto produk) ---------- */}
         <section className="container hx" aria-labelledby="hero-title">
-          <div className="hx-panel hx-panel--text">
+          <div className="hx-panel hx-panel--art">
             <div className="hx-copy">
               <p className="hx-kicker"><span className="hx-dot" aria-hidden="true" />Supplier goodie bag untuk reseller, event &amp; corporate</p>
               <h1 id="hero-title" className="hx-title">{titleHead}{titleHead && ' '}<span className="hx-hl">{titleTail}</span></h1>
@@ -92,7 +93,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
                 {maxDiscount > 0 && <div><dt>Diskon grosir</dt><dd className="num">s.d. {maxDiscount}%</dd></div>}
               </dl>
             </div>
-
+            <HeroArt />
           </div>
         </section>
 

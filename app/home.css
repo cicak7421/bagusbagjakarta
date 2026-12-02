@@ -615,3 +615,26 @@
 /* Judul hero: tanpa garis stabilo (terpotong di beberapa ukuran layar); ruang bawah supaya ekor huruf (g, y) tidak terpotong gradien */
 .toko .hx-hl{ padding-bottom:.14em; margin-bottom:-.08em }
 .toko .hx-hl::after{ content:none }
+
+/* Hero: ilustrasi vektor tas di kanan (components/hero-art.tsx), tanpa foto */
+.toko .hx-ill{ display:none }
+.toko .hx-ill svg{ display:block; width:100%; height:auto; overflow:visible; font-family:var(--font-sans) }
+.toko .hx-float{ transform-box:fill-box; transform-origin:center; animation:hx-float 7s ease-in-out infinite }
+.toko .hx-float--b{ animation-duration:8s; animation-delay:-2s }
+.toko .hx-float--c{ animation-duration:7.5s; animation-delay:-4s }
+@keyframes hx-float{ 50%{ transform:translateY(-10px) } }
+.toko .hx-spin{ transform-box:fill-box; transform-origin:center; animation:hx-spin 30s linear infinite }
+@keyframes hx-spin{ to{ transform:rotate(360deg) } }
+.toko .hx-twinkle{ animation:hx-tw 3.2s ease-in-out infinite }
+.toko .hx-twinkle--2{ animation-delay:-1.6s }
+@keyframes hx-tw{ 50%{ opacity:.35 } }
+@media (min-width:900px){
+  .toko .hx-panel--art{ grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:var(--s-6); padding:var(--s-8) var(--s-7) var(--s-8) var(--s-8); align-items:center }
+  .toko .hx-panel--art .hx-ill{ display:block; margin:-12px -8px -12px 0 }
+}
+@media (max-width:899px){
+  /* HP: ilustrasi kecil di atas judul supaya hero tidak terasa kosong */
+  .toko .hx-panel--art{ grid-template-columns:minmax(0,1fr) }
+  .toko .hx-panel--art .hx-ill{ display:block; order:-1; width:min(230px,62%); margin:-10px auto -18px }
+}
+@media (prefers-reduced-motion:reduce){ .toko .hx-float,.toko .hx-spin,.toko .hx-twinkle{ animation:none } }
