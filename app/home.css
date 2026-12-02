@@ -603,3 +603,10 @@
 .toko .sprice-list li b{ font-size:var(--fs-18) }
 .toko .sprice-list .sprice-note{ display:block; background:var(--surface-2); color:var(--mute); font-size:var(--fs-13); line-height:1.5 }
 @media (min-width:900px){ .toko .sprice-box{ grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); gap:var(--s-7); padding:var(--s-7) } }
+
+/* hero tanpa gambar (Admin: gambar hero kosong) */
+.toko .hx-panel--text{ grid-template-columns:minmax(0,1fr) }
+.toko .hx-panel--text .hx-title{ max-width:16ch }
+.toko .hx-panel--text .hx-lead{ max-width:52ch }
+@media (min-width:900px){ .toko .hx-panel--text{ grid-template-columns:minmax(0,1fr); padding:var(--s-8) var(--s-8) } }
+.toko .hx-tile--plain::after{ display:none }

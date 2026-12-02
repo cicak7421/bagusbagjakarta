@@ -12,7 +12,7 @@ import { AboutSection, ContactSection } from '@/components/subpages';
 import { ProductCard } from '@/components/product-card';
 import { categories as categoryInfo } from '@/lib/categories';
 import { qrisReady } from '@/lib/payments';
-import { toCard, type CardProduct } from '@/lib/catalog';
+import { toCard } from '@/lib/catalog';
 import { BRAND } from '@/lib/site';
 import { normalizeTiers } from '@/lib/discounts';
 
@@ -41,13 +41,8 @@ export default function Storefront({ settings, products, sections, checkout }: {
     .map(([slug, c]) => { const list = cards.filter(p => p.category === c.name); const pr = list.filter(p => p.price > 0).map(p => p.price); return { slug, name: c.name, desc: c.desc, list, from: pr.length ? Math.min(...pr) : 0 }; })
     .filter(c => c.list.length);
 
-  // Foto dibagi supaya tidak ada produk yang tampil dua kali di beranda: hero, lalu rak, lalu ubin kategori, lalu Tentang.
-  const heroPicks = cats
-    .map(c => ({ c, p: c.list.find(p => p.image && !p.soldOut && p.price > 0) }))
-    .filter((x): x is { c: (typeof cats)[number]; p: CardProduct } => !!x.p)
-    .slice(0, 3);
-  const showArt = heroPicks.length >= 3;
-  const used = new Set<string>(showArt ? heroPicks.map(x => x.p.id) : []);
+  // Foto dibagi supaya tidak ada produk yang tampil dua kali di beranda: rak, lalu ubin kategori, lalu Tentang.
+  const used = new Set<string>();
 
   const racks = cats
     .map(c => ({ ...c, items: c.list.filter(p => p.price > 0 && !p.soldOut && p.image && !used.has(p.id)).slice(0, 4) }))
@@ -67,10 +62,6 @@ export default function Storefront({ settings, products, sections, checkout }: {
   const titleWords = settings.hero_title.trim().split(/\s+/);
   const titleTail = titleWords.slice(-2).join(' ');
   const titleHead = titleWords.slice(0, -2).join(' ');
-  // Kartu foto hero: satu per kategori (atau foto hero dari admin kalau katalog belum lengkap)
-  const heroCards = showArt
-    ? heroPicks.map(({ c, p }) => ({ href: `/kategori/${c.slug}`, image: p.image, alt: `${p.name}, goodie bag ${c.name.toLowerCase()}`, label: c.name, from: c.from }))
-    : hero ? [{ href: '/produk', image: hero, alt: `Goodie bag dari ${BRAND}`, label: 'Katalog goodie bag', from: 0 }] : [];
   const maxDiscount = normalizeTiers(settings.qty_discounts).reduce((m, t) => Math.max(m, t.percent), 0);
 
   const customOn = sections.custom.enabled;
@@ -82,7 +73,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
 
         {/* ---------- Hero (panel gelap premium + tumpukan foto produk) ---------- */}
         <section className="container hx" aria-labelledby="hero-title">
-          <div className="hx-panel">
+          <div className={hero ? 'hx-panel' : 'hx-panel hx-panel--text'}>
             <div className="hx-copy">
               <p className="hx-kicker"><span className="hx-dot" aria-hidden="true" />Supplier goodie bag untuk reseller, event &amp; corporate</p>
               <h1 id="hero-title" className="hx-title">{titleHead}{titleHead && ' '}<span className="hx-hl">{titleTail}</span></h1>
@@ -103,26 +94,17 @@ export default function Storefront({ settings, products, sections, checkout }: {
               </dl>
             </div>
 
-            <div className={`hx-art hx-art--${heroCards.length}`} aria-hidden={heroCards.length === 0 ? true : undefined}>
-              <span className="hx-glow" aria-hidden="true" />
-              {heroCards.map((h, i) => (
-                <a className={`hx-tile hx-tile--${i}`} key={h.href + i} href={h.href} tabIndex={i === 0 ? 0 : -1}>
+            {/* Gambar hero opsional: diisi dari Admin > Pengaturan Website > Gambar hero. Kosong = hero tulisan saja. */}
+            {hero && (
+              <div className="hx-art hx-art--1">
+                <span className="hx-glow" aria-hidden="true" />
+                <div className="hx-tile hx-tile--0 hx-tile--plain">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    {...responsiveImg(h.image, i === 0 ? [384, 640, 828] : [256, 384, 640], i === 0 ? '(max-width: 639px) 60vw, 26vw' : '(max-width: 639px) 36vw, 16vw')}
-                    alt={h.alt} width={800} height={800}
-                    {...(i === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
-                    decoding="async"
-                  />
-                  <span className="hx-cap">
-                    <b>{h.label}</b>
-                    {h.from > 0 && <small className="num">mulai {money(h.from)}</small>}
-                  </span>
-                  {i === 0 && <span className="hx-go" aria-hidden="true"><ArrowRight size={16} /></span>}
-                </a>
-              ))}
-              {maxDiscount > 0 && <span className="hx-badge" aria-hidden="true"><small>hemat</small><b>{maxDiscount}%</b><small>grosir</small></span>}
-            </div>
+                  <img {...responsiveImg(hero, [640, 828, 1200], '(max-width: 899px) 92vw, 44vw')} alt={`Goodie bag dari ${BRAND}`} width={1200} height={900} fetchPriority="high" decoding="async" />
+                </div>
+                {maxDiscount > 0 && <span className="hx-badge" aria-hidden="true"><small>hemat</small><b>{maxDiscount}%</b><small>grosir</small></span>}
+              </div>
+            )}
           </div>
         </section>
 
