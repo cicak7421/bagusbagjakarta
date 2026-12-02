@@ -25,7 +25,12 @@ export async function POST(request: Request) {
 
   const raw = await request.text();
   if (raw.length > 50_000) return reply({ error: 'too-large' }, 413);
-  if (!verifyNotification(request.headers, raw)) return reply({ error: 'invalid-signature' }, 401);
+  if (!verifyNotification(request.headers, raw)) {
+    // Format lain (mis. notifikasi SNAP dengan tanda tangan asimetris) tidak bisa kita verifikasi.
+    // Isinya TIDAK dipercaya: kalau menyebut nomor tagihan kita yang masih menunggu, status ditanyakan langsung ke DOKU.
+    const synced = await syncMentionedRefs(admin, raw);
+    return reply({ error: 'invalid-signature', synced }, 401);
+  }
 
   let n: DokuPayload;
   try { n = JSON.parse(raw); } catch { return reply({ error: 'bad-json' }, 400); }
@@ -46,4 +51,22 @@ export async function POST(request: Request) {
     console.error('[doku] webhook error', notified.ref, e instanceof Error ? e.message : e);
     return reply({ error: 'db' }, 500);
   }
+}
+
+/** Nomor tagihan kita: NOMOR-PESANAN-PERCOBAAN, mis. BB-123456-ABC123-1 */
+const REF_RE = /\b(?:TJE|BB)-\d{6}-[A-Z0-9]{6}-\d{1,2}\b/g;
+
+/** Cari nomor tagihan di body yang belum terverifikasi, lalu sinkronkan statusnya dari API Check Status DOKU (maks. 2). */
+async function syncMentionedRefs(admin: NonNullable<ReturnType<typeof createAdminClient>>, raw: string) {
+  const refs = [...new Set(raw.match(REF_RE) ?? [])].slice(0, 2);
+  let n = 0;
+  for (const ref of refs) {
+    const { data: o } = await admin.from('orders').select('id,status,payment_status,payment_ref,total,admin_note').eq('payment_ref', ref).eq('payment_status', 'pending').maybeSingle();
+    if (!o) continue;
+    const tx = await getDokuStatus(ref);
+    if (!tx) continue;
+    try { if ((await applyPaymentStatus(admin, o, tx, 'webhook')).changed) n++; }
+    catch (e) { console.error('[doku] sync error', ref, e instanceof Error ? e.message : e); }
+  }
+  return n;
 }
