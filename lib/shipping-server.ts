@@ -1,4 +1,5 @@
-import { billableKg, matchProvince, tableQuote, weightGrams, type ShipDestination, type ShipOption, type ShipQuote } from '@/lib/shipping';
+import { billableKg, DEFAULT_SHIP_SETTINGS, filterCouriers, matchProvince, normalizeShipSettings, tableQuote, weightGrams, type ShipDestination, type ShipOption, type ShipQuote, type ShipSettings } from '@/lib/shipping';
+import { createPublicClient } from '@/lib/supabase/public';
 
 /**
  * Ongkir — bagian KHUSUS SERVER (memakai API key).
@@ -97,11 +98,12 @@ async function liveOptions(destId: string, grams: number): Promise<ShipOption[]>
  * Hitung pilihan ongkir untuk sebuah tujuan dan jumlah pcs.
  * Memakai API kurir kalau tersedia, dan otomatis jatuh ke tabel provinsi kalau API gagal.
  */
-export async function quoteShipping(dest: ShipDestination, pcs: number): Promise<ShipQuote | null> {
+export async function quoteShipping(dest: ShipDestination, pcs: number, settings?: ShipSettings): Promise<ShipQuote | null> {
   const grams = weightGrams(pcs);
+  const s = settings ?? await getShipSettings();
   if (liveShippingReady() && dest.id && /^\d{1,10}$/.test(dest.id)) {
     try {
-      const options = await liveOptions(dest.id, grams);
+      const options = filterCouriers(await liveOptions(dest.id, grams), s);
       if (options.length) return { source: 'live', grams, kg: billableKg(grams), options };
     } catch (e) {
       console.error('[ongkir] API kurir gagal, pakai tabel provinsi:', (e as Error).message);
@@ -109,4 +111,21 @@ export async function quoteShipping(dest: ShipDestination, pcs: number): Promise
   }
   const province = matchProvince(dest.province);
   return province ? tableQuote(province, pcs) : null;
+}
+
+/* ---------- Pengaturan pengiriman dari admin ---------- */
+let shipCache: { at: number; v: ShipSettings } | null = null;
+/** Baca site_settings.shipping_settings (cache 30 detik). Kolom belum ada / DB gangguan → bawaan (semua kurir aktif, tanpa ambil di tempat). */
+export async function getShipSettings(): Promise<ShipSettings> {
+  if (shipCache && Date.now() - shipCache.at < 30_000) return shipCache.v;
+  let v = DEFAULT_SHIP_SETTINGS;
+  try {
+    const db = createPublicClient();
+    if (db) {
+      const { data, error } = await db.from('site_settings').select('shipping_settings').limit(1).maybeSingle();
+      if (!error && data) v = normalizeShipSettings((data as { shipping_settings?: unknown }).shipping_settings);
+    }
+  } catch { /* pakai bawaan */ }
+  shipCache = { at: Date.now(), v };
+  return v;
 }

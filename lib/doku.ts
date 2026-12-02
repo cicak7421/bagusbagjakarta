@@ -81,6 +81,8 @@ type CheckoutResponse = {
 export async function createCheckout(input: {
   invoice: string; amount: number; returnUrl: string;
   customer: { id?: string; name: string; email: string; phone: string };
+  /** Batasi metode di halaman DOKU (kode payment_method_types). Kosong = semua yang aktif. */
+  methods?: string[];
 }) {
   const target = '/checkout/v1/payment';
   const amount = Math.round(input.amount);
@@ -93,7 +95,7 @@ export async function createCheckout(input: {
       callback_url_result: input.returnUrl,
       auto_redirect: true,
     },
-    payment: { payment_due_date: DOKU_PAYMENT_MINUTES },
+    payment: { payment_due_date: DOKU_PAYMENT_MINUTES, ...(input.methods?.length ? { payment_method_types: input.methods } : {}) },
     customer: {
       ...(input.customer.id ? { id: input.customer.id.slice(0, 50) } : {}),
       name: input.customer.name.slice(0, 50),

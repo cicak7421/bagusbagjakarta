@@ -16,6 +16,8 @@ import { Toasts, useToasts } from '@/components/toast';
 import { DEFAULT_PROMO, normalizePromo, promoHasContent } from '@/lib/promo';
 import { PromoModal } from '@/components/promo-popup';
 import SectionsAdmin, { validateSections } from '@/components/sections-admin';
+import ShippingAdmin from '@/components/shipping-admin';
+import { DEFAULT_SHIP_SETTINGS, normalizeShipSettings, type ShipSettings } from '@/lib/shipping';
 import { TierRows } from '@/components/tier-editor';
 import { normalizeTiers } from '@/lib/discounts';
 import { defaultSections, normalizeSections, type PageSections } from '@/lib/sections';
@@ -48,6 +50,8 @@ export default function AdminPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [previewPromo, setPreviewPromo] = useState(false);
   const [productsDirty, setProductsDirty] = useState(false);
+  // Pengaturan pengiriman (kolom terpisah, disimpan lewat panel Pengiriman). null = belum dimuat.
+  const [ship, setShip] = useState<{ v: ShipSettings; available: boolean } | null>(null);
   const [sections, setSections] = useState<PageSections>(() => defaultSections());
   const [sectionsDirty, setSectionsDirty] = useState(false);
   const { items: toasts, notify, dismiss } = useToasts();
@@ -65,7 +69,8 @@ export default function AdminPanel() {
         if (p.error) notify(`Gagal memuat produk: ${explain(p.error)}`, 'error');
         if (s.data) {
           // page_sections disimpan terpisah (tab Konten Halaman) supaya tidak ikut tertimpa saat menyimpan Pengaturan Website
-          const { page_sections: rawSections, ...siteRow } = s.data as Record<string, unknown> & { page_sections?: unknown };
+          const { page_sections: rawSections, shipping_settings: rawShip, ...siteRow } = s.data as Record<string, unknown> & { page_sections?: unknown; shipping_settings?: unknown };
+          setShip({ v: 'shipping_settings' in s.data ? normalizeShipSettings(rawShip) : DEFAULT_SHIP_SETTINGS, available: 'shipping_settings' in s.data });
           setSettings({ ...demoSettings, ...(siteRow as unknown as SiteSettings), nav_links: normalizeNavLinks(siteRow.nav_links), promo_popup: normalizePromo(siteRow.promo_popup) });
           setSections(normalizeSections(rawSections));
         }
@@ -247,6 +252,7 @@ export default function AdminPanel() {
               <button type="button" className="navadd" disabled={links.length >= MAX_NAV_LINKS} onClick={() => setLinks([...links, { label: '', url: '', new_tab: false }])}><Plus size={14} /> Tambah menu</button>
             </div>
             <button className="primary" onClick={saveSite} disabled={busy === 'site'}>{busy === 'site' ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan perubahan</>}</button>
+            {ship && <div style={{ marginTop: 28 }}><ShippingAdmin supabase={supabase} settingsId={settings.id} initial={ship.v} available={ship.available} notify={notify} explain={explain} refreshSite={refreshSite} /></div>}
           </div>
         ) : (
           <ProductAdmin supabase={supabase} products={products} setProducts={setProducts} notify={notify} upload={upload} explain={explain} refreshSite={refreshSite} globalTiers={normalizeTiers(settings.qty_discounts)} onDirtyChange={setProductsDirty} />

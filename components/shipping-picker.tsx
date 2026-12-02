@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Check, Loader2, MapPin, Package, Search, Truck } from 'lucide-react';
+import { Check, Loader2, MapPin, Package, Search, Store, Truck } from 'lucide-react';
 import { money } from '@/lib/format';
-import { fmtWeight, loadShip, PROVINCES, saveShip, tableQuote, weightGrams, type ShipDestination, type ShipOption, type ShipQuote } from '@/lib/shipping';
+import { fmtWeight, isPickup, loadShip, PICKUP_ID, PROVINCES, saveShip, tableQuote, weightGrams, type ShipDestination, type ShipOption, type ShipQuote } from '@/lib/shipping';
 
 type Hit = { id: string; label: string; province: string };
 
@@ -12,9 +12,11 @@ type Hit = { id: string; label: string; province: string };
  * - selain itu: pilih provinsi, tarif dari tabel (dihitung instan di browser, server menghitung ulang).
  * Pilihan disimpan di browser supaya estimasi di keranjang terbawa ke checkout.
  */
-export default function ShippingPicker({ pcs, live, onChange, compact = false }: {
+export default function ShippingPicker({ pcs, live, pickup = null, onChange, compact = false }: {
   pcs: number;
   live: boolean;
+  /** Pilihan "Ambil di tempat" (ongkir Rp 0) kalau diaktifkan admin. */
+  pickup?: ShipOption | null;
   onChange?: (v: { dest: ShipDestination | null; option: ShipOption | null; quote: ShipQuote | null; loading: boolean }) => void;
   compact?: boolean;
 }) {
@@ -59,9 +61,10 @@ export default function ShippingPicker({ pcs, live, onChange, compact = false }:
   }, [dest, pcs, live]);
 
   // Pilih otomatis layanan termurah kalau pilihan lama tidak ada
-  const option = quote?.options.find(o => o.id === optId) ?? quote?.options[0] ?? null;
+  const option = optId === PICKUP_ID && pickup ? pickup : quote?.options.find(o => o.id === optId) ?? quote?.options[0] ?? null;
+  const picked = isPickup(option);
   useEffect(() => {
-    saveShip({ dest, option: option?.id ?? optId });
+    saveShip({ dest, option: option?.id ?? (optId === PICKUP_ID && !pickup ? null : optId) });
     onChange?.({ dest, option, quote, loading });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dest, option?.id, option?.cost, quote, loading]);
@@ -87,9 +90,21 @@ export default function ShippingPicker({ pcs, live, onChange, compact = false }:
 
   return (
     <div className={compact ? 'shippick shippick--compact' : 'shippick'}>
-      <p className="shippick-weight"><Package size={16} aria-hidden="true" /> Berat total <b className="num">{fmtWeight(grams)}</b> <span className="mute">({pcs.toLocaleString('id-ID')} pcs × 30 g, ditagih {Math.max(1, Math.ceil(grams / 1000))} kg)</span></p>
+      <p className="shippick-weight"><Package size={16} aria-hidden="true" /> Perkiraan berat paket <b className="num">{fmtWeight(grams)}</b> <span className="mute">{grams <= 1000 ? '(ongkir dihitung minimal 1 kg)' : `(dibulatkan jadi ${Math.ceil(grams / 1000)} kg untuk ongkir)`}</span></p>
 
-      {mode === 'search' ? (
+      {pickup && (
+        <div className="shippick-opts">
+          <label className={picked ? 'shipopt is-on' : 'shipopt'}>
+            <input type="radio" name="shipopt" checked={picked} onChange={() => setOptId(PICKUP_ID)} />
+            <span className="shipopt-main"><b><Store size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> {pickup.courier}</b><small>{pickup.label} · {pickup.etd}</small></span>
+            <span className="shipopt-cost num">Gratis</span>
+            {picked && <Check size={16} className="shipopt-check" aria-hidden="true" />}
+          </label>
+          {picked && <button type="button" className="linkbtn" onClick={() => setOptId(null)}>Kirim pakai kurir saja</button>}
+        </div>
+      )}
+
+      {picked ? null : mode === 'search' ? (
         <div className="shippick-search">
           <label className="field">
             <span>Kecamatan / kota tujuan</span>
@@ -124,7 +139,7 @@ export default function ShippingPicker({ pcs, live, onChange, compact = false }:
 
       {err && <p className="msg msg--warn" role="alert"><Truck aria-hidden="true" /><span>{err}</span></p>}
 
-      {loading ? (
+      {picked ? null : loading ? (
         <div className="shippick-opts" aria-busy="true"><span className="skel shippick-skel" /><span className="skel shippick-skel" /></div>
       ) : quote && quote.options.length > 0 ? (
         <fieldset className="shippick-opts">

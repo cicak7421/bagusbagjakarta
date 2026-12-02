@@ -3,6 +3,7 @@ import { getSessionUser, noStore } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { dokuConfigured, getDokuStatus } from '@/lib/doku';
 import { applyPaymentStatus } from '@/lib/payment-sync';
+import { expectedPaid } from '@/lib/fees';
 import { isOrderNumber } from '@/lib/orders';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nom
       const tx = await getDokuStatus(o.payment_ref);
       if (tx) {
         try {
-          await applyPaymentStatus(admin, o, tx, 'poll');
+          await applyPaymentStatus(admin, o, tx, 'poll', expectedPaid(o.payment_ref, Number(o.total)));
           const { data: fresh } = await admin.from('orders').select('status,payment_status').eq('id', o.id).single();
           if (fresh) return json(fresh);
         } catch (e) { console.error('[doku] sync error', nomor, e instanceof Error ? e.message : e); }

@@ -8,6 +8,7 @@ import { safeUrl } from '@/lib/safe';
 import { isOrderNumber, ONLINE_PAY_MAX_AMOUNT } from '@/lib/orders';
 import { CartEmpty, cartPcs, lineLabel } from '@/components/cart-view';
 import { PaymentOptions } from '@/components/payment-options';
+import { ServiceFeeInfo } from '@/components/service-fee-info';
 import ShippingPicker from '@/components/shipping-picker';
 import type { ShipDestination, ShipOption } from '@/lib/shipping';
 import type { Profile } from '@/components/account-view';
@@ -20,7 +21,7 @@ import type { Profile } from '@/components/account-view';
  * `shipLive` : API kurir aktif di server (cari kecamatan + tarif kurir langsung).
  * `art`      : ilustrasi keadaan kosong dari halaman server (<EmptyArt />).
  */
-export default function CheckoutForm({ profile, email, qris = false, shipLive = false, art }: { profile: Profile; email: string; qris?: boolean; shipLive?: boolean; art?: React.ReactNode }) {
+export default function CheckoutForm({ profile, email, qris = false, shipLive = false, pickup = null, art }: { profile: Profile; email: string; qris?: boolean; shipLive?: boolean; pickup?: ShipOption | null; art?: React.ReactNode }) {
   const items = useCart();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -41,7 +42,7 @@ export default function CheckoutForm({ profile, email, qris = false, shipLive = 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || placed || !items.length || ship.loading) return;
-    if (!ship.dest || !ship.option) {
+    if (!ship.option || (!ship.dest && ship.option.id !== 'pickup')) {
       setErr('Pilih tujuan dan layanan pengiriman dulu supaya ongkir terhitung.');
       document.getElementById('co-kirim')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -134,13 +135,14 @@ export default function CheckoutForm({ profile, email, qris = false, shipLive = 
 
         <section className="boxed cocard" aria-labelledby="co-kirim-h" id="co-kirim">
           <h2 id="co-kirim-h"><span className="stepno" aria-hidden="true">2</span>Pengiriman &amp; ongkir</h2>
-          <ShippingPicker pcs={pcs} live={shipLive} onChange={v => setShip({ dest: v.dest, option: v.option, loading: v.loading })} />
+          <ShippingPicker pcs={pcs} live={shipLive} pickup={pickup} onChange={v => setShip({ dest: v.dest, option: v.option, loading: v.loading })} />
         </section>
 
         <section className="boxed cocard" aria-labelledby="co-pay">
           <h2 id="co-pay"><span className="stepno" aria-hidden="true">3</span>Pembayaran</h2>
           <p className="cocard-lead">Pembayaran dilakukan di halaman pesanan, setelah kamu menekan Buat pesanan.</p>
           <PaymentOptions qris={qris} />
+          {qris && <ServiceFeeInfo base={grand} />}
           {grand > ONLINE_PAY_MAX_AMOUNT && (
             <p className="msg">
               <Info aria-hidden="true" />
@@ -158,10 +160,11 @@ export default function CheckoutForm({ profile, email, qris = false, shipLive = 
             <div><dt>Subtotal ({items.length} jenis · {pcs.toLocaleString('id-ID')} pcs)</dt><dd>{money(total)}</dd></div>
             {saved > 0 && <div className="sums-save"><dt>Termasuk hemat diskon grosir</dt><dd>−{money(saved)}</dd></div>}
             <div>
-              <dt>Ongkos kirim{ship.option && <small className="sums-sub">{ship.option.id.startsWith('tabel:') ? ship.option.courier : `${ship.option.courier} ${ship.option.service}`} · {ship.option.etd}</small>}</dt>
+              <dt>Ongkos kirim{ship.option && <small className="sums-sub">{ship.option.id === 'pickup' || ship.option.id.startsWith('tabel:') ? ship.option.courier : `${ship.option.courier} ${ship.option.service}`} · {ship.option.etd}</small>}</dt>
               <dd>{ship.loading ? <span className="skel sums-skel" /> : ship.option ? money(shipCost) : <span className="badge">Pilih tujuan</span>}</dd>
             </div>
-            <div className="grand"><dt>Total bayar</dt><dd>{money(grand)}</dd></div>
+            <div className="grand"><dt>{qris ? 'Total pesanan' : 'Total bayar'}</dt><dd>{money(grand)}</dd></div>
+            {qris && <div className="sums-sub-note"><dt><small className="sums-sub">+ biaya layanan sesuai metode bayar (QRIS 0,777% · VA Rp 4.000 · minimarket Rp 5.000)</small></dt></div>}
           </dl>
           {err && <p className="msg msg--danger" id="co-err" role="alert"><AlertCircle aria-hidden="true" /><span>{err}</span></p>}
           <button className="btn btn-primary btn-lg btn-block only-lg" disabled={blocked} aria-describedby={err ? 'co-err' : undefined}>{submitLabel}</button>

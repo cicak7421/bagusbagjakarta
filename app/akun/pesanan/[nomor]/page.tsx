@@ -10,6 +10,8 @@ import { dokuConfigured } from '@/lib/doku';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { CopyButton } from '@/components/account-view';
 import PayPanel from '@/components/pay-panel';
+import { channelFromRef } from '@/lib/fees';
+import { PICKUP_COURIER } from '@/lib/shipping';
 import { BRAND } from '@/lib/site';
 import {
   CUSTOMER_ORDER_COLUMNS, fmtDateTime, isOrderNumber, normalizeOrder, ORDER_STATUS_LABEL, ORDER_STEPS, PAYMENT_STATUS_LABEL, ONLINE_PAY_MAX_AMOUNT, variantLabel,
@@ -44,7 +46,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const qrisAvailable = o.payment_method === 'qris' && !overLimit && dokuConfigured() && !!createAdminClient();
   const waBase = `https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}?text=`;
   // Ongkir belum tercantum (mis. secret key belum dipasang) → customer minta total final ke admin dulu sebelum transfer
-  const shippingSet = o.shipping_cost > 0;
+  const shippingSet = o.shipping_cost > 0 || o.courier === PICKUP_COURIER;
   const waText = shippingSet
     ? `Halo ${BRAND}, saya ingin bertanya tentang pesanan ${o.order_number} (total ${money(o.total)}).`
     : `Halo ${BRAND}, saya sudah membuat pesanan ${o.order_number} (subtotal ${money(o.subtotal)}). Mohon info ongkos kirim dan total yang harus ditransfer.`;
@@ -54,6 +56,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const items = o.order_items ?? [];
   const pcs = items.reduce((a, i) => a + i.qty, 0);
   const paying = o.status === 'pending_payment';
+  // Metode bayar tagihan DOKU yang aktif (huruf terakhir nomor tagihan). Dibaca server-side; customer tidak membaca payment_ref langsung.
+  const adminDb = paying && qrisAvailable ? createAdminClient() : null;
+  const activeChannel = adminDb ? channelFromRef((await adminDb.from('orders').select('payment_ref').eq('id', o.id).maybeSingle()).data?.payment_ref) : null;
 
   return (
     <div className="orderpage">
@@ -127,7 +132,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
         <aside className="orderside" aria-label="Pembayaran">
           {paying ? (
-            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} waPaidHref={waPaidHref} paymentInfo={settings.payment_info} shippingSet={shippingSet} />
+            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} waPaidHref={waPaidHref} paymentInfo={settings.payment_info} shippingSet={shippingSet} activeChannel={activeChannel} />
           ) : (
             <div className="paypanel">
               <h2>Pembayaran</h2>

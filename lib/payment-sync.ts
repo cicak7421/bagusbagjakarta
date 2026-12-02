@@ -21,13 +21,13 @@ export type PaymentTx = {
  * Idempotent: notifikasi yang sama dikirim berkali-kali tidak mengubah apa-apa lagi.
  * `db` harus client admin (secret key) karena customer tidak boleh mengubah pesanan.
  */
-export async function applyPaymentStatus(db: SupabaseClient, order: PayableOrder, tx: PaymentTx, source: 'webhook' | 'poll') {
+export async function applyPaymentStatus(db: SupabaseClient, order: PayableOrder, tx: PaymentTx, source: 'webhook' | 'poll', expectedAmount?: number) {
   if (!order.payment_ref || tx.ref !== order.payment_ref) return { changed: false, reason: 'ref-mismatch' };
   const log = (transaction_status: string) => db.from('payment_events').insert({ order_id: order.id, payment_ref: order.payment_ref, transaction_status, source, payload: tx.payload });
 
   if (tx.status === 'paid') {
-    // Nominal yang dibayar harus sama persis dengan total pesanan di database
-    if (Math.round(tx.amount) !== Math.round(Number(order.total))) {
+    // Nominal yang dibayar harus sama persis dengan tagihan (total pesanan + biaya layanan metode bayar, lihat lib/fees.ts)
+    if (Math.round(tx.amount) !== Math.round(expectedAmount ?? Number(order.total))) {
       await log('amount_mismatch');
       return { changed: false, reason: 'amount-mismatch' };
     }

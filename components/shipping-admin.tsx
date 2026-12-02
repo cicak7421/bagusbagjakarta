@@ -1,0 +1,79 @@
+'use client';
+import { useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { Save, Store, Truck } from 'lucide-react';
+import { COURIERS, normalizeShipSettings, type ShipSettings } from '@/lib/shipping';
+
+type Notify = (msg: string, kind?: 'success' | 'error' | 'info') => void;
+
+/**
+ * Admin → Website → Pengiriman: matikan kurir tertentu dan aktifkan "Ambil di tempat" (ongkir Rp 0).
+ * Disimpan di kolom site_settings.shipping_settings (supabase/shipping-settings.sql), terpisah dari tombol simpan pengaturan lain.
+ */
+export default function ShippingAdmin({ supabase, settingsId, initial, available, notify, explain, refreshSite }: {
+  supabase: SupabaseClient; settingsId?: string; initial: ShipSettings; available: boolean;
+  notify: Notify; explain: (e: unknown) => string; refreshSite: () => void;
+}) {
+  const [s, setS] = useState<ShipSettings>(initial);
+  const [saved, setSaved] = useState(JSON.stringify(initial));
+  const [busy, setBusy] = useState(false);
+  const dirty = JSON.stringify(s) !== saved;
+  const allOff = s.disabled.length === COURIERS.length;
+
+  const toggle = (code: string) => setS(x => ({ ...x, disabled: x.disabled.includes(code) ? x.disabled.filter(c => c !== code) : [...x.disabled, code] }));
+  const setPickup = (d: Partial<ShipSettings['pickup']>) => setS(x => ({ ...x, pickup: { ...x.pickup, ...d } }));
+
+  async function save() {
+    if (busy) return;
+    const clean = normalizeShipSettings(s);
+    if (allOff && !clean.pickup.enabled) return notify('Minimal satu kurir aktif, atau aktifkan Ambil di tempat.', 'error');
+    if (clean.pickup.enabled && !clean.pickup.address) return notify('Isi alamat pengambilan untuk Ambil di tempat.', 'error');
+    if (!settingsId) return notify('Pengaturan website belum termuat. Muat ulang halaman admin.', 'error');
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.from('site_settings').update({ shipping_settings: clean, updated_at: new Date().toISOString() }).eq('id', settingsId).select('id');
+      if (error) {
+        const missing = /shipping_settings/.test(error.message) && /column|schema cache/i.test(error.message);
+        return notify(missing ? 'Kolom pengaturan pengiriman belum ada di database. Jalankan supabase/shipping-settings.sql di Supabase SQL Editor, lalu coba lagi.' : `Gagal menyimpan pengiriman: ${explain(error)}`, 'error');
+      }
+      if (!data?.length) return notify('Gagal menyimpan: database tidak mengubah data apa pun. Pastikan akun ini terdaftar sebagai admin.', 'error');
+      setS(clean); setSaved(JSON.stringify(clean)); refreshSite();
+      notify('Pengaturan pengiriman tersimpan. Berlaku di keranjang & checkout dalam ±1 menit.', 'success');
+    } catch (e) { notify(`Gagal menyimpan pengiriman: ${explain(e)}`, 'error'); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="panel shipadm">
+      <h2>Pengiriman</h2>
+      <p className="hint">Pilih jasa kirim yang ditawarkan ke pembeli, dan aktifkan Ambil di tempat kalau pembeli boleh mengambil sendiri (ongkir Rp 0).</p>
+      {!available && <p className="shipadm-warn">Kolom database untuk pengaturan ini belum dibuat. Saat ini semua kurir aktif dan Ambil di tempat nonaktif. Jalankan <code>supabase/shipping-settings.sql</code> di Supabase SQL Editor supaya bisa disimpan.</p>}
+
+      <h3><Truck size={16} aria-hidden="true" /> Jasa kirim</h3>
+      <div className="shipadm-couriers">
+        {COURIERS.map(c => {
+          const on = !s.disabled.includes(c.code);
+          return (
+            <button key={c.code} type="button" className={on ? 'shipadm-c on' : 'shipadm-c'} aria-pressed={on} onClick={() => toggle(c.code)}>
+              <span className="shipadm-sw" aria-hidden="true" /> {c.label} <small>{on ? 'Aktif' : 'Mati'}</small>
+            </button>
+          );
+        })}
+      </div>
+      <p className="hint">Berlaku untuk tarif langsung dari kurir. Kalau layanan kurir sedang gangguan, pembeli tetap melihat tarif perkiraan per provinsi.</p>
+
+      <h3><Store size={16} aria-hidden="true" /> Ambil di tempat</h3>
+      <label className="check"><input type="checkbox" checked={s.pickup.enabled} onChange={e => setPickup({ enabled: e.target.checked })} /> Tawarkan Ambil di tempat (ongkir Rp 0)</label>
+      {s.pickup.enabled && (
+        <div className="formgrid" style={{ margin: '12px 0' }}>
+          <label>Alamat pengambilan<input value={s.pickup.address} maxLength={200} placeholder="mis. Gudang Bagus-Bagus, Jl. … Jakarta Barat" onChange={e => setPickup({ address: e.target.value })} /></label>
+          <label>Catatan / jam ambil (opsional)<input value={s.pickup.note} maxLength={200} placeholder="mis. Senin–Sabtu 09.00–17.00, konfirmasi via WhatsApp" onChange={e => setPickup({ note: e.target.value })} /></label>
+        </div>
+      )}
+
+      <div className="toolbar" style={{ marginTop: 16 }}>
+        <button className="primary" onClick={save} disabled={busy || !dirty}>{busy ? <><span className="spin" /> Menyimpan…</> : <><Save size={16} /> Simpan pengiriman</>}</button>
+      </div>
+    </div>
+  );
+}

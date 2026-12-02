@@ -405,3 +405,30 @@
 .toko .bankinfo{ display:grid; gap:var(--s-1); padding:var(--s-3) var(--s-4); border:var(--bw) dashed var(--line-strong); border-radius:var(--r-md); background:var(--surface-2) }
 .toko .bankinfo span{ font:var(--w-semi) var(--fs-12)/1.3 var(--font-sans); letter-spacing:var(--track-label); text-transform:uppercase; color:var(--mute) }
 .toko .bankinfo p{ margin:0; font:var(--w-semi) var(--fs-16)/1.5 var(--font-sans); color:var(--ink); white-space:pre-line; font-variant-numeric:tabular-nums }
+
+/* Pilihan metode bayar + biaya layanan (components/pay-panel.tsx, components/service-fee-info.tsx) */
+.paychoice{display:grid;gap:8px}
+.paychoice-item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s}
+.paychoice-item:hover{border-color:#c9d2e0}
+.paychoice-item.on{border-color:var(--ink);background:#fafbfd}
+.paychoice-item.off{opacity:.5;cursor:not-allowed}
+.paychoice-item input{width:18px;height:18px;accent-color:var(--ink);margin:0}
+.paychoice-text{display:grid;gap:2px;min-width:0}
+.paychoice-text b{font-size:14px}
+.paychoice-text small{font-size:12px;color:var(--muted);line-height:1.35}
+.paychoice-fee{display:grid;justify-items:end;gap:1px;text-align:right}
+.paychoice-fee small{font-size:11px;color:var(--muted)}
+.paychoice-fee b{font-size:14px}
+.payfee{display:grid;gap:6px;margin:0;padding:12px 14px;border-radius:12px;background:var(--soft,#f4f5f8)}
+.payfee div{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}
+.payfee dt{color:var(--muted)}
+.payfee dd{margin:0;font-weight:600}
+.payfee .grand{padding-top:6px;border-top:1px solid var(--line);font-size:15px}
+.payfee .grand dt{color:var(--ink);font-weight:700}
+.payfee .grand dd{font-weight:800}
+.feeinfo{display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:var(--soft,#f4f5f8);font-size:13px}
+.feeinfo>b{font-size:13px}
+.feeinfo ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.feeinfo li{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+.feeinfo li span:last-child{color:var(--ink);font-weight:600;white-space:nowrap}
+.feeinfo p{margin:0;font-size:12px;color:var(--muted)}

@@ -126,8 +126,59 @@ export function tableQuote(province: string, pcs: number): ShipQuote | null {
   return { source: 'table', grams, kg, options };
 }
 
+/* ---------- Pengaturan pengiriman dari admin (kolom site_settings.shipping_settings, supabase/shipping-settings.sql) ---------- */
+
+/** Kurir yang bisa dimatikan admin. `code` = awalan id layanan dari API kurir (mis. "jne:REG"). */
+export const COURIERS: { code: string; label: string }[] = [
+  { code: 'jne', label: 'JNE' },
+  { code: 'jnt', label: 'J&T' },
+  { code: 'sicepat', label: 'SiCepat' },
+  { code: 'anteraja', label: 'AnterAja' },
+  { code: 'pos', label: 'POS Indonesia' },
+  { code: 'tiki', label: 'TIKI' },
+];
+
+export type ShipSettings = {
+  /** Kode kurir yang dimatikan (tidak ditawarkan ke pembeli). */
+  disabled: string[];
+  /** Ambil sendiri di gudang/toko, ongkir Rp 0. */
+  pickup: { enabled: boolean; address: string; note: string };
+};
+export const DEFAULT_SHIP_SETTINGS: ShipSettings = { disabled: [], pickup: { enabled: false, address: '', note: '' } };
+
+export function normalizeShipSettings(raw: unknown): ShipSettings {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const p = (o.pickup && typeof o.pickup === 'object' ? o.pickup : {}) as Record<string, unknown>;
+  const codes = new Set(COURIERS.map(x => x.code));
+  return {
+    disabled: Array.isArray(o.disabled) ? [...new Set(o.disabled.filter((x): x is string => typeof x === 'string' && codes.has(x)))] : [],
+    pickup: {
+      enabled: p.enabled === true,
+      address: typeof p.address === 'string' ? p.address.trim().slice(0, 200) : '',
+      note: typeof p.note === 'string' ? p.note.trim().slice(0, 200) : '',
+    },
+  };
+}
+
+export const PICKUP_ID = 'pickup';
+export const PICKUP_COURIER = 'Ambil di tempat';
+export const isPickup = (o: { id?: string } | null | undefined) => o?.id === PICKUP_ID;
+
+/** Pilihan "Ambil di tempat" (ongkir Rp 0). */
+export const pickupOption = (s: ShipSettings): ShipOption => ({
+  id: PICKUP_ID, courier: PICKUP_COURIER, service: '',
+  label: s.pickup.address ? `Ambil sendiri di ${s.pickup.address}` : 'Ambil sendiri di gudang kami',
+  cost: 0, etd: s.pickup.note || 'Diambil setelah pesanan siap',
+});
+
+/** Buang layanan dari kurir yang dimatikan admin (tarif tabel perkiraan tidak terpengaruh). */
+export function filterCouriers(options: ShipOption[], s: ShipSettings): ShipOption[] {
+  if (!s.disabled.length) return options;
+  return options.filter(o => !s.disabled.includes(o.id.split(':')[0]));
+}
+
 /** Teks kurir yang disimpan di kolom pesanan. */
-export const optionCourierText = (o: ShipOption) => `${o.courier} ${o.service}`.trim().slice(0, 60);
+export const optionCourierText = (o: ShipOption) => (isPickup(o) ? PICKUP_COURIER : `${o.courier} ${o.service}`.trim().slice(0, 60));
 
 /* ---------- Simpan pilihan pengiriman di browser (keranjang → checkout) ---------- */
 const SHIP_KEY = 'tje_ship_v1';

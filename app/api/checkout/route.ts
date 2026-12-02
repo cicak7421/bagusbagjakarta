@@ -3,8 +3,8 @@ import { getSessionUser, noStore, sameOrigin } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isOrderNumber } from '@/lib/orders';
 import { money } from '@/lib/format';
-import { matchProvince, optionCourierText } from '@/lib/shipping';
-import { quoteShipping } from '@/lib/shipping-server';
+import { billableKg, matchProvince, optionCourierText, PICKUP_ID, pickupOption, weightGrams } from '@/lib/shipping';
+import { getShipSettings, quoteShipping } from '@/lib/shipping-server';
 import { onlinePayReady } from '@/lib/payments';
 
 export const dynamic = 'force-dynamic';
@@ -40,15 +40,18 @@ export async function POST(request: Request) {
   const destId = str(body.dest?.id, 12) || undefined;
   const destLabel = str(body.dest?.label, 160);
   const optionId = str(body.option, 80);
-  if (!province) return json({ error: 'Pilih provinsi / kecamatan tujuan untuk menghitung ongkir.' }, 400);
+  const shipSettings = await getShipSettings();
+  const pickup = optionId === PICKUP_ID;
+  if (pickup && !shipSettings.pickup.enabled) return json({ error: 'Ambil di tempat sedang tidak tersedia. Pilih layanan pengiriman lain.', code: 'ship_changed' }, 409);
+  if (!pickup && !province) return json({ error: 'Pilih provinsi / kecamatan tujuan untuk menghitung ongkir.' }, 400);
 
-  // Ongkir dihitung di server (sumber kebenaran)
-  const quote = await quoteShipping({ province, id: destId }, pcs);
+  // Ongkir dihitung di server (sumber kebenaran). Ambil di tempat = Rp 0.
+  const quote = pickup ? { source: 'table' as const, kg: billableKg(weightGrams(pcs)), options: [pickupOption(shipSettings)] } : await quoteShipping({ province, id: destId }, pcs, shipSettings);
   const chosen = quote?.options.find(o => o.id === optionId);
   if (!quote || !chosen) return json({ error: 'Ongkir untuk tujuan ini berubah. Pilih ulang layanan pengiriman.', code: 'ship_changed' }, 409);
 
   const city = str(s.city, 60);
-  const cityFull = city.toLowerCase().includes(province.toLowerCase()) ? city : `${city}, ${province}`.slice(0, 60);
+  const cityFull = !province || city.toLowerCase().includes(province.toLowerCase()) ? city : `${city}, ${province}`.slice(0, 60);
   const address = str(s.address, 300);
   const addressFull = destLabel && !address.toLowerCase().includes(destLabel.toLowerCase()) ? `${address}\n${destLabel}`.slice(0, 300) : address;
   const admin = createAdminClient();
@@ -85,7 +88,7 @@ export async function POST(request: Request) {
   }
   // Tanpa secret key: ongkir tarif tabel dihitung & dipasang oleh database sendiri (supabase/shipping.sql),
   // jadi total pesanan tetap langsung termasuk ongkir.
-  if (!shippingSaved && quote.source === 'table') {
+  if (!shippingSaved && quote.source === 'table' && !pickup) {
     const { data: ap, error: e3 } = await supabase.rpc('apply_table_shipping', { p_order_number: no, p_province: matchProvince(province) ?? province, p_option: chosen.id });
     shippingSaved = !e3 && !!(ap as { shipping_cost?: number } | null)?.shipping_cost;
     if (e3) console.error('[checkout] apply_table_shipping gagal', no, e3.message);

@@ -9,7 +9,7 @@
 export type PaymentMethod = { id: 'qris' | 'transfer' | 'whatsapp'; name: string; description: string };
 
 export const paymentMethods: PaymentMethod[] = [
-  { id: 'qris', name: 'Bayar online (DOKU)', description: 'QRIS, Virtual Account bank, e-wallet, dan metode lain di halaman pembayaran aman DOKU. Pesanan terkonfirmasi otomatis.' },
+  { id: 'qris', name: 'Bayar online (DOKU)', description: 'Virtual Account bank, QRIS, atau bayar di Indomaret/Alfamart. Biaya layanan sesuai metode, pesanan terkonfirmasi otomatis.' },
   { id: 'transfer', name: 'Transfer bank (konfirmasi admin)', description: 'Setelah pesanan dibuat, transfer ke rekening yang tertera di halaman pesanan, lalu kirim bukti transfer ke admin lewat WhatsApp.' },
   { id: 'whatsapp', name: 'Pesan via WhatsApp', description: 'Untuk order besar, custom, atau transfer bank: tim kami bantu cek stok dan kirim detail pembayaran.' },
 ];

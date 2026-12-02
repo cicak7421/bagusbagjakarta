@@ -5,7 +5,8 @@ import { getData } from '@/lib/data';
 import { getSessionUser } from '@/lib/session';
 import { onlinePayReady } from '@/lib/payments';
 import { EmptyArt, StoreShell } from '@/components/site-chrome';
-import { liveShippingReady } from '@/lib/shipping-server';
+import { getShipSettings, liveShippingReady } from '@/lib/shipping-server';
+import { pickupOption } from '@/lib/shipping';
 import CheckoutForm from '@/components/checkout-form';
 import { EMPTY_PROFILE, type Profile } from '@/components/account-view';
 
@@ -15,6 +16,7 @@ export const metadata: Metadata = { title: 'Checkout', robots: { index: false, f
 
 export default async function CheckoutPage() {
   const { settings, checkoutEnabled } = await getData();
+  const shipSettings = await getShipSettings();
   if (!checkoutEnabled) redirect('/keranjang');
   const { supabase, user } = await getSessionUser();
   if (!supabase || !user) redirect('/akun/masuk?next=/checkout');
@@ -35,7 +37,7 @@ export default async function CheckoutPage() {
             <p className="fs-count" aria-hidden="true">Langkah 2 dari 3</p>
           </div>
         </header>
-        <CheckoutForm profile={profile} email={user.email ?? ''} qris={onlinePayReady()} shipLive={liveShippingReady()} art={<EmptyArt />} />
+        <CheckoutForm profile={profile} email={user.email ?? ''} qris={onlinePayReady()} shipLive={liveShippingReady()} pickup={shipSettings.pickup.enabled ? pickupOption(shipSettings) : null} art={<EmptyArt />} />
       </main>
     </StoreShell>
   );

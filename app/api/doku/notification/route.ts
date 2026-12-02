@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { dokuConfigured, getDokuStatus, toPaymentTx, verifyNotification, type DokuPayload } from '@/lib/doku';
 import { applyPaymentStatus } from '@/lib/payment-sync';
+import { expectedPaid } from '@/lib/fees';
 import { noStore } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
   const live = await getDokuStatus(notified.ref);
   const tx = live && live.status !== 'pending' ? live : notified;
   try {
-    const r = await applyPaymentStatus(admin, o, tx, 'webhook');
+    const r = await applyPaymentStatus(admin, o, tx, 'webhook', expectedPaid(o.payment_ref, Number(o.total)));
     return reply({ ok: true, result: r.reason });
   } catch (e) {
     console.error('[doku] webhook error', notified.ref, e instanceof Error ? e.message : e);
@@ -53,8 +54,8 @@ export async function POST(request: Request) {
   }
 }
 
-/** Nomor tagihan kita: NOMOR-PESANAN-PERCOBAAN, mis. BB-123456-ABC123-1 */
-const REF_RE = /\b(?:TJE|BB)-\d{6}-[A-Z0-9]{6}-\d{1,2}\b/g;
+/** Nomor tagihan kita: NOMOR-PESANAN-PERCOBAAN[+kode metode], mis. BB-123456-ABC123-2V */
+const REF_RE = /\b(?:TJE|BB)-\d{6}-[A-Z0-9]{6}-\d{1,2}[QVM]?\b/g;
 
 /** Cari nomor tagihan di body yang belum terverifikasi, lalu sinkronkan statusnya dari API Check Status DOKU (maks. 2). */
 async function syncMentionedRefs(admin: NonNullable<ReturnType<typeof createAdminClient>>, raw: string) {
@@ -65,7 +66,7 @@ async function syncMentionedRefs(admin: NonNullable<ReturnType<typeof createAdmi
     if (!o) continue;
     const tx = await getDokuStatus(ref);
     if (!tx) continue;
-    try { if ((await applyPaymentStatus(admin, o, tx, 'webhook')).changed) n++; }
+    try { if ((await applyPaymentStatus(admin, o, tx, 'webhook', expectedPaid(o.payment_ref, Number(o.total)))).changed) n++; }
     catch (e) { console.error('[doku] sync error', ref, e instanceof Error ? e.message : e); }
   }
   return n;

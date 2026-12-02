@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createCheckout, dokuConfigured } from '@/lib/doku';
 import { isOrderNumber, ONLINE_PAY_MAX_AMOUNT } from '@/lib/orders';
 import { siteUrl } from '@/lib/site';
+import { amountToPay, channelFromRef, channelInfo, isPayChannel, QRIS_MAX, serviceFee } from '@/lib/fees';
 
 export const dynamic = 'force-dynamic';
 const MAX_ATTEMPTS = 8;
@@ -11,13 +12,17 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 /**
  * Buat (atau ambil ulang) halaman bayar DOKU Checkout untuk sebuah pesanan.
- * Nominal SELALU dari database. Browser hanya mengirim nomor pesanan.
+ * Nominal SELALU dari database + biaya layanan metode bayar (lib/fees.ts). Browser hanya mengirim nomor pesanan & metode bayar.
  * Link bayar disimpan di kolom payment_qr_url (nama kolom lama, isinya sekarang URL halaman bayar DOKU).
  */
 export async function POST(request: Request, { params }: { params: Promise<{ nomor: string }> }) {
   if (!sameOrigin(request)) return json({ error: 'Permintaan tidak valid.' }, 403);
   const { nomor } = await params;
   if (!isOrderNumber(nomor)) return json({ error: 'Pesanan tidak ditemukan.' }, 404);
+  const body = await request.json().catch(() => ({})) as { channel?: unknown };
+  if (!isPayChannel(body.channel)) return json({ error: 'Pilih metode pembayaran dulu.' }, 400);
+  const channel = body.channel;
+  const info = channelInfo(channel);
 
   const { supabase, user } = await getSessionUser();
   if (!supabase || !user) return json({ error: 'Sesi login habis. Silakan masuk lagi.' }, 401);
@@ -29,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
   if (!own) return json({ error: 'Pesanan tidak ditemukan.' }, 404);
 
   const { data: o } = await admin.from('orders')
-    .select('id,order_number,status,payment_status,payment_method,total,payment_attempt,payment_qr_url,payment_expires_at,customer_name,customer_email,customer_phone')
+    .select('id,order_number,status,payment_status,payment_method,total,payment_attempt,payment_ref,payment_qr_url,payment_expires_at,customer_name,customer_email,customer_phone')
     .eq('id', own.id).single();
   if (!o) return json({ error: 'Pesanan tidak ditemukan.' }, 404);
   if (o.status !== 'pending_payment' || o.payment_status === 'paid') return json({ error: 'Pesanan ini sudah tidak menunggu pembayaran.' }, 409);
@@ -37,17 +42,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
   const total = Math.round(Number(o.total));
   if (!(total > 0)) return json({ error: 'Total pesanan tidak valid.' }, 409);
   if (total > ONLINE_PAY_MAX_AMOUNT) return json({ error: 'Total di atas batas pembayaran online. Pembayaran lewat transfer bank, hubungi admin.' }, 409);
+  const fee = serviceFee(channel, total);
+  const amount = amountToPay(channel, total);
+  if (channel === 'qris' && amount > QRIS_MAX) return json({ error: 'QRIS maksimal Rp 10.000.000 per transaksi. Pilih Virtual Account atau minimarket.' }, 409);
 
   // Link yang masih aktif dipakai ulang (klik ganda / refresh tidak membuat tagihan baru)
   const now = new Date();
-  if (o.payment_status === 'pending' && o.payment_qr_url && o.payment_expires_at && new Date(o.payment_expires_at).getTime() - now.getTime() > 60_000) {
-    return json({ pay_url: o.payment_qr_url, expires_at: o.payment_expires_at });
+  // (hanya kalau metode bayarnya sama; ganti metode = tagihan baru)
+  if (o.payment_status === 'pending' && o.payment_qr_url && o.payment_expires_at && channelFromRef(o.payment_ref) === channel && new Date(o.payment_expires_at).getTime() - now.getTime() > 60_000) {
+    return json({ pay_url: o.payment_qr_url, expires_at: o.payment_expires_at, channel, fee, amount });
   }
   if (o.payment_attempt >= MAX_ATTEMPTS) return json({ error: 'Terlalu banyak percobaan bayar untuk pesanan ini. Hubungi admin lewat WhatsApp.' }, 429);
 
   // Kunci percobaan ini: hanya satu request yang boleh menaikkan payment_attempt dari nilai lama
   const attempt = o.payment_attempt + 1;
-  const ref = `${o.order_number}-${attempt}`;
+  const ref = `${o.order_number}-${attempt}${info.code}`;
   const { data: locked } = await admin.from('orders')
     .update({ payment_attempt: attempt, payment_ref: ref, payment_status: 'pending', payment_qr_url: null, payment_qr_string: null, payment_expires_at: null })
     .eq('id', o.id).eq('payment_attempt', o.payment_attempt).eq('status', 'pending_payment').neq('payment_status', 'paid').select('id');
@@ -56,7 +65,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
   try {
     const r = await createCheckout({
       invoice: ref,
-      amount: total,
+      amount,
+      methods: info.types,
       returnUrl: `${siteUrl}/akun/pesanan/${o.order_number}`,
       customer: { id: user.id, name: o.customer_name, email: o.customer_email, phone: o.customer_phone },
     });
@@ -64,11 +74,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
       console.error('[doku] checkout gagal', ref, r.httpStatus, r.errors);
       await admin.from('orders').update({ payment_status: 'failed' }).eq('id', o.id).eq('payment_ref', ref);
       await admin.from('payment_events').insert({ order_id: o.id, payment_ref: ref, transaction_status: 'checkout_failed', source: 'charge', payload: { http_status: r.httpStatus, errors: r.errors } });
-      return json({ error: 'Gagal membuat halaman pembayaran. Coba lagi, atau hubungi admin lewat WhatsApp.' }, 502);
+      return json({ error: `Gagal membuat halaman pembayaran ${info.label}. Coba metode lain, atau hubungi admin lewat WhatsApp.` }, 502);
     }
     const expires = r.expiresAt.toISOString();
     await admin.from('orders').update({ payment_transaction_id: r.tokenId, payment_qr_url: r.url, payment_expires_at: expires }).eq('id', o.id).eq('payment_ref', ref);
-    return json({ pay_url: r.url, expires_at: expires });
+    return json({ pay_url: r.url, expires_at: expires, channel, fee, amount });
   } catch (e) {
     console.error('[doku] checkout error', ref, e instanceof Error ? e.message : e);
     await admin.from('orders').update({ payment_status: 'failed' }).eq('id', o.id).eq('payment_ref', ref);
