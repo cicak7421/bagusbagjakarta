@@ -9,7 +9,7 @@ import ProductBuy from '@/components/product-buy';
 import { ProductCard } from '@/components/product-card';
 import { productSoldOut, startingPrice } from '@/lib/variants';
 import { safeUrl } from '@/lib/safe';
-import { clip, jsonLdScript } from '@/lib/seo';
+import { clip, jsonLdScript, returnPolicyLd } from '@/lib/seo';
 import { onlinePayReady } from '@/lib/payments';
 import { toCard } from '@/lib/catalog';
 import { BRAND } from '@/lib/site';
@@ -54,20 +54,21 @@ export default async function ProductPage({ params }: Props) {
         { '@type': 'ListItem', position: 1, name: 'Beranda', item: siteUrl },
         { '@type': 'ListItem', position: 2, name: p.category, item: catUrl },
         { '@type': 'ListItem', position: 3, name: p.name, item: url } ] },
-      {
-        '@type': 'Product', '@id': `${url}#product`, name: p.name, description: p.description, category: `Goodie bag ${p.category}`, sku: p.sku || p.slug, url,
+      // Tanpa harga → Product tidak dikirim (Product tanpa offers/review/rating = error di Google)
+      ...(price > 0 ? [{
+        '@type': 'Product', '@id': `${url}#product`, name: p.name, description: p.description?.trim() || `${p.name} dari ${BRAND}, minimal order ${p.min_order} pcs.`, category: `Goodie bag ${p.category}`, sku: p.sku || p.slug, url,
         ...(images.length ? { image: Array.from(new Set(images)).slice(0, 6) } : {}),
         ...(p.colors.length ? { color: p.colors.map(c => c.name).join(', ') } : {}),
         ...(p.size ? { size: p.size } : {}),
         brand: { '@type': 'Brand', name: BRAND },
-        // Tanpa harga → tidak ada "offers" (Google menolak penawaran berharga 0)
-        ...(price > 0 ? { offers: {
+        offers: {
           '@type': 'Offer', url, priceCurrency: 'IDR', price, itemCondition: 'https://schema.org/NewCondition',
           availability: productSoldOut(p) ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
           eligibleQuantity: { '@type': 'QuantitativeValue', minValue: p.min_order, unitText: 'pcs' },
           seller: { '@id': `${siteUrl}/#org` },
-        } } : {}),
-      },
+          hasMerchantReturnPolicy: returnPolicyLd(),
+        },
+      }] : []),
     ],
   };
   const catHref = `/kategori/${p.category.toLowerCase()}`;
