@@ -638,3 +638,24 @@
   .toko .hx-panel--art .hx-ill{ display:block; order:-1; width:min(230px,62%); margin:-10px auto -18px }
 }
 @media (prefers-reduced-motion:reduce){ .toko .hx-float,.toko .hx-spin,.toko .hx-twinkle{ animation:none } }
+
+/* =====================================================================
+   HALAMAN LANDING SEO (area & topik) — components/landing-page.tsx
+   ===================================================================== */
+.toko .lp-prose{ display:grid; gap:var(--s-7); max-width:var(--container-text) }
+.toko .lp-prose h2{ margin:0; font-size:clamp(22px,1.2vw + 14px,30px); letter-spacing:-.02em; line-height:1.2 }
+.toko .lp-prose p,.toko .lp-prose li{ color:var(--ink-2); font:var(--w-regular) var(--fs-16)/1.7 var(--font-sans) }
+.toko .lp-prose p{ margin:var(--s-3) 0 0; max-width:var(--measure) }
+.toko .lp-prose ul{ margin:var(--s-3) 0 0; padding-left:1.25em; display:grid; gap:var(--s-2); max-width:var(--measure) }
+.toko .lp-cats{ margin-top:var(--s-7) }
+.toko .lp-related h2{ margin:0 0 var(--s-4); font-size:clamp(22px,1.2vw + 14px,30px); letter-spacing:-.02em }
+.toko .lp-related ul{ display:grid; gap:0; margin:0; padding:0; list-style:none; border:1px solid var(--line); border-radius:20px; overflow:hidden; max-width:var(--container-text) }
+.toko .lp-related li + li{ border-top:1px solid var(--line) }
+.toko .lp-related a{ display:flex; justify-content:space-between; align-items:center; gap:var(--s-3); min-height:var(--tap); padding:12px var(--s-5); color:var(--ink); text-decoration:none; font-weight:var(--w-semi) }
+.toko .lp-related a:hover{ background:var(--surface-2) }
+.toko .lp-related a svg{ flex:none }
+/* area layanan di beranda */
+.toko .areas p{ margin:var(--s-3) 0 0; max-width:var(--measure); color:var(--ink-2); line-height:1.7 }
+.toko .areas-links{ display:flex; flex-wrap:wrap; gap:var(--s-2); margin:var(--s-5) 0 0; padding:0; list-style:none }
+.toko .areas-links a{ display:inline-flex; align-items:center; gap:6px; min-height:var(--tap); padding:0 var(--s-4); border:1px solid var(--line); border-radius:999px; color:var(--ink); text-decoration:none; font-weight:var(--w-semi); background:var(--surface,#fff) }
+.toko .areas-links a:hover{ border-color:var(--line-strong); background:var(--surface-2) }

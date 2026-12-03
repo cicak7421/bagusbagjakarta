@@ -9,6 +9,7 @@ import HeaderActions from '@/components/header-actions';
 import LiveChat from '@/components/live-chat';
 import { onlinePayReady } from '@/lib/payments';
 import { LOGO_BAG_PATH, LOGO_BB_PATH, LOGO_HANDLE_PATH } from '@/lib/logo';
+import { AREA_LINKS } from '@/lib/landing-pages';
 
 /* =====================================================================
    Kerangka toko: logo, StoreShell (pembungkus .toko), header, footer,
@@ -239,7 +240,8 @@ export function SiteFooter({ settings, checkout = false, cta = true }: { setting
             <a href="/produk">Semua produk</a>
             {Object.entries(categories).map(([k, x]) => <a key={k} href={`/kategori/${k}`}>Goodie bag {x.name.toLowerCase()}</a>)}
             <a href="/custom">Custom logo &amp; ukuran</a>
-            <a href="/supplier-goodie-bag-tangerang">Supplier goodie bag Tangerang</a>
+            <a href="/goodie-bag-murah">Goodie bag murah</a>
+            <a href="/tas-seminar-kit">Tas seminar kit</a>
           </nav>
           <nav aria-label="Informasi">
             <h2>Informasi</h2>
@@ -248,6 +250,10 @@ export function SiteFooter({ settings, checkout = false, cta = true }: { setting
             <a href="/faq">FAQ</a>
             <a href="/blog">Blog &amp; tips</a>
             <a href="/kontak">Kontak</a>
+          </nav>
+          <nav className="sfoot-area" aria-label="Area layanan">
+            <h2>Area layanan</h2>
+            {AREA_LINKS.map(a => <a key={a.href} href={a.href}>Goodie bag {a.label}</a>)}
           </nav>
           <nav className="sfoot-help" aria-label="Bantuan">
             <h2>Bantuan</h2>

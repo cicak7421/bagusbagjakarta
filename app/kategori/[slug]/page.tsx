@@ -10,6 +10,7 @@ import { EmptyArt, StoreShell, catalogMoq } from '@/components/site-chrome';
 import Catalog from '@/components/catalog';
 import { toCard } from '@/lib/catalog';
 import { jsonLdScript } from '@/lib/seo';
+import { SABLON_TEXT } from '@/components/subpages';
 
 type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const c = categories[slug as CategorySlug];
   if (!c) return {};
-  return { title: `${c.h1}: Ready Stock & Harga Reseller`, description: c.desc, alternates: { canonical: `/kategori/${slug}` }, openGraph: { title: c.h1, description: c.desc, url: `/kategori/${slug}` } };
+  return { title: { absolute: c.title }, description: c.desc, alternates: { canonical: `/kategori/${slug}` }, openGraph: { title: c.title, description: c.desc, url: `/kategori/${slug}` } };
 }
 
 export default async function CategoryPage({ params }: Props) {
@@ -34,6 +35,11 @@ export default async function CategoryPage({ params }: Props) {
   const minMoq = cards.length ? Math.min(...cards.map(p => p.moq)) : 0;
   const wa = waLink(settings);
   const url = `${siteUrl}/kategori/${slug}`;
+  const fill = (s: string) => s
+    .replace(/\{mulai\}/g, fromPrice > 0 ? money(fromPrice) : 'harga terjangkau')
+    .replace(/\{moq\}/g, minMoq > 0 ? minMoq.toLocaleString('id-ID') : 'sesuai halaman produk')
+    .replace(/\{sablon\}/g, SABLON_TEXT);
+  const faq = c.faq.map(([q, a]) => [fill(q), fill(a)] as const);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -41,6 +47,7 @@ export default async function CategoryPage({ params }: Props) {
         { '@type': 'ListItem', position: 1, name: 'Beranda', item: siteUrl },
         { '@type': 'ListItem', position: 2, name: 'Katalog', item: `${siteUrl}/produk` },
         { '@type': 'ListItem', position: 3, name: c.name, item: url } ] },
+      { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
       { '@type': 'CollectionPage', name: c.h1, description: c.desc, url, mainEntity: { '@type': 'ItemList', numberOfItems: cards.length, itemListElement: cards.slice(0, 60).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${siteUrl}/produk/${p.slug}`, name: p.name })) } },
     ],
   };
@@ -84,13 +91,30 @@ export default async function CategoryPage({ params }: Props) {
           <section className="catabout" aria-labelledby="catabout-title">
             <div className="catabout-text">
               <h2 id="catabout-title">Tentang {c.name.toLowerCase()} dari kami</h2>
-              <p>{c.body}</p>
+              {c.sections.map(s => (
+                <div key={s.h3}>
+                  <h3>{s.h3}</h3>
+                  {s.paras.map(p => <p key={p.slice(0, 40)}>{fill(p)}</p>)}
+                </div>
+              ))}
             </div>
             <aside className="panel-soft catabout-cta" aria-labelledby="catabout-cta-title">
               <h3 id="catabout-cta-title">Butuh custom?</h3>
               <p>Ukuran, motif, dan logo bisa disesuaikan dengan brand kamu.</p>
               <a className="btn btn-wa-outline" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Konsultasi custom via WhatsApp</a>
             </aside>
+          </section>
+          <section className="catfaq" aria-labelledby="catfaq-title">
+            <h2 id="catfaq-title">Tanya jawab {c.name.toLowerCase()}</h2>
+            <div className="faqlist">
+              {faq.map(([q, a], i) => (
+                <details key={q} open={i === 0 ? true : undefined}>
+                  <summary>{q}</summary>
+                  <div className="faqans"><p>{a}</p></div>
+                </details>
+              ))}
+            </div>
+            <p className="catfaq-more">Lihat juga: <a href="/goodie-bag-murah">goodie bag murah</a> · <a href="/tas-seminar-kit">tas seminar kit</a> · <a href="/supplier-goodie-bag-tangerang">supplier goodie bag Tangerang</a> · <a href="/custom">custom logo</a></p>
           </section>
         </main>
       </StoreShell>

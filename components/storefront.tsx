@@ -14,6 +14,7 @@ import { ProductCard } from '@/components/product-card';
 import { categories as categoryInfo } from '@/lib/categories';
 import { onlinePayReady } from '@/lib/payments';
 import { toCard } from '@/lib/catalog';
+import { AREA_LINKS } from '@/lib/landing-pages';
 import { normalizeTiers } from '@/lib/discounts';
 
 const num = (n: number) => n.toLocaleString('id-ID');
@@ -191,6 +192,18 @@ export default function Storefront({ settings, products, sections, checkout }: {
             </div>
           )}
           <div className="rack-foot"><a className="btn btn-outline" href="/produk">Buka katalog lengkap <ArrowRight size={18} aria-hidden="true" /></a></div>
+        </section>
+
+        {/* ---------- Area layanan (SEO lokal) ---------- */}
+        <section className="container sec areas" aria-labelledby="areas-title">
+          <p className="seclabel">Area layanan</p>
+          <h2 id="areas-title">Supplier goodie bag di Tangerang untuk Jabodetabek</h2>
+          <p>Bagus-Bagus adalah supplier goodie bag dengan gudang di Tangerang. Kami menyediakan tas spunbond, paperbag, dan coolerbag ready stock maupun custom sablon logo untuk kantor, sekolah, kampus, event, dan UMKM di Tangerang, Tangerang Selatan, Jakarta, Bekasi, Depok, dan Bogor, serta mengirim ke seluruh Indonesia.</p>
+          <ul className="areas-links">
+            {AREA_LINKS.map(a => <li key={a.href}><a href={a.href}><MapPin size={16} aria-hidden="true" /> Goodie bag {a.label}</a></li>)}
+            <li><a href="/goodie-bag-murah">Goodie bag murah</a></li>
+            <li><a href="/tas-seminar-kit">Tas seminar kit</a></li>
+          </ul>
         </section>
 
         {sections.howto.enabled && <HowtoSection s={sections.howto} />}

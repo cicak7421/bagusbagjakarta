@@ -344,3 +344,9 @@
    7. 404
    ===================================================================== */
 .toko .notfound{ display:grid; align-content:center }
+/* isi panjang + FAQ halaman kategori */
+.toko .catabout-text h3{ margin:var(--s-6) 0 0; font:var(--w-semi) var(--fs-18)/1.3 var(--font-sans) }
+.toko .catabout-text > div:first-of-type h3{ margin-top:var(--s-4) }
+.toko .catfaq{ display:grid; gap:var(--s-4); max-width:var(--container-text); margin-top:var(--s-8) }
+.toko .catfaq h2{ margin:0; font-size:var(--fs-h2); font-weight:var(--w-medium); line-height:1.12 }
+.toko .catfaq-more{ margin:0; color:var(--ink-2); line-height:1.7 }

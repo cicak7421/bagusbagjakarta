@@ -3,6 +3,7 @@ import { siteUrl } from '@/lib/site';
 import { getData } from '@/lib/data';
 import { getPosts } from '@/lib/blog';
 import { categories } from '@/lib/categories';
+import { landingPages } from '@/lib/landing-pages';
 import { safeUrl } from '@/lib/safe';
 
 export const revalidate = 300;
@@ -17,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl, lastModified: catalogDate, changeFrequency: 'weekly', priority: 1 },
     { url: `${siteUrl}/produk`, lastModified: catalogDate, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${siteUrl}/supplier-goodie-bag-tangerang`, lastModified: catalogDate, changeFrequency: 'weekly', priority: 0.9 },
+    ...landingPages.map(p => ({ url: `${siteUrl}${p.path}`, lastModified: catalogDate, changeFrequency: 'weekly' as const, priority: 0.8 })),
     ...Object.entries(categories).map(([slug, c]) => ({
       url: `${siteUrl}/kategori/${slug}`, lastModified: newest(products.filter(p => p.category === c.name).map(p => p.updated_at)) ?? catalogDate, changeFrequency: 'weekly' as const, priority: 0.9,
     })),
