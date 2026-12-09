@@ -104,6 +104,17 @@ export default async function CategoryPage({ params }: Props) {
               <a className="btn btn-wa-outline" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Konsultasi custom via WhatsApp</a>
             </aside>
           </section>
+          {cards.length > 0 && (
+            // Daftar link biasa ke SEMUA produk kategori ini. Katalog di atas hanya merender 24 produk
+            // (sisanya muncul lewat tombol "Tampilkan lagi" yang tidak diklik Googlebot), jadi tanpa daftar
+            // ini sebagian besar halaman produk tidak punya link internal yang bisa di-crawl.
+            <section className="catindex" aria-labelledby="catindex-title">
+              <h2 id="catindex-title">Semua desain {c.name.toLowerCase()} ({cards.length.toLocaleString('id-ID')})</h2>
+              <ul>
+                {cards.map(p => <li key={p.id}><a href={`/produk/${p.slug}`}>{p.name}</a></li>)}
+              </ul>
+            </section>
+          )}
           <section className="catfaq" aria-labelledby="catfaq-title">
             <h2 id="catfaq-title">Tanya jawab {c.name.toLowerCase()}</h2>
             <div className="faqlist">

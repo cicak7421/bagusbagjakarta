@@ -41,7 +41,13 @@ export default async function ProductPage({ params }: Props) {
   const { settings, products, product: p, checkoutEnabled } = await load(slug);
   if (!p) notFound();
   const others = products.filter(x => x.id !== p.id);
-  const related = [...others.filter(x => x.category === p.category), ...others.filter(x => x.category !== p.category)].slice(0, 4).map(toCard);
+  // Produk serupa = 4 produk SETELAH produk ini dalam kategori yang sama (berputar ke awal).
+  // Dulu selalu 4 produk pertama, jadi produk di urutan belakang tidak pernah dapat link internal
+  // dan Google hanya menemukannya lewat sitemap ("Ditemukan - saat ini tidak diindeks").
+  const same = products.filter(x => x.category === p.category);
+  const at = same.findIndex(x => x.id === p.id);
+  const ring = [...same.slice(at + 1), ...same.slice(0, Math.max(at, 0))];
+  const related = [...ring, ...others.filter(x => x.category !== p.category)].slice(0, 4).map(toCard);
   const url = `${siteUrl}/produk/${p.slug}`;
   const catUrl = `${siteUrl}/kategori/${p.category.toLowerCase()}`;
   const images = [p.image_url, ...(p.images ?? []), ...p.colors.map(c => c.image_url), ...p.motifs.map(m => m.image_url)].map(u => safeUrl(u)).filter(Boolean);
