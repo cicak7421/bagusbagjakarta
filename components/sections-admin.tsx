@@ -245,7 +245,7 @@ function FaqEditor({ s, onChange, upload }: { s: FaqSection; onChange: (v: FaqSe
             <textarea rows={4} maxLength={3000} value={f.a} onChange={e => setItems(setAt(s.items, i, { a: e.target.value }))} />
           </label>
           <div className="tokenrow">
-            <small>Enter = baris baru. Tulis <code>{PAYMENT_TOKEN}</code> untuk otomatis memakai teks &quot;payment info&quot; dari Pengaturan Website.</small>
+            <small>Enter = baris baru. Tulis <code>{PAYMENT_TOKEN}</code> untuk otomatis memakai teks &quot;payment info&quot; dari Pengaturan Website. Tulis <code>{'{moq}'}</code> untuk angka minimal order (ikut &quot;Minimal order&quot; produk, berubah otomatis).</small>
             <button type="button" className="navadd" onClick={() => setItems(setAt(s.items, i, { a: f.a ? `${f.a}\n${PAYMENT_TOKEN}` : PAYMENT_TOKEN }))}>Sisipkan info pembayaran</button>
           </div>
           <ImageField label="Foto di dalam jawaban (opsional)" value={f.image} upload={upload} onChange={image => setItems(setAt(s.items, i, { image }))}

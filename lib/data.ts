@@ -3,7 +3,8 @@ import { createPublicClient } from '@/lib/supabase/public';
 import type { Product, SiteSettings, VariantOption } from '@/lib/types';
 import { normalizeProduct } from '@/lib/variants';
 import { demoSettings } from '@/lib/demo-settings';
-import { normalizeSections } from '@/lib/sections';
+import { fillSectionMoq, normalizeSections } from '@/lib/sections';
+import { catalogMoq } from '@/lib/catalog';
 import { normalizeTiers } from '@/lib/discounts';
 
 export { demoSettings };
@@ -67,7 +68,8 @@ export const getData = cache(async () => {
   } catch {
     /* Supabase belum di-setup / sedang gangguan → tampilkan data demo */
   }
-  const sections = normalizeSections(settings.page_sections);
+  // {moq} in admin-edited copy becomes the live minimum order, so one change in admin updates every text
+  const sections = fillSectionMoq(normalizeSections(settings.page_sections), catalogMoq(products));
   // Checkout online aktif hanya kalau database pesanan sudah dipasang (kolom checkout_enabled dari supabase/orders.sql)
   const checkoutEnabled = live && settings.checkout_enabled === true;
   return { settings, products, sections, checkoutEnabled };

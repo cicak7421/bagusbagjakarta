@@ -2,7 +2,6 @@ import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Search, Truck } from 'luc
 import { waLink } from '@/lib/wa';
 import type { Product, SiteSettings } from '@/lib/types';
 import { categories } from '@/lib/categories';
-import { toCard } from '@/lib/catalog';
 import { getNavLinks, navAnchorProps } from '@/lib/nav';
 import MobileMenu from '@/components/mobile-menu';
 import HeaderActions from '@/components/header-actions';
@@ -66,18 +65,7 @@ export function formatWa(number: string) {
   return `+${d}`;
 }
 
-/**
- * Minimum order terkecil di katalog (produk yang punya harga), untuk strip atas: `<StoreShell moq={catalogMoq(products)}>`.
- * Dihitung dari `products` hasil getData() yang sudah dipanggil tiap halaman, jadi tidak ada query tambahan.
- * Semua halaman memakai fungsi ini supaya teks strip sama di seluruh toko.
- */
-/** Harga di bawah ini dianggap produk uji/belum diisi benar, tidak dipakai untuk angka ringkasan (harga mulai, minimum order). */
-export const MIN_REAL_PRICE = 500;
-
-export function catalogMoq(products: Product[]): number | undefined {
-  const moqs = products.map(toCard).filter(c => c.price >= MIN_REAL_PRICE && c.moq > 0).map(c => c.moq);
-  return moqs.length ? Math.min(...moqs) : undefined;
-}
+export { MIN_REAL_PRICE, catalogMoq } from '@/lib/catalog';
 
 /**
  * Info ongkos kirim. Dipakai sama persis di halaman produk, keranjang, checkout, dan halaman pesanan.

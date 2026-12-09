@@ -53,3 +53,15 @@ export function toCard(p: Product): CardProduct {
 
 /** Produk tanpa harga = "tanya harga": tidak bisa checkout, diarahkan ke WhatsApp. */
 export const isInquiry = (p: { price: number }) => !(p.price > 0);
+
+/** Prices below this are treated as test/unfinished products and skipped for summary numbers (starting price, minimum order). */
+export const MIN_REAL_PRICE = 500;
+
+/**
+ * Smallest minimum order in the catalog, read from each product's "Minimal order" field in the admin panel.
+ * Every piece of site copy that mentions the minimum order uses this number, so changing it in admin updates all text.
+ */
+export function catalogMoq(products: Product[]): number | undefined {
+  const moqs = products.map(toCard).filter(c => c.price >= MIN_REAL_PRICE && c.moq > 0).map(c => c.moq);
+  return moqs.length ? Math.min(...moqs) : undefined;
+}

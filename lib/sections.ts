@@ -51,6 +51,8 @@ export const LIMITS = { cards: 6, steps: 8, faq: 30, checks: 8 } as const;
 
 /** Token di jawaban FAQ yang diganti otomatis dengan teks "payment info" dari Pengaturan Website. */
 export const PAYMENT_TOKEN = '{{payment_info}}';
+/** Token for the catalog minimum order (each product's "Minimal order" in admin). {{moq}} works too. */
+export const MOQ_TOKEN = '{moq}';
 
 /* ---------------- default (sama dengan tampilan sebelumnya) ---------------- */
 
@@ -89,7 +91,7 @@ export const DEFAULT_FAQ: FaqSection = {
   subtitle: 'Jawaban singkat seputar minimal order, custom, cara memesan, dan pembayaran.',
   open_first: false,
   items: [
-    { q: 'Berapa minimal order goodie bag?', a: 'Minimal order (MOQ) berbeda tiap produk dan tertera jelas di kartu produk, mulai dari 50 pcs. Untuk kebutuhan di bawah MOQ, silakan konsultasi lewat WhatsApp.', image: null },
+    { q: 'Berapa minimal order goodie bag?', a: 'Ready stock bisa dipesan mulai {moq} pcs per produk. Angka pastinya tertulis di setiap halaman produk. Kalau butuh lebih sedikit, chat kami dulu di WhatsApp.', image: null },
     { q: 'Apakah goodie bag bisa dicustom dengan logo dan motif?', a: 'Bisa. Spunbond, paperbag, dan coolerbag dapat disesuaikan ukuran, motif, dan logo brand kamu, termasuk untuk private label.', image: null },
     { q: 'Bagaimana cara memesan?', a: 'Pilih produk, klik tombol WhatsApp, lalu tim kami membantu cek stok, harga, dan detail custom sampai pesanan disepakati.', image: null },
     { q: 'Bagaimana metode pembayarannya?', a: PAYMENT_TOKEN, image: null },
@@ -200,3 +202,23 @@ export function normalizeSections(raw: unknown): PageSections {
 
 /** Ganti token {{payment_info}} di teks FAQ. */
 export const fillTokens = (text: string, s: Pick<SiteSettings, 'payment_info'>) => text.split(PAYMENT_TOKEN).join(s.payment_info || '');
+
+/** Older FAQ answers saved in the database hard-coded the number ("mulai dari 50 pcs"); those are read as the {moq} token. */
+const LEGACY_MOQ = /mulai (dari )?d[d.]*s?pcs/gi;
+
+/**
+ * Replace {moq} / {{moq}} in every section text with the live catalog minimum order.
+ * Runs for the public site only (lib/data.ts); the admin editor keeps the raw token.
+ */
+export function fillSectionMoq(s: PageSections, moq: number | undefined): PageSections {
+  const n = moq && moq > 0 ? moq.toLocaleString('id-ID') : 'sesuai halaman produk';
+  const f = (t: string) => t.replace(/{{?moq}?}/gi, n);
+  return {
+    howto: { ...s.howto, title: f(s.howto.title), subtitle: f(s.howto.subtitle), cards: s.howto.cards.map(c => ({ ...c, title: f(c.title), text: f(c.text) })) },
+    custom: { ...s.custom, title: f(s.custom.title), text: f(s.custom.text), checks: s.custom.checks.map(f), steps: s.custom.steps.map(st => ({ ...st, title: f(st.title), text: f(st.text) })) },
+    faq: {
+      ...s.faq, title: f(s.faq.title), subtitle: f(s.faq.subtitle),
+      items: s.faq.items.map(i => ({ ...i, q: f(i.q), a: f(/minim|moq/i.test(i.q) ? i.a.replace(LEGACY_MOQ, 'mulai {moq} pcs') : i.a) })),
+    },
+  };
+}

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ChevronDown, Eye, EyeOff, FileSpreadsheet, Image as ImageIcon, Pencil, Plus, Save, Search, Trash2, Upload, X } from 'lucide-react';
+import { ChevronDown, Eye, PackageCheck, EyeOff, FileSpreadsheet, Image as ImageIcon, Pencil, Plus, Save, Search, Trash2, Upload, X } from 'lucide-react';
 import type { Product } from '@/lib/types';
 import type { DiscountTier } from '@/lib/discounts';
 import { safeUrl, slugify } from '@/lib/safe';
@@ -85,6 +85,26 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
     });
   }, [products, q, cat, status]);
 
+  /** Set every product's minimum order at once. All site copy that mentions the minimum order follows this number. */
+  async function setAllMoq() {
+    if (saving || dirtyCount) return;
+    const now = Math.min(...products.map(p => p.min_order).filter(n => n > 0));
+    const raw = window.prompt('Minimal order untuk SEMUA produk (pcs). Semua tulisan minimal order di website ikut berubah.', String(Number.isFinite(now) ? now : 15));
+    if (raw === null) return;
+    const n = Math.floor(Number(raw.replace(/D/g, '')));
+    if (!n || n < 1) return notify('Isi angka minimal 1.', 'error');
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.from('products').update({ min_order: n }).gte('min_order', 0).select('id');
+      if (error) return notify(`Gagal menyimpan: ${explain(error)}`, 'error');
+      if ((data?.length ?? 0) < products.length) return notify('Sebagian produk tidak tersimpan. Pastikan akun ini terdaftar sebagai admin.', 'error');
+      setProducts(ps => ps.map(p => ({ ...p, min_order: n })));
+      refreshSite();
+      notify(`Minimal order semua produk sekarang ${n.toLocaleString('id-ID')} pcs. Teks di website ikut berubah.`, 'success');
+    } catch (e) { notify(`Gagal menyimpan: ${explain(e)}`, 'error'); }
+    finally { setSaving(false); }
+  }
+
   async function saveAll() {
     if (saving || !dirtyCount) return;
     const rows = products.filter(p => edits[p.id]).map(p => toRow({ ...p, ...edits[p.id] }));
@@ -145,6 +165,7 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
       <div className="padm-top">
         <label className="padm-search"><Search size={17} aria-hidden="true" /><input type="search" placeholder="Cari nama atau kode SKU…" value={q} onChange={e => setQ(e.target.value)} aria-label="Cari produk" /></label>
         <button type="button" className="padm-mu-btn" onClick={() => setMass(true)} disabled={dirtyCount > 0} title={dirtyCount > 0 ? 'Simpan atau batalkan perubahan di daftar dulu' : 'Ubah banyak produk sekaligus lewat Excel'}><FileSpreadsheet size={17} /> Mass update</button>
+        <button type="button" className="padm-mu-btn" onClick={setAllMoq} disabled={dirtyCount > 0 || saving} title="Ubah minimal order semua produk sekaligus"><PackageCheck size={17} /> Minimal order semua</button>
         <button className="primary" onClick={openNew}><Plus size={17} /> Tambah produk</button>
       </div>
       {mass && <MassUpdate supabase={supabase} products={products} setProducts={setProducts} notify={notify} explain={explain} refreshSite={refreshSite} onClose={() => setMass(false)} />}
