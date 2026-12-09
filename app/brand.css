@@ -122,6 +122,10 @@ body .toko.toko .prose h2{ letter-spacing:-.015em; line-height:1.3 }
 /* service areas */
 .toko .v3-areas h2{ margin:0 0 var(--s-3) }
 .toko .v3-areas p{ max-width:80ch; margin:0; color:var(--ink-2) }
+.toko .v3-chips{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-2); margin:var(--s-4) 0 0; padding:0; list-style:none }
+.toko .v3-chips a{ display:inline-flex; align-items:center; min-height:40px; padding:0 16px; border:var(--bw) solid var(--line); border-radius:999px; background:#fff; color:var(--ink); font-size:.875rem; font-weight:var(--w-medium); text-decoration:none }
+.toko .v3-chips a:hover{ border-color:var(--brand); color:var(--brand) }
+.toko .v3-chips a.v3-chip-all{ border-color:transparent; background:none; padding:0 8px; color:var(--brand) }
 .toko .v3-links{ display:flex; flex-wrap:wrap; gap:var(--s-2) var(--s-5); margin:var(--s-4) 0 0; padding:0; list-style:none }
 .toko .v3-links a{ color:var(--brand); text-decoration:none; font-weight:var(--w-medium) }
 .toko .v3-links a:hover{ text-decoration:underline; text-underline-offset:3px }
