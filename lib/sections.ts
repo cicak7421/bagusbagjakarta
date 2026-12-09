@@ -60,27 +60,27 @@ export const defaultImage = (url = ''): SectionImage => ({ url, alt: '', pos: 't
 
 export const DEFAULT_HOWTO: HowSection = {
   enabled: true,
-  title: 'Pesan goodie bag lebih mudah dan terpercaya.',
-  subtitle: 'Dua cara pesan sesuai kebutuhan bisnis kamu, semuanya dibantu langsung oleh tim kami lewat WhatsApp.',
+  title: 'Dua cara pesan di sini.',
+  subtitle: 'Ambil yang sudah ada di gudang, atau minta dibuatkan dengan logo kamu. Dua-duanya bisa ditanyakan dulu lewat WhatsApp.',
   columns: 2,
   cards: [
-    { icon: 'package', title: 'Ready Stock.', text: 'Pilih produk, cek stok dan harga, lalu pesan langsung. Cocok untuk reseller dan kebutuhan yang butuh cepat.', link_label: 'Lihat katalog', link_url: '/#produk', image: null },
-    { icon: 'palette', title: 'Custom Branding.', text: 'Pasang logo, motif, dan ukuran sesuai brand kamu. Kami bantu dari konsultasi sampai pengiriman.', link_label: 'Lebih lanjut', link_url: '/#custom', image: null },
+    { icon: 'package', title: 'Ready stock', text: 'Pilih tas di katalog, lihat harga dan stoknya, lalu pesan. Paling pas kalau acaranya sudah dekat.', link_label: 'Lihat katalog', link_url: '/#produk', image: null },
+    { icon: 'palette', title: 'Custom logo', text: 'Kirim logo kamu, pilih tas dan warnanya. Kami bantu dari hitung harga sampai tasnya dikirim.', link_label: 'Lebih lanjut', link_url: '/#custom', image: null },
   ],
   image: null,
 };
 
 export const DEFAULT_CUSTOM: CustomSection = {
   enabled: true,
-  title: 'Pasang logo brand kamu di setiap tas.',
-  text: 'Dari pemilihan bahan sampai motif cetak, kami bantu ubah kebutuhan reseller, event, corporate, dan retail jadi produk siap produksi.',
+  title: 'Tas dengan logo kamu sendiri.',
+  text: 'Ceritakan acaranya dan berapa tas yang dibutuhkan. Bahan, ukuran, dan sablon kita tentukan bareng sampai cocok dengan budget.',
   checks: ['Custom ukuran', 'Custom motif', 'Private label'],
   columns: 4,
   steps: [
-    { title: 'Konsultasi', text: 'Ceritakan jenis tas, jumlah, dan tujuan penggunaannya.', image: null },
-    { title: 'Pilih spesifikasi', text: 'Bahan, ukuran, dan desain yang pas dengan budget kamu.', image: null },
-    { title: 'Produksi', text: 'Pesanan diproses sesuai spesifikasi yang disepakati.', image: null },
-    { title: 'Pengiriman', text: 'Goodie bag dikirim ke lokasi kamu.', image: null },
+    { title: 'Ngobrol dulu', text: 'Jenis tas, jumlah, dan tanggal acaranya.', image: null },
+    { title: 'Pilih bahan dan desain', text: 'Bahan, ukuran, dan posisi logo yang pas dengan budget.', image: null },
+    { title: 'Produksi', text: 'Dikerjakan sesuai yang sudah disepakati.', image: null },
+    { title: 'Kirim', text: 'Dikirim dari gudang Tangerang ke alamat kamu.', image: null },
   ],
   image: null,
 };
@@ -88,12 +88,12 @@ export const DEFAULT_CUSTOM: CustomSection = {
 export const DEFAULT_FAQ: FaqSection = {
   enabled: true,
   title: 'Pertanyaan sebelum order',
-  subtitle: 'Jawaban singkat seputar minimal order, custom, cara memesan, dan pembayaran.',
+  subtitle: 'Yang paling sering ditanyakan sebelum orang pesan.',
   open_first: false,
   items: [
     { q: 'Berapa minimal order goodie bag?', a: 'Ready stock bisa dipesan mulai {moq} pcs per produk. Angka pastinya tertulis di setiap halaman produk. Kalau butuh lebih sedikit, chat kami dulu di WhatsApp.', image: null },
-    { q: 'Apakah goodie bag bisa dicustom dengan logo dan motif?', a: 'Bisa. Spunbond, paperbag, dan coolerbag dapat disesuaikan ukuran, motif, dan logo brand kamu, termasuk untuk private label.', image: null },
-    { q: 'Bagaimana cara memesan?', a: 'Pilih produk, klik tombol WhatsApp, lalu tim kami membantu cek stok, harga, dan detail custom sampai pesanan disepakati.', image: null },
+    { q: 'Apakah goodie bag bisa dicustom dengan logo dan motif?', a: 'Bisa. Spunbond, paperbag, dan coolerbag bisa disablon logo, dan untuk jumlah besar ukuran serta motifnya juga bisa diatur.', image: null },
+    { q: 'Bagaimana cara memesan?', a: 'Pilih produk lalu masukkan ke keranjang, atau klik tombol WhatsApp kalau mau tanya dulu. Admin bantu cek stok, harga, dan ongkir.', image: null },
     { q: 'Bagaimana metode pembayarannya?', a: PAYMENT_TOKEN, image: null },
   ],
   image: null,

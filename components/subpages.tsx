@@ -76,7 +76,7 @@ export function AboutSection({ settings, total, minMoq, more = true }: { setting
   const wa = waLink(settings);
   const waText = formatWa(settings.whatsapp_number);
   return (
-    <section id="about" className="about2" aria-labelledby="about-title">
+    <section id="about" className="about2" aria-labelledby="about-title" data-reveal>
       <div className="container about2-grid">
         <div className="about2-brand">
           <div className="about2-logo"><LogoMark size={88} /></div>
@@ -91,15 +91,15 @@ export function AboutSection({ settings, total, minMoq, more = true }: { setting
         </div>
         <div className="about2-text">
           <p className="seclabel">Tentang kami</p>
-          <h2 id="about-title">Goodie bag rapi &amp; konsisten untuk setiap brand.</h2>
+          <h2 id="about-title">Tas kami keluar dari gudang sendiri di Tangerang.</h2>
           <p className="about2-lead">{settings.about}</p>
           <ul className="about2-points">
-            <li><span className="about2-ic"><PackageCheck size={20} aria-hidden="true" /></span><span><b>Ready stock</b>Supply rutin untuk reseller, event, dan retail.</span></li>
-            <li><span className="about2-ic"><PenLine size={20} aria-hidden="true" /></span><span><b>Custom branding</b>Logo, motif, dan ukuran sesuai kebutuhan brand.</span></li>
-            <li><span className="about2-ic"><MapPin size={20} aria-hidden="true" /></span><span><b>Gudang sendiri</b>Dikirim dari {settings.address}.</span></li>
+            <li><span className="about2-ic"><PackageCheck size={20} aria-hidden="true" /></span><span><b>Ready stock</b>Harga dan sisa stok tertulis di setiap produk.</span></li>
+            <li><span className="about2-ic"><PenLine size={20} aria-hidden="true" /></span><span><b>Sablon dan custom</b>Logo kamu dicetak di tas, ukuran dan motif bisa diatur.</span></li>
+            <li><span className="about2-ic"><MapPin size={20} aria-hidden="true" /></span><span><b>Dikirim dari gudang</b>{settings.address}, Tangerang.</span></li>
           </ul>
           <div className="about2-cta">
-            {more && <a className="btn btn-primary" href="/tentang-kami">Kenali kami <ArrowRight size={18} aria-hidden="true" /></a>}
+            {more && <a className="btn btn-primary" href="/tentang-kami">Cerita kami <ArrowRight size={18} aria-hidden="true" /></a>}
             {waText && <a className={more ? 'btn btn-outline' : 'btn btn-primary'} href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> <span className="num">{waText}</span></a>}
           </div>
         </div>
@@ -114,16 +114,16 @@ export function ContactSection({ settings, minMoq, headingLevel = 2 }: { setting
   const mapsUrl = safeUrl(settings.google_maps_url);
   const H = headingLevel === 1 ? 'h1' : 'h2';
   return (
-    <section id="kontak" className="kontak-band" aria-labelledby="kontak-title">
+    <section id="kontak" className="kontak-band" aria-labelledby="kontak-title" data-reveal>
       <div className="container kontak-grid">
         <div className="kontak-text">
           <p className="seclabel">Kontak</p>
-          <H id="kontak-title">Siap jadi partner supply kamu.</H>
-          <p className="kontak-lead">Untuk harga reseller, custom design, atau quantity besar, hubungi tim kami.</p>
+          <H id="kontak-title">Mau tanya dulu? Chat saja.</H>
+          <p className="kontak-lead">Kirim nama atau foto produknya, jumlah yang kamu butuh, dan kota tujuan. Kami bantu hitung harga sampai ongkirnya.</p>
           <ul className="kontak-facts">
             {minMoq > 0 && <li>Minimum order mulai {num(minMoq)} pcs per desain</li>}
             <li>Kirim ke seluruh Indonesia</li>
-            <li>Bisa custom logo, motif, dan ukuran</li>
+            <li>Logo, motif, dan ukuran bisa custom</li>
           </ul>
           <a className="btn btn-sun btn-lg" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Chat WhatsApp</a>
         </div>
