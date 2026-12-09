@@ -204,7 +204,7 @@ export function normalizeSections(raw: unknown): PageSections {
 export const fillTokens = (text: string, s: Pick<SiteSettings, 'payment_info'>) => text.split(PAYMENT_TOKEN).join(s.payment_info || '');
 
 /** Older FAQ answers saved in the database hard-coded the number ("mulai dari 50 pcs"); those are read as the {moq} token. */
-const LEGACY_MOQ = /mulai (dari )?d[d.]*s?pcs/gi;
+const LEGACY_MOQ = /mulai (dari )?\d[\d.]*\s?pcs/gi;
 
 /**
  * Replace {moq} / {{moq}} in every section text with the live catalog minimum order.
@@ -212,7 +212,7 @@ const LEGACY_MOQ = /mulai (dari )?d[d.]*s?pcs/gi;
  */
 export function fillSectionMoq(s: PageSections, moq: number | undefined): PageSections {
   const n = moq && moq > 0 ? moq.toLocaleString('id-ID') : 'sesuai halaman produk';
-  const f = (t: string) => t.replace(/{{?moq}?}/gi, n);
+  const f = (t: string) => t.replace(/\{\{?moq\}?\}/gi, n);
   return {
     howto: { ...s.howto, title: f(s.howto.title), subtitle: f(s.howto.subtitle), cards: s.howto.cards.map(c => ({ ...c, title: f(c.title), text: f(c.text) })) },
     custom: { ...s.custom, title: f(s.custom.title), text: f(s.custom.text), checks: s.custom.checks.map(f), steps: s.custom.steps.map(st => ({ ...st, title: f(st.title), text: f(st.text) })) },

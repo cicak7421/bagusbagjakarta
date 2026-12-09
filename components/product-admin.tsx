@@ -91,7 +91,7 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
     const now = Math.min(...products.map(p => p.min_order).filter(n => n > 0));
     const raw = window.prompt('Minimal order untuk SEMUA produk (pcs). Semua tulisan minimal order di website ikut berubah.', String(Number.isFinite(now) ? now : 15));
     if (raw === null) return;
-    const n = Math.floor(Number(raw.replace(/D/g, '')));
+    const n = Math.floor(Number(raw.replace(/\D/g, '')));
     if (!n || n < 1) return notify('Isi angka minimal 1.', 'error');
     setSaving(true);
     try {
