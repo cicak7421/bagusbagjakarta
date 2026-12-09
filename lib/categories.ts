@@ -13,7 +13,7 @@ export const categories = {
   spunbond: {
     name: 'Spunbond',
     h1: 'Goodie Bag Spunbond Custom',
-    title: 'Tas Spunbond Custom & Polos Ready Stock – Harga Grosir | Bagus-Bagus',
+    title: 'Jual Tas Spunbond Custom & Polos, Harga Grosir | Bagus-Bagus',
     desc: 'Tas spunbond ringan, kuat, dan bisa dipakai berulang. Cocok untuk goodie bag event, seminar, promosi brand, dan kebutuhan retail, lengkap dengan opsi sablon logo.',
     body: 'Spunbond adalah bahan kain non-woven yang ringan dan ekonomis, sehingga banyak dipilih untuk goodie bag dalam jumlah besar. Ukuran, warna, dan sablon bisa disesuaikan dengan identitas brand kamu. Untuk reseller, MOQ dan harga per pcs tertera jelas di setiap produk.',
     sections: [
@@ -38,8 +38,8 @@ export const categories = {
   paperbag: {
     name: 'Paperbag',
     h1: 'Paperbag Custom',
-    title: 'Paperbag Custom & Ready Stock – Harga Grosir | Bagus-Bagus',
-    desc: 'Paperbag dengan tampilan rapi dan premium untuk toko, hampers, souvenir, dan packaging brand. Ukuran dan desain bisa dicustom sesuai kebutuhan.',
+    title: 'Paper Bag Custom & Ready Stock, Harga Grosir | Bagus-Bagus',
+    desc: 'Paper bag custom dengan tampilan rapi dan premium untuk toko, hampers, souvenir, dan packaging brand. Ukuran dan desain bisa dicustom sesuai kebutuhan.',
     body: 'Paperbag memberi kesan profesional pada produk yang kamu jual atau bagikan. Cocok untuk toko fashion, kuliner, souvenir pernikahan, hingga hampers. Kamu bisa menyesuaikan ukuran, motif, dan logo agar kemasan memperkuat brand.',
     sections: [
       { h3: 'Paperbag untuk toko, hampers, dan souvenir', paras: [
@@ -63,8 +63,8 @@ export const categories = {
   coolerbag: {
     name: 'Coolerbag',
     h1: 'Coolerbag Custom',
-    title: 'Coolerbag Custom & Ready Stock – Harga Grosir | Bagus-Bagus',
-    desc: 'Coolerbag untuk membawa makanan dan minuman tetap dingin. Cocok untuk katering, frozen food, delivery, dan merchandise brand.',
+    title: 'Cooler Bag Custom & Ready Stock, Harga Grosir | Bagus-Bagus',
+    desc: 'Cooler bag custom untuk membawa makanan dan minuman tetap dingin. Cocok untuk katering, frozen food, delivery, dan merchandise brand.',
     body: 'Coolerbag banyak dipakai pelaku usaha kuliner, katering, dan toko frozen food untuk pengiriman maupun merchandise. Tersedia berbagai ukuran, dan tampilannya bisa disesuaikan dengan logo atau motif brand kamu.',
     sections: [
       { h3: 'Coolerbag untuk usaha kuliner dan frozen food', paras: [
