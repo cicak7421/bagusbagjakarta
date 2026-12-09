@@ -146,6 +146,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
             {[...AREA_LINKS, ...AREA_LINKS_KOTA].map(a => <li key={a.href}><a href={a.href}>Goodie bag {a.label}</a></li>)}
             <li><a href="/goodie-bag-murah">Goodie bag murah</a></li>
             <li><a href="/tas-seminar-kit">Tas seminar kit</a></li>
+            <li><a href="/area-layanan">Semua area layanan</a></li>
           </ul>
         </section>
 

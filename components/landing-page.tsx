@@ -6,7 +6,7 @@ import { waLink } from '@/lib/wa';
 import { money } from '@/lib/format';
 import { siteUrl } from '@/lib/site';
 import { toCard, type CardProduct } from '@/lib/catalog';
-import { landingByPath, type LandingPageData } from '@/lib/landing-pages';
+import { ALL_AREA_LINKS, landingByPath, type LandingPageData } from '@/lib/landing-pages';
 import { ProductCard } from '@/components/product-card';
 import { CtaBand, ContactSection, PageHero, SABLON_TEXT, SablonPriceSection, SubPage } from '@/components/subpages';
 import { catalogMoq } from '@/components/site-chrome';
@@ -60,6 +60,8 @@ export async function LandingPage({ path }: { path: string }) {
   const count = (name: string) => products.filter(p => p.category === name).length;
   const faq = page.faq.map(([q, a]) => [f(q), f(a)] as const);
   const url = `${siteUrl}${path}`;
+  // Halaman area saling menautkan (halaman topik seperti /goodie-bag-murah tidak menampilkan blok ini)
+  const areas = ALL_AREA_LINKS.some(a => a.href === path) ? ALL_AREA_LINKS.filter(a => a.href !== path) : [];
 
   const jsonLd = [
     {
@@ -144,6 +146,16 @@ export async function LandingPage({ path }: { path: string }) {
           {page.related.map(r => <li key={r.href}><a href={r.href}>{r.label} <ArrowRight size={16} aria-hidden="true" /></a></li>)}
         </ul>
       </nav>
+
+      {areas.length > 0 && (
+        <nav className="container sec lp-related" aria-labelledby="lp-areas">
+          <h2 id="lp-areas">Goodie bag di kota lain</h2>
+          <ul>
+            {areas.map(a => <li key={a.href}><a href={a.href}>Goodie bag {a.label} <ArrowRight size={16} aria-hidden="true" /></a></li>)}
+            <li><a href="/area-layanan">Semua area layanan <ArrowRight size={16} aria-hidden="true" /></a></li>
+          </ul>
+        </nav>
+      )}
 
       <ContactSection settings={settings} minMoq={catalogMoq(products) ?? 0} />
       <CtaBand settings={settings} title={page.cta.title} text={page.cta.text} />

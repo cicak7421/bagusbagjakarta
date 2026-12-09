@@ -471,3 +471,6 @@ export const AREA_LINKS_KOTA: { href: string; label: string }[] = [
   { href: '/goodie-bag-medan', label: 'Medan' },
   { href: '/goodie-bag-makassar', label: 'Makassar' },
 ];
+
+/** Semua halaman area (Jabodetabek + kota lain), dipakai /area-layanan dan blok "kota lain" di tiap halaman area. */
+export const ALL_AREA_LINKS: { href: string; label: string }[] = [...AREA_LINKS, ...AREA_LINKS_KOTA];

@@ -258,6 +258,7 @@ export function SiteFooter({ settings, checkout = false, cta = true }: { setting
           <nav className="sfoot-area" aria-label="Area layanan">
             <h2>Area layanan</h2>
             {AREA_LINKS.map(a => <a key={a.href} href={a.href}>Goodie bag {a.label}</a>)}
+            <a href="/area-layanan">Semua area layanan</a>
           </nav>
           <nav className="sfoot-help" aria-label="Bantuan">
             <h2>Bantuan</h2>
