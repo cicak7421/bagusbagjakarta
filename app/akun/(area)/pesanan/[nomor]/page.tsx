@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { Check, CheckCircle2, ChevronRight, MessageCircle, Truck } from 'lucide-react';
 import { getSessionUser } from '@/lib/session';
-import { getData } from '@/lib/data';
+import { getShellData } from '@/lib/data';
 import { money } from '@/lib/format';
 import { safeUrl } from '@/lib/safe';
 import { optimizedSrc } from '@/lib/img';
@@ -38,7 +38,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const { data } = await supabase.from('orders').select(`${CUSTOMER_ORDER_COLUMNS},order_items(*)`).eq('order_number', nomor).eq('user_id', user.id).maybeSingle();
   if (!data) notFound();
   const o = normalizeOrder(data as unknown as Record<string, unknown>);
-  const { settings } = await getData();
+  const { settings } = await getShellData();
 
   const stepIndex = ORDER_STEPS.indexOf(o.status);
   const cancelled = o.status === 'cancelled';

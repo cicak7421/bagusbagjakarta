@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { ArrowRight, ChevronRight, Info, Package } from 'lucide-react';
-import { requireCustomer } from '@/lib/account';
+import { requireSession } from '@/lib/account';
 import { money } from '@/lib/format';
 import { categories } from '@/lib/categories';
 import { fmtDateTime, normalizeOrder, ORDER_STATUS_LABEL } from '@/lib/orders';
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Pesanan' };
 const num = (n: number) => n.toLocaleString('id-ID');
 
 export default async function OrdersPage() {
-  const { supabase, user } = await requireCustomer('/akun/pesanan');
+  const { supabase, user } = await requireSession('/akun/pesanan');
   const o = await supabase.from('orders').select('order_number,status,payment_status,total,created_at,order_items(product_name,qty)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50);
   const orders = (o.data ?? []).map(r => normalizeOrder(r as Record<string, unknown>));
   const notReady = !!o.error;

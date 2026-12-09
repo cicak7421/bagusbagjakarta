@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const LINKS = [
@@ -10,13 +11,16 @@ const LINKS = [
   { href: '/akun/keamanan', label: 'Keamanan' },
 ];
 
-/** Account section nav: a sidebar list on desktop, a scrollable tab row on phones. */
+/**
+ * Account section nav: a sidebar list on desktop, a scrollable tab row on phones.
+ * next/link: switching pages is a client-side navigation (prefetched), so the header and sidebar stay put.
+ */
 export default function AccountNav() {
   const path = usePathname();
   const active = (href: string) => (href === '/akun' ? path === '/akun' : path === href || path.startsWith(`${href}/`));
   return (
     <nav className="akun-nav" aria-label="Menu akun">
-      {LINKS.map(l => <a key={l.href} href={l.href} aria-current={active(l.href) ? 'page' : undefined}>{l.label}</a>)}
+      {LINKS.map(l => <Link key={l.href} href={l.href} prefetch aria-current={active(l.href) ? 'page' : undefined}>{l.label}</Link>)}
     </nav>
   );
 }

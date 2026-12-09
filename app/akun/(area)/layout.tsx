@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/session';
+import { loadProfileRow } from '@/lib/account';
 import AccountNav from '@/components/account-nav';
 import { LogoutButton } from '@/components/account-view';
 
@@ -10,8 +11,8 @@ import { LogoutButton } from '@/components/account-view';
 export default async function AccountAreaLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await getSessionUser();
   if (!supabase || !user) redirect('/akun/masuk');
-  const { data } = await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
-  const name = (data?.full_name as string | undefined)?.trim();
+  const row = await loadProfileRow(user.id);
+  const name = (row?.full_name as string | undefined)?.trim();
   return (
     <div className="akun">
       <aside className="akun-side">

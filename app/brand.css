@@ -330,3 +330,7 @@ body .toko.toko .prose h2{ letter-spacing:-.015em; line-height:1.3 }
 .toko .akun-orders-r{ display:grid; justify-items:end; gap:4px }
 .toko .akun .profileform{ max-width:560px }
 .toko .akun .orderlist{ border:0 }
+.toko .akun-loading{ display:grid; gap:var(--s-4) }
+.toko .akun-skel-h{ display:block; width:40%; height:36px; border-radius:var(--r-md) }
+.toko .akun-skel-p{ display:block; width:65%; height:18px; border-radius:var(--r-sm) }
+.toko .akun-skel-row{ display:block; height:44px; border-radius:var(--r-sm) }

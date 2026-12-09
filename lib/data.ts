@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { createPublicClient } from '@/lib/supabase/public';
 import type { Product, SiteSettings, VariantOption } from '@/lib/types';
@@ -74,3 +75,13 @@ export const getData = cache(async () => {
   const checkoutEnabled = live && settings.checkout_enabled === true;
   return { settings, products, sections, checkoutEnabled };
 });
+
+/**
+ * Settings + catalog minimum order for the shop chrome (header strip, footer) on dynamic per-user pages
+ * such as /akun. Cached across requests for 5 minutes so those pages don't re-read the whole catalog
+ * on every navigation. Contains public data only, never anything per user.
+ */
+export const getShellData = unstable_cache(async () => {
+  const { settings, products } = await getData();
+  return { settings, moq: catalogMoq(products), checkoutEnabled: settings.checkout_enabled === true && products.length > 0 };
+}, ['shell-data-v1'], { revalidate: 300, tags: ['public-data'] });
