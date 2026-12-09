@@ -21,3 +21,19 @@ What only the Supabase dashboard can do (no SQL needed, nothing here changes who
    URLs only `https://bagusbagus88.com/auth/callback`.
 7. **Check the admin list**: SQL Editor -> `select u.email from public.admin_users a join auth.users u on u.id = a.user_id;`
    Only the people who should manage the store must be listed.
+
+## Verifikasi 2 langkah (MFA) untuk admin
+
+**Cara pasang:** login admin → buka https://bagusbagus88.com/admin/keamanan → klik "Pasang verifikasi 2 langkah" →
+scan QR code dengan Google Authenticator / Authy → masukkan 6 angka → "Aktifkan". Setelah itu setiap login admin
+akan diminta kode 6 angka di halaman /admin/verifikasi.
+
+**Kalau HP hilang / aplikasi authenticator terhapus:**
+1. Buka dashboard Supabase → project BagusBag → Authentication → Users.
+2. Klik akun admin yang bersangkutan → bagian "Multi-Factor Authentication" / "Factors" → hapus (Delete) faktor TOTP-nya.
+3. Login admin lagi dengan password saja, lalu pasang ulang di /admin/keamanan dengan HP baru.
+Alternatif lewat SQL Editor (ganti emailnya):
+`delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'email-admin@contoh.com');`
+
+**Opsional, lebih ketat:** `supabase/admin-mfa-optional.sql` membuat database ikut mewajibkan kode (bukan hanya
+halaman admin). Jalankan hanya setelah SEMUA admin sudah memasang verifikasi 2 langkah.

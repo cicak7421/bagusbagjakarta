@@ -20,3 +20,17 @@ export function sameOrigin(request: Request) {
 }
 
 export const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+
+/**
+ * Admin check for route handlers: verified session, row in admin_users, and AAL2 when the admin has an authenticator.
+ * Returns the reason as an HTTP status when access is refused.
+ */
+export async function requireAdmin(): Promise<{ ok: true } | { ok: false; status: 401 | 403 }> {
+  const { supabase, user } = await getSessionUser();
+  if (!supabase || !user) return { ok: false, status: 401 };
+  const { data } = await supabase.from('admin_users').select('user_id').eq('user_id', user.id).maybeSingle();
+  if (!data) return { ok: false, status: 403 };
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return { ok: false, status: 403 };
+  return { ok: true };
+}

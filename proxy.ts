@@ -15,6 +15,7 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isAdminArea = pathname === '/admin' || pathname.startsWith('/admin/');
   const isAdminLogin = pathname === '/admin/login';
+  const isAdminVerify = pathname === '/admin/verifikasi';
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
@@ -57,9 +58,15 @@ export async function proxy(request: NextRequest) {
     const { data } = await supabase.from('admin_users').select('user_id').eq('user_id', user.id).maybeSingle();
     isAdmin = !!data;
   }
-  if (isAdminLogin) return user && isAdmin ? to('/admin') : harden(response);
-  if (!user) return to('/admin/login');
-  if (!isAdmin) return to('/admin/login?denied=1');
+  if (!user) return isAdminLogin ? harden(response) : to('/admin/login');
+  if (!isAdmin) return isAdminLogin ? harden(response) : to('/admin/login?denied=1');
+
+  // Two-step login: an admin who has a verified authenticator must be at AAL2 (code entered) for everything
+  // except the code page. Admins without an authenticator still get in (they see an enrol banner).
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const needsCode = aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2';
+  if (needsCode) return isAdminVerify ? harden(response) : to(`/admin/verifikasi?next=${encodeURIComponent(pathname + search)}`);
+  if (isAdminLogin || isAdminVerify) return to('/admin');
   return harden(response);
 }
 

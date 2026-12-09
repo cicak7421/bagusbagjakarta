@@ -115,3 +115,19 @@
   .agrid{ grid-template-columns:1fr }
   .padm-sort{ margin-left:0 }
 }
+
+/* ---------- two-step login (app/admin/keamanan, app/admin/verifikasi) ---------- */
+.mfa-banner{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; padding:12px 16px; border:1px solid #F5C26B; border-radius:8px; background:#FFFBEB; font-size:14px }
+.mfa-banner .primary{ flex:none; padding:8px 14px; color:#fff; text-decoration:none }
+.admin-sec{ max-width:640px; margin:0 auto; padding:32px 20px 64px; color:#111827 }
+.admin-sec h1{ font:800 24px/1.2 var(--font-body),sans-serif; margin:12px 0 6px }
+.admin-sec > .hint{ margin:0 0 16px }
+.admin-sec-back{ color:#1559D6; font-weight:600; text-decoration:none; font-size:14px }
+.mfa-steps{ margin:0 0 16px; padding-left:20px; display:grid; gap:6px }
+.mfa-form{ display:grid; gap:14px; justify-items:start }
+.mfa-form .afield{ width:min(260px,100%) }
+.mfa-qr{ width:200px; height:200px; border:1px solid #E5E7EB; border-radius:8px; background:#fff }
+.mfa-secret{ word-break:break-all; user-select:all }
+.mfa-on{ margin:0 0 12px }
+.mfa-alt{ margin-top:16px; text-align:center }
+.admin-sec .saved,.admin-sec .error{ margin-top:12px }

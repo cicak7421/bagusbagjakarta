@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { NavLink, Product, SiteSettings } from '@/lib/types';
-import { LayoutDashboard, X, LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, X, LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye } from 'lucide-react';
 import BlogAdmin from '@/components/blog-admin';
 import OrdersAdmin from '@/components/orders-admin';
 import ChatAdmin from '@/components/chat-admin';
@@ -100,6 +100,8 @@ export default function AdminPanel() {
   // Filters handed over from the dashboard; the key remounts the list so the new filter applies.
   const [listInit, setListInit] = useState<{ orders: 'all' | OrderStatus; products: ProductStatusFilter; n: number }>({ orders: 'all', products: 'all', n: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
+  // Two-step login status for the banner (null = still checking)
+  const [mfaOn, setMfaOn] = useState<boolean | null>(null);
   const [settings, setSettings] = useState<SiteSettings>(demoSettings);
   // Salinan terakhir yang tersimpan, untuk menandai "Belum disimpan" di tab Pengaturan Website
   const [savedSite, setSavedSite] = useState('');
@@ -136,6 +138,7 @@ export default function AdminPanel() {
   const [sectionsDirty, setSectionsDirty] = useState(false);
   const { items: toasts, notify, dismiss } = useToasts();
   const [supabase] = useState(() => createClient());
+  useEffect(() => { supabase.auth.mfa.listFactors().then(({ data }) => setMfaOn(!!data?.totp?.some(f => f.status === 'verified'))).catch(() => setMfaOn(null)); }, [supabase]);
 
   useEffect(() => {
     (async () => {
@@ -288,6 +291,7 @@ export default function AdminPanel() {
           ))}
         </nav>
         <div className="adm-foot">
+          <a className="adm-item" href="/admin/keamanan"><ShieldCheck /><span>Keamanan login</span>{mfaOn === false && <i className="adm-dot" title="Verifikasi 2 langkah belum aktif" />}</a>
           <a className="adm-item" href="/" target="_blank" rel="noopener noreferrer"><ExternalLink /><span>Lihat Website</span></a>
           <button type="button" className="adm-item out" onClick={async () => { await supabase.auth.signOut(); location.href = '/admin/login'; }}><LogOut /><span>Logout</span></button>
         </div>
@@ -296,6 +300,12 @@ export default function AdminPanel() {
       {menuOpen && <button type="button" className="adm-scrim" aria-label="Tutup menu" onClick={() => setMenuOpen(false)} />}
 
       <section className="admincontent">
+        {mfaOn === false && (
+          <div className="mfa-banner" role="note">
+            <span><b>Verifikasi 2 langkah belum aktif.</b> Pasang sekarang supaya login admin butuh kode dari HP, bukan password saja.</span>
+            <a className="primary" href="/admin/keamanan">Pasang sekarang</a>
+          </div>
+        )}
         <header className="adm-head">
           <span className="kicker">CONTROL CENTER</span>
           <h1>{info.title}</h1>

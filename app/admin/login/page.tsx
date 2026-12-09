@@ -26,7 +26,9 @@ function LoginForm() {
       setLoading(false);
       return;
     }
-    location.href = '/admin';
+    // Admin with an authenticator: the code is asked on the next page (the server enforces it too)
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    location.href = aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2' ? '/admin/verifikasi' : '/admin';
   }
 
   return (
