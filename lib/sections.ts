@@ -60,25 +60,27 @@ export const defaultImage = (url = ''): SectionImage => ({ url, alt: '', pos: 't
 
 export const DEFAULT_HOWTO: HowSection = {
   enabled: true,
-  title: 'Dua cara pesan di sini.',
-  subtitle: 'Ambil yang sudah ada di gudang, atau minta dibuatkan dengan logo kamu. Dua-duanya bisa ditanyakan dulu lewat WhatsApp.',
+  title: 'Cara pesan',
+  subtitle: 'Bisa langsung checkout di website, atau tanya dulu lewat WhatsApp.',
   columns: 2,
   cards: [
-    { icon: 'package', title: 'Ready stock', text: 'Pilih tas di katalog, lihat harga dan stoknya, lalu pesan. Paling pas kalau acaranya sudah dekat.', link_label: 'Lihat katalog', link_url: '/#produk', image: null },
-    { icon: 'palette', title: 'Custom logo', text: 'Kirim logo kamu, pilih tas dan warnanya. Kami bantu dari hitung harga sampai tasnya dikirim.', link_label: 'Lebih lanjut', link_url: '/#custom', image: null },
+    { icon: 'package', title: 'Pilih produk', text: 'Cek harga per pcs, ukuran, dan sisa stok di halaman produk.', link_label: 'Lihat katalog', link_url: '/#produk', image: null },
+    { icon: 'card', title: 'Masukkan ke keranjang', text: 'Isi jumlahnya, minimal {moq} pcs per produk, lalu checkout.', link_label: '', link_url: '', image: null },
+    { icon: 'card', title: 'Bayar', text: 'Ongkir dihitung otomatis dari alamat kamu, lalu pilih cara bayar.', link_label: '', link_url: '', image: null },
+    { icon: 'truck', title: 'Dikirim dari gudang', text: 'Pesanan dikirim dari gudang Tangerang ke seluruh Indonesia.', link_label: '', link_url: '', image: null },
   ],
   image: null,
 };
 
 export const DEFAULT_CUSTOM: CustomSection = {
   enabled: true,
-  title: 'Tas dengan logo kamu sendiri.',
-  text: 'Ceritakan acaranya dan berapa tas yang dibutuhkan. Bahan, ukuran, dan sablon kita tentukan bareng sampai cocok dengan budget.',
-  checks: ['Custom ukuran', 'Custom motif', 'Private label'],
+  title: 'Sablon logo dan tas custom',
+  text: 'Logo bisa disablon di tas ready stock. Untuk pesanan besar, ukuran, motif, dan bahan juga bisa dibuat khusus (ukuran custom minimal 5.000 pcs). Kirim logo dan jumlahnya, kami hitungkan harganya.',
+  checks: ['Sablon logo', 'Custom ukuran', 'Custom motif', 'Custom bahan'],
   columns: 4,
   steps: [
-    { title: 'Ngobrol dulu', text: 'Jenis tas, jumlah, dan tanggal acaranya.', image: null },
-    { title: 'Pilih bahan dan desain', text: 'Bahan, ukuran, dan posisi logo yang pas dengan budget.', image: null },
+    { title: 'Kirim kebutuhan', text: 'Jenis tas, jumlah, logo, dan tanggal butuhnya.', image: null },
+    { title: 'Pilih bahan dan sablon', text: 'Bahan, ukuran, dan posisi logo disesuaikan budget.', image: null },
     { title: 'Produksi', text: 'Dikerjakan sesuai yang sudah disepakati.', image: null },
     { title: 'Kirim', text: 'Dikirim dari gudang Tangerang ke alamat kamu.', image: null },
   ],
@@ -87,13 +89,13 @@ export const DEFAULT_CUSTOM: CustomSection = {
 
 export const DEFAULT_FAQ: FaqSection = {
   enabled: true,
-  title: 'Pertanyaan sebelum order',
-  subtitle: 'Yang paling sering ditanyakan sebelum orang pesan.',
+  title: 'Pertanyaan yang sering masuk',
+  subtitle: '',
   open_first: false,
   items: [
-    { q: 'Berapa minimal order goodie bag?', a: 'Ready stock bisa dipesan mulai {moq} pcs per produk. Angka pastinya tertulis di setiap halaman produk. Kalau butuh lebih sedikit, chat kami dulu di WhatsApp.', image: null },
-    { q: 'Apakah goodie bag bisa dicustom dengan logo dan motif?', a: 'Bisa. Spunbond, paperbag, dan coolerbag bisa disablon logo, dan untuk jumlah besar ukuran serta motifnya juga bisa diatur.', image: null },
-    { q: 'Bagaimana cara memesan?', a: 'Pilih produk lalu masukkan ke keranjang, atau klik tombol WhatsApp kalau mau tanya dulu. Admin bantu cek stok, harga, dan ongkir.', image: null },
+    { q: 'Berapa minimal order?', a: 'Ready stock mulai {moq} pcs per produk. Untuk ukuran custom minimal 5.000 pcs.', image: null },
+    { q: 'Bisa sablon logo atau custom motif?', a: 'Bisa. Sablon logo bisa di spunbond, paperbag, dan coolerbag. Untuk pesanan besar, ukuran, motif, dan private label juga bisa diatur.', image: null },
+    { q: 'Bagaimana cara memesan?', a: 'Masukkan produk ke keranjang lalu checkout. Kalau mau tanya stok, harga, atau custom dulu, klik tombol WhatsApp.', image: null },
     { q: 'Bagaimana metode pembayarannya?', a: PAYMENT_TOKEN, image: null },
   ],
   image: null,

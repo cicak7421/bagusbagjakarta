@@ -147,7 +147,7 @@ export const SABLON_FAQ = {
   a: `Sablon logo ${SABLON_TEXT}. Rumusnya: Rp ${num(SABLON_PRICE)} × jumlah warna × jumlah sisi. Contoh: logo 2 warna di satu sisi = Rp ${num(SABLON_PRICE * 2)} per tas, ditambah harga tasnya. Harga akhir dikonfirmasi tim sesuai area sablon, jenis tas, dan jumlah pesanan.`,
 };
 
-const SABLON_EXAMPLES: [string, number, number][] = [
+export const SABLON_EXAMPLES: [string, number, number][] = [
   ['Logo 1 warna, 1 sisi', 1, 1],
   ['Logo 2 warna, 1 sisi', 2, 1],
   ['Logo 1 warna, 2 sisi', 1, 2],
