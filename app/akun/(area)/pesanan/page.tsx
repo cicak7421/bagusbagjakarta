@@ -1,45 +1,24 @@
-import { redirect } from 'next/navigation';
-import { ArrowRight, ChevronRight, Info, Package, UserRound } from 'lucide-react';
-import { getSessionUser } from '@/lib/session';
+import type { Metadata } from 'next';
+import { ArrowRight, ChevronRight, Info, Package } from 'lucide-react';
+import { requireCustomer } from '@/lib/account';
 import { money } from '@/lib/format';
 import { categories } from '@/lib/categories';
 import { fmtDateTime, normalizeOrder, ORDER_STATUS_LABEL } from '@/lib/orders';
 import { EmptyArt } from '@/components/site-chrome';
-import { EMPTY_PROFILE, LogoutButton, ProfileForm, type Profile } from '@/components/account-view';
 
+export const metadata: Metadata = { title: 'Pesanan' };
 const num = (n: number) => n.toLocaleString('id-ID');
 
-export default async function AccountPage() {
-  const { supabase, user } = await getSessionUser();
-  if (!supabase || !user) redirect('/akun/masuk');
-
-  const [p, o] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-    supabase.from('orders').select('order_number,status,payment_status,total,created_at,order_items(product_name,qty)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
-  ]);
-  const raw = (p.data ?? {}) as Record<string, unknown>;
-  // username hanya ikut kalau kolomnya sudah ada (supabase/usernames.sql)
-  const profile: Profile = { ...EMPTY_PROFILE, full_name: String(raw.full_name ?? ''), phone: String(raw.phone ?? ''), company: String(raw.company ?? ''), address: String(raw.address ?? ''), city: String(raw.city ?? ''), postal_code: String(raw.postal_code ?? ''), ...('username' in raw ? { username: (raw.username as string | null) ?? '' } : {}) };
+export default async function OrdersPage() {
+  const { supabase, user } = await requireCustomer('/akun/pesanan');
+  const o = await supabase.from('orders').select('order_number,status,payment_status,total,created_at,order_items(product_name,qty)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50);
   const orders = (o.data ?? []).map(r => normalizeOrder(r as Record<string, unknown>));
-  const notReady = !!o.error; // tabel pesanan belum dipasang
-
+  const notReady = !!o.error;
   return (
     <>
-      <header className="shophead accthead">
-        <div><h1>Akun saya</h1><p>{user.email}</p></div>
-        <LogoutButton />
-      </header>
-
-      <div className="acct">
-        <nav className="acctnav" aria-label="Menu akun">
-          <a href="#orders-title"><Package size={18} aria-hidden="true" /> Pesanan</a>
-          <a href="#profile-title"><UserRound size={18} aria-hidden="true" /> Data diri dan alamat</a>
-        </nav>
-
-        <div className="acctmain">
-          <section aria-labelledby="orders-title" className="acctsec">
-            <h2 id="orders-title">Pesanan saya</h2>
-            {notReady ? <p className="msg" role="status"><Info aria-hidden="true" /><span>Riwayat pesanan belum tersedia. Silakan coba lagi nanti.</span></p>
+      <header className="akun-head"><h1>Pesanan saya</h1><p>Status, pembayaran, dan pengiriman setiap pesanan.</p></header>
+      <section className="akun-card akun-card--flush">
+        {notReady ? <p className="msg" role="status"><Info aria-hidden="true" /><span>Riwayat pesanan belum tersedia. Silakan coba lagi nanti.</span></p>
               : orders.length === 0 ? (
                 <div className="emptystate">
                   <EmptyArt />
@@ -77,17 +56,7 @@ export default async function AccountPage() {
                   })}
                 </ul>
               )}
-          </section>
-
-          <section aria-labelledby="profile-title" className="acctsec">
-            <h2 id="profile-title">Data diri dan alamat</h2>
-            <p className="acctsec-sub">Dipakai untuk mengisi form checkout secara otomatis.</p>
-            <div className="boxed">
-              <ProfileForm userId={user.id} initial={profile} />
-            </div>
-          </section>
-        </div>
-      </div>
+      </section>
     </>
   );
 }

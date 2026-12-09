@@ -37,7 +37,7 @@ export default function PrivacyPage() {
           <p>Data disimpan di database dengan akses terbatas: setiap customer hanya bisa melihat datanya sendiri, dan seluruh koneksi ke website memakai HTTPS. Data pesanan disimpan selama diperlukan untuk keperluan layanan dan pencatatan usaha.</p>
 
           <h2>Hak kamu</h2>
-          <p>Kamu bisa mengubah data diri di halaman <a href="/akun">Akun saya</a>. Untuk meminta salinan atau penghapusan data, hubungi kami lewat WhatsApp di +{s.whatsapp_number.replace(/\D/g, '')}.</p>
+          <p>Kamu bisa mengubah data diri di halaman <a href="/akun/profil">Akun saya</a>. Untuk meminta salinan atau penghapusan data, hubungi kami lewat WhatsApp di +{s.whatsapp_number.replace(/\D/g, '')}.</p>
         </>
       )}
     </InfoPage>

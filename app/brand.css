@@ -283,3 +283,50 @@ body .toko.toko .prose h2{ letter-spacing:-.015em; line-height:1.3 }
 .toko .kontak-map{ position:relative; background:var(--surface-2) }
 .toko .kontak-map::before{ content:"Memuat peta lokasi…"; position:absolute; inset:0; display:grid; place-items:center; color:var(--mute); font-size:var(--fs-14) }
 .toko .kontak-map iframe{ position:relative; z-index:1 }
+
+/* ---------- Customer account area (app/akun/(area)) ---------- */
+.toko .akun{ display:grid; gap:var(--s-5); align-items:start; padding-block:var(--s-5) var(--s-7) }
+@media (min-width:900px){ .toko .akun{ grid-template-columns:240px minmax(0,1fr); gap:var(--s-7) } .toko .akun-side{ position:sticky; top:calc(var(--header-h) + 16px) } }
+.toko .akun-side{ display:grid; gap:var(--s-4) }
+.toko .akun-who{ display:grid; gap:2px; padding-bottom:var(--s-3); border-bottom:var(--bw) solid var(--line) }
+.toko .akun-who b{ font-size:var(--fs-16) }
+.toko .akun-who span{ font-size:var(--fs-13); color:var(--mute); overflow-wrap:anywhere }
+.toko .akun-nav{ display:grid; gap:2px }
+.toko .akun-nav a{ display:flex; align-items:center; min-height:44px; padding:0 var(--s-3); border-radius:var(--r-md); color:var(--ink-2); font-weight:var(--w-semi); text-decoration:none }
+.toko .akun-nav a:hover{ background:var(--surface-2); color:var(--ink) }
+.toko .akun-nav a[aria-current="page"]{ background:var(--brand-tint); color:var(--brand) }
+.toko .akun-out .btn{ width:100% }
+@media (max-width:899.98px){
+  .toko .akun-side{ gap:var(--s-3) }
+  .toko .akun-who{ display:flex; align-items:baseline; gap:var(--s-2); flex-wrap:wrap; border:0; padding:0 }
+  .toko .akun-nav{ display:flex; gap:var(--s-1); margin-inline:calc(var(--gutter) * -1); padding:0 var(--gutter); overflow-x:auto; scrollbar-width:none; border-bottom:var(--bw) solid var(--line) }
+  .toko .akun-nav::-webkit-scrollbar{ display:none }
+  .toko .akun-nav a{ flex:none; border-radius:0; border-bottom:2px solid transparent; margin-bottom:-1px }
+  .toko .akun-nav a[aria-current="page"]{ background:none; border-bottom-color:var(--brand) }
+  .toko .akun-out{ order:3 }
+  .toko .akun-out .btn{ width:auto }
+}
+.toko .akun-main{ display:grid; gap:var(--s-5); min-width:0 }
+.toko .akun-head h1{ margin:0 }
+.toko .akun-head p{ margin:var(--s-2) 0 0; color:var(--mute) }
+.toko .akun-head p a,.toko .akun-empty a{ color:var(--brand); font-weight:var(--w-semi) }
+.toko .akun-card{ display:grid; gap:var(--s-4); padding:var(--s-5); border:var(--bw) solid var(--line); border-radius:var(--r-md); background:#fff }
+.toko .akun-card--flush{ padding:var(--s-2) var(--s-5) }
+.toko .akun-card-head{ display:flex; align-items:baseline; justify-content:space-between; gap:var(--s-3) }
+.toko .akun-card-head h2{ margin:0; font-size:var(--fs-18) !important }
+.toko .akun-grid{ display:grid; gap:var(--s-5) }
+@media (min-width:900px){ .toko .akun-grid{ grid-template-columns:1fr 1fr } }
+.toko .akun-empty,.toko .akun-text{ margin:0; color:var(--ink-2) }
+.toko .akun-email{ font-size:var(--fs-14) }
+.toko .akun-dl{ display:grid; gap:var(--s-2); margin:0 }
+.toko .akun-dl > div{ display:grid; grid-template-columns:96px minmax(0,1fr); gap:var(--s-3) }
+.toko .akun-dl dt{ color:var(--mute); font-size:var(--fs-14) }
+.toko .akun-dl dd{ margin:0; overflow-wrap:anywhere }
+.toko .akun-orders{ margin:0; padding:0; list-style:none }
+.toko .akun-orders li + li{ border-top:var(--bw) solid var(--line) }
+.toko .akun-orders a{ display:flex; justify-content:space-between; gap:var(--s-3); padding:var(--s-3) 0; color:var(--ink); text-decoration:none }
+.toko .akun-orders a > span:first-child{ display:grid }
+.toko .akun-orders small{ color:var(--mute); font-size:var(--fs-13) }
+.toko .akun-orders-r{ display:grid; justify-items:end; gap:4px }
+.toko .akun .profileform{ max-width:560px }
+.toko .akun .orderlist{ border:0 }

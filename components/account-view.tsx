@@ -52,8 +52,11 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
   );
 }
 
-/** Data diri & alamat default (dipakai mengisi form checkout otomatis). */
-export function ProfileForm({ userId, initial }: { userId: string; initial: Profile }) {
+/**
+ * Profile form, split by page: `part="profile"` (username, name, phone, company) on /akun/profil,
+ * `part="address"` (default shipping address) on /akun/alamat. Only that part's columns are saved.
+ */
+export function ProfileForm({ userId, initial, part }: { userId: string; initial: Profile; part: 'profile' | 'address' }) {
   const [f, setF] = useState(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -67,13 +70,16 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
     e.preventDefault();
     if (busy) return;
     const phone = f.phone.replace(/[^\d+]/g, '');
-    if (phone && !/^\+?\d{8,15}$/.test(phone)) return setMsg({ ok: false, text: 'Nomor WhatsApp tidak valid.' });
-    if (f.postal_code && !/^\d{5}$/.test(f.postal_code.trim())) return setMsg({ ok: false, text: 'Kode pos harus 5 angka.' });
     const u = f.username ?? '';
-    if (hasUsername && u && usernameProblem(u)) return setMsg({ ok: false, text: usernameProblem(u) });
-    if (hasUsername && uname.state === 'taken') return setMsg({ ok: false, text: 'Username sudah dipakai. Coba yang lain.' });
+    if (part === 'profile') {
+      if (phone && !/^\+?\d{8,15}$/.test(phone)) return setMsg({ ok: false, text: 'Nomor WhatsApp tidak valid.' });
+      if (hasUsername && u && usernameProblem(u)) return setMsg({ ok: false, text: usernameProblem(u) });
+      if (hasUsername && uname.state === 'taken') return setMsg({ ok: false, text: 'Username sudah dipakai. Coba yang lain.' });
+    } else if (f.postal_code && !/^\d{5}$/.test(f.postal_code.trim())) return setMsg({ ok: false, text: 'Kode pos harus 5 angka.' });
     setBusy(true); setMsg(null);
-    const row = { id: userId, full_name: f.full_name.trim().slice(0, 80), phone, company: f.company.trim().slice(0, 80), address: f.address.trim().slice(0, 300), city: f.city.trim().slice(0, 60), postal_code: f.postal_code.trim(), updated_at: new Date().toISOString(), ...(hasUsername ? { username: u || null } : {}) };
+    const row: Record<string, unknown> = part === 'profile'
+      ? { id: userId, full_name: f.full_name.trim().slice(0, 80), phone, company: f.company.trim().slice(0, 80), updated_at: new Date().toISOString(), ...(hasUsername ? { username: u || null } : {}) }
+      : { id: userId, address: f.address.trim().slice(0, 300), city: f.city.trim().slice(0, 60), postal_code: f.postal_code.trim(), updated_at: new Date().toISOString() };
     const { error } = await createClient().from('profiles').upsert(row);
     setBusy(false);
     if (!error && hasUsername) setSavedU(u);
@@ -81,6 +87,7 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
   }
   return (
     <form onSubmit={save} className="form profileform">
+      {part === 'profile' && <>
       {hasUsername && (
         <label>Username<input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} placeholder="mis. tokobunga.jkt" value={f.username ?? ''} onChange={e => setF({ ...f, username: cleanUsername(e.target.value) })} />
           <UsernameHint u={f.username ?? ''} state={uname.state} /></label>
@@ -90,11 +97,14 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
         <label>Nomor WhatsApp<input type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="081234567890" value={f.phone} onChange={set('phone')} /></label>
       </div>
       <label><span>Perusahaan / toko <span className="opt-tag">(opsional)</span></span><input autoComplete="organization" maxLength={80} value={f.company} onChange={set('company')} /></label>
+      </>}
+      {part === 'address' && <>
       <label>Alamat pengiriman<textarea rows={3} autoComplete="street-address" maxLength={300} placeholder="Nama jalan, nomor, RT/RW, kelurahan, kecamatan" value={f.address} onChange={set('address')} /></label>
       <div className="form2 form2--city">
         <label>Kota / kabupaten<input autoComplete="address-level2" maxLength={60} value={f.city} onChange={set('city')} /></label>
         <label>Kode pos<input inputMode="numeric" autoComplete="postal-code" maxLength={5} value={f.postal_code} onChange={set('postal_code')} /></label>
       </div>
+      </>}
       <div className="formstatus" role="status">
         {msg && (
           <p className={msg.ok ? 'msg msg--ok' : 'msg msg--danger'}>
@@ -102,7 +112,41 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
           </p>
         )}
       </div>
-      <button className="btn btn-outline profileform-save" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" /> Menyimpan…</> : <><Save size={16} aria-hidden="true" /> Simpan data</>}</button>
+      <button className="btn btn-primary profileform-save" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" /> Menyimpan…</> : <><Save size={16} aria-hidden="true" /> {part === 'address' ? 'Simpan alamat' : 'Simpan profil'}</>}</button>
+    </form>
+  );
+}
+
+/** Change password: confirms the current password first, then sets the new one. */
+export function PasswordForm({ email }: { email: string }) {
+  const [cur, setCur] = useState(''); const [next, setNext] = useState(''); const [again, setAgain] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (next.length < 8) return setMsg({ ok: false, text: 'Password baru minimal 8 karakter.' });
+    if (next !== again) return setMsg({ ok: false, text: 'Ulangi password baru belum sama.' });
+    if (next === cur) return setMsg({ ok: false, text: 'Password baru harus berbeda dari yang lama.' });
+    setBusy(true); setMsg(null);
+    const sb = createClient();
+    const check = await sb.auth.signInWithPassword({ email, password: cur });
+    if (check.error) { setBusy(false); return setMsg({ ok: false, text: check.error.status === 429 ? 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.' : 'Password saat ini salah.' }); }
+    const { error } = await sb.auth.updateUser({ password: next });
+    setBusy(false);
+    if (error) return setMsg({ ok: false, text: /weak|should/i.test(error.message) ? 'Password terlalu lemah. Pakai gabungan huruf dan angka.' : 'Gagal mengganti password. Coba lagi.' });
+    setCur(''); setNext(''); setAgain('');
+    setMsg({ ok: true, text: 'Password berhasil diganti.' });
+  }
+  return (
+    <form onSubmit={save} className="form profileform">
+      <label>Password saat ini<input type="password" autoComplete="current-password" required value={cur} onChange={e => setCur(e.target.value)} /></label>
+      <label>Password baru<input type="password" autoComplete="new-password" required minLength={8} value={next} onChange={e => setNext(e.target.value)} /><small className="hintline">Minimal 8 karakter, gabungan huruf dan angka.</small></label>
+      <label>Ulangi password baru<input type="password" autoComplete="new-password" required minLength={8} value={again} onChange={e => setAgain(e.target.value)} /></label>
+      <div className="formstatus" role="status">
+        {msg && <p className={msg.ok ? 'msg msg--ok' : 'msg msg--danger'}>{msg.ok ? <CheckCircle2 aria-hidden="true" /> : <AlertCircle aria-hidden="true" />}<span>{msg.text}</span></p>}
+      </div>
+      <button className="btn btn-primary profileform-save" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" /> Menyimpan…</> : 'Ganti password'}</button>
     </form>
   );
 }

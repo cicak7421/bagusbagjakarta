@@ -62,7 +62,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
   return (
     <div className="orderpage">
-      <nav className="crumbs" aria-label="Breadcrumb"><a href="/akun">Akun saya</a><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{o.order_number}</span></nav>
+      <nav className="crumbs" aria-label="Breadcrumb"><a href="/akun/pesanan">Pesanan saya</a><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{o.order_number}</span></nav>
       {baru === '1' && paying && (
         <p className="msg msg--ok" role="status"><CheckCircle2 aria-hidden="true" /><span>Pesanan berhasil dibuat. Selesaikan pembayaran supaya pesanan langsung kami proses.</span></p>
       )}
