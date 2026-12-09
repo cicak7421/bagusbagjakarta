@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: { default: 'Akun saya', template: '%s
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const { settings, products } = await getData();
   return (
-    <StoreShell settings={settings} checkout moq={catalogMoq(products)}>
+    <StoreShell settings={settings} checkout moq={catalogMoq(products)} motion={false}>
       <main id="konten" className="container container--form flowpage">{children}</main>
     </StoreShell>
   );

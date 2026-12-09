@@ -7,7 +7,7 @@
    2. Homepage: hero, categories, product racks, band (cara pesan + custom),
       about, FAQ, areas, contact
    3. Product card
-   4. Scroll reveal
+   4. Scroll motion
    ===================================================================== */
 
 /* ---------- 1. Base ---------- */
@@ -189,10 +189,20 @@ body .toko.toko .prose h2{ font-weight:500; letter-spacing:-.015em; line-height:
   .toko .pc:hover .pc-img{ border-color:var(--line-strong) }
 }
 
-/* ---------- 4. Scroll reveal (components/reveal.tsx adds .rv to <html>) ---------- */
+/* ---------- 4. Scroll motion (components/reveal.tsx tags elements with data-rv and adds .rv to <html>) ----------
+   Uses the individual translate/scale properties so hover lifts (transform) keep working. */
 @media (prefers-reduced-motion:no-preference){
-  .rv .toko [data-reveal]{ opacity:0; transform:translateY(16px); transition:opacity .7s var(--ease),transform .7s var(--ease) }
-  .rv .toko [data-reveal].is-in{ opacity:1; transform:none }
+  .rv .toko [data-rv]{ opacity:0; transition:opacity .7s var(--ease) var(--rv-d,0ms),translate .7s var(--ease) var(--rv-d,0ms),scale .9s var(--ease) var(--rv-d,0ms),transform var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease) }
+  .rv .toko [data-rv=up]{ translate:0 22px }
+  .rv .toko [data-rv=media]{ translate:0 28px }
+  .rv .toko [data-rv=media] img{ scale:1.08; transition:scale 1.1s var(--ease) var(--rv-d,0ms),transform .6s var(--ease) }
+  .rv .toko [data-rv].is-in{ opacity:1; translate:none }
+  .rv .toko [data-rv=media].is-in img{ scale:1 }
+  /* hero collage parallax (desktop): --py goes 0 to 1 over the first screen of scrolling */
+  .toko [data-parallax] .bb-hero-pic img{ scale:1.06; translate:0 calc(var(--py,0) * 14px) }
+  .toko [data-parallax] .bb-hero-pic--2 img{ translate:0 calc(var(--py,0) * -18px) }
+  .toko [data-parallax] .bb-hero-pic--3 img{ translate:0 calc(var(--py,0) * 24px) }
+  .rv .toko [data-parallax] [data-rv].is-in img{ scale:1.06 }
 }
 
 /* ---------- Fixes after first visual pass ---------- */
@@ -225,3 +235,37 @@ body .toko.toko .prose h2{ font-weight:500; letter-spacing:-.015em; line-height:
 .toko .howcard::before{ content:none; display:none }
 .toko .about2-text h2{ font-size:clamp(30px,2.6vw + 16px,52px) }
 .toko .home .about2-stats{ display:none }   /* the same numbers already sit in the hero */
+
+/* ---------- 404 page (app/not-found.tsx) ---------- */
+.toko .nf{ padding-bottom:var(--s-7) }
+.toko .nf-hero{ display:flex; flex-direction:column; align-items:center; text-align:center; padding-top:clamp(40px,6vw,80px) }
+.toko .nf-art{ display:flex; align-items:center; gap:clamp(4px,1vw,12px); margin-bottom:var(--s-5); color:var(--brand) }
+.toko .nf-num{ font:400 clamp(96px,12vw,168px)/.9 var(--font-serif); letter-spacing:-.04em; color:var(--ink) }
+.toko .nf-bag{ width:clamp(72px,9vw,120px); height:auto; color:var(--sun); transform-origin:50% 8%; animation:nf-swing 2.6s var(--ease) .2s both }
+@keyframes nf-swing{ 0%{ transform:rotate(-14deg) } 30%{ transform:rotate(9deg) } 55%{ transform:rotate(-5deg) } 78%{ transform:rotate(2deg) } 100%{ transform:rotate(0) } }
+.toko .nf-hero h1{ margin:0; font-size:clamp(32px,2.8vw + 16px,56px); max-width:18ch }
+.toko .nf-lead{ margin:var(--s-4) 0 0; max-width:46ch; color:var(--ink-2); font-size:var(--fs-18) }
+.toko .nf-search{ display:flex; align-items:center; gap:var(--s-2); width:min(620px,100%); margin-top:var(--s-5); padding:6px 6px 6px var(--s-4); border:var(--bw-strong) solid var(--ink); border-radius:var(--r-md); background:var(--surface) }
+.toko .nf-search svg{ flex:none; color:var(--mute) }
+.toko .nf-search input{ flex:1; min-width:0; height:44px; border:0; background:none; font:var(--w-regular) var(--fs-16) var(--font-sans); color:var(--ink); outline:0 }
+.toko .nf-search:focus-within{ box-shadow:0 0 0 3px rgba(192,96,58,.25) }
+.toko .nf-search .btn{ min-height:44px; padding-inline:var(--s-5) }
+.toko .nf-actions{ display:flex; flex-wrap:wrap; justify-content:center; gap:var(--s-3); margin-top:var(--s-5) }
+.toko .nf-cat{ display:grid; gap:2px; padding:10px var(--s-4); border:var(--bw) solid var(--line-strong); border-radius:var(--r-md); background:var(--surface); color:var(--ink); text-align:left; text-decoration:none; transition:border-color var(--dur-1) var(--ease),transform var(--dur-1) var(--ease) }
+.toko .nf-cat b{ font-weight:var(--w-semi); line-height:1.2 }
+.toko .nf-cat span{ font-size:var(--fs-12); color:var(--mute) }
+.toko .nf-cat:hover{ border-color:var(--ink); transform:translateY(-2px) }
+.toko .nf-picks{ margin-top:clamp(56px,7vw,96px); padding-top:var(--s-6); border-top:var(--bw) solid var(--line) }
+.toko .nf-picks h2{ margin:0 0 var(--s-5); font-size:clamp(24px,1.4vw + 16px,34px) }
+.toko .nf-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--s-5) var(--s-4) }
+@media (min-width:900px){ .toko .nf-grid{ grid-template-columns:repeat(4,minmax(0,1fr)) } }
+.toko .nf-help{ margin-top:var(--s-6); color:var(--mute); text-align:center }
+.toko .nf-help a{ display:inline-flex; align-items:center; gap:6px; color:var(--ink); font-weight:var(--w-semi); text-decoration:underline; text-decoration-color:var(--sun); text-underline-offset:4px }
+@media (max-width:639.98px){ .toko .nf-actions .btn{ width:100%; justify-content:center } .toko .nf-cat{ flex:1 1 40% } }
+
+/* one-line footer */
+.toko .sfoot--mini{ margin-top:0; padding:var(--s-5) 0 calc(var(--s-5) + var(--bar-bottom)) }
+.toko .sfoot-mini{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s-3) var(--s-5); font-size:var(--fs-13); color:var(--mute) }
+.toko .sfoot.sfoot--mini .sfoot-mini nav{ display:flex; flex-direction:row; gap:var(--s-5); margin:0 }
+.toko .sfoot.sfoot--mini .sfoot-mini nav a{ padding:0; min-height:0; color:var(--ink-2); text-decoration:none }
+.toko .sfoot-mini nav a:hover{ color:var(--sun-strong) }

@@ -1,5 +1,4 @@
 import { ArrowRight, MapPin, MessageCircle } from 'lucide-react';
-import Reveal from '@/components/reveal';
 import type { Product, SiteSettings } from '@/lib/types';
 import { money } from '@/lib/format';
 import { waLink } from '@/lib/wa';
@@ -80,16 +79,16 @@ export default function Storefront({ settings, products, sections, checkout }: {
               <a className="btn btn-lg btn-outline" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Tanya lewat WhatsApp</a>
             </div>
             <dl className="bb-hero-facts">
-              <div><dt>Desain ready stock</dt><dd className="num">{num(total)}</dd></div>
-              {cheapest && <div><dt>Harga mulai</dt><dd className="num">{money(cheapest.price)}<small>/pcs</small></dd></div>}
-              {minMoq > 0 && <div><dt>Minimal order</dt><dd className="num">{num(minMoq)}<small> pcs</small></dd></div>}
+              <div><dt>Desain ready stock</dt><dd className="num"><span data-countup={total}>{num(total)}</span></dd></div>
+              {cheapest && <div><dt>Harga mulai</dt><dd className="num">Rp <span data-countup={cheapest.price}>{num(cheapest.price)}</span><small>/pcs</small></dd></div>}
+              {minMoq > 0 && <div><dt>Minimal order</dt><dd className="num"><span data-countup={minMoq}>{num(minMoq)}</span><small> pcs</small></dd></div>}
               {maxDiscount > 0 && <div><dt>Diskon grosir</dt><dd className="num">s.d. {maxDiscount}%</dd></div>}
             </dl>
           </div>
           {heroPics.length >= 3 ? (
-            <div className="bb-hero-art" aria-hidden="true">
+            <div className="bb-hero-art" aria-hidden="true" data-parallax>
               {heroPics.map((p, i) => (
-                <a key={p.id} className={`bb-hero-pic bb-hero-pic--${i + 1}`} href={`/produk/${p.slug}`} tabIndex={-1}>
+                <a key={p.id} className={`bb-hero-pic bb-hero-pic--${i + 1}`} href={`/produk/${p.slug}`} tabIndex={-1} {...(i === 0 ? { 'data-rv-skip': '' } : {})}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img {...responsiveImg(p.image, [384, 640, 828], i === 0 ? '(max-width: 899px) 60vw, 420px' : '(max-width: 899px) 40vw, 260px')} alt="" width={600} height={600} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" {...(i === 0 ? { fetchPriority: 'high' as const } : {})} />
                   {i === 0 && <span className="bb-hero-tag"><b>{p.name}</b><span className="num">{money(p.price)} /pcs</span></span>}
@@ -184,7 +183,6 @@ export default function Storefront({ settings, products, sections, checkout }: {
       </main>
 
       <PromoPopup promo={settings.promo_popup} />
-      <Reveal />
     </StoreShell>
   );
 }

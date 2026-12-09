@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Keranjang', robots: { index: false, 
 export default async function CartPage() {
   const { settings, products, checkoutEnabled } = await getData();
   return (
-    <StoreShell settings={settings} checkout={checkoutEnabled} bar={checkoutEnabled} moq={catalogMoq(products)}>
+    <StoreShell settings={settings} checkout={checkoutEnabled} bar={checkoutEnabled} moq={catalogMoq(products)} motion={false}>
       <main id="konten" className="container container--form flowpage">
         {checkoutEnabled ? <CartView art={<EmptyArt />} /> : (
           <>

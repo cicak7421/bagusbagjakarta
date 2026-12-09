@@ -9,6 +9,7 @@ import LiveChat from '@/components/live-chat';
 import { onlinePayReady } from '@/lib/payments';
 import { LOGO_BAG_PATH, LOGO_BB_PATH, LOGO_HANDLE_PATH } from '@/lib/logo';
 import { AREA_LINKS } from '@/lib/landing-pages';
+import Reveal from '@/components/reveal';
 
 /* =====================================================================
    Kerangka toko: logo, StoreShell (pembungkus .toko), header, footer,
@@ -100,18 +101,21 @@ export function WaFab({ settings }: { settings: SiteSettings }) {
  * - cta={false}    : footer tanpa baris ajakan dan tanpa jarak atas (beranda, menempel ke band Kontak).
  * - fab={false}    : tanpa tombol WhatsApp mengambang (checkout).
  * - bar            : halaman punya bar bawah di HP (.stickybar); menyetel --bar-bottom:72px.
+ * - motion         : scroll animations (components/reveal.tsx). Off for checkout, cart and account pages.
+ * - footer="min"   : one-line footer (404 page).
  */
-export function StoreShell({ settings, checkout = false, variant = 'full', search = true, active, moq, cta = true, fab = true, bar = false, children }: {
+export function StoreShell({ settings, checkout = false, variant = 'full', search = true, active, moq, cta = true, fab = true, bar = false, motion = variant !== 'min', footer = 'full', children }: {
   settings: SiteSettings; checkout?: boolean; variant?: 'full' | 'min'; search?: boolean; active?: string; moq?: number;
-  cta?: boolean; fab?: boolean; bar?: boolean; children: React.ReactNode;
+  cta?: boolean; fab?: boolean; bar?: boolean; motion?: boolean; footer?: 'full' | 'min'; children: React.ReactNode;
 }) {
   return (
     <div className={bar ? 'toko has-bar' : 'toko'}>
       <a className="skip" href="#konten">Lewati ke konten</a>
       <SiteHeader settings={settings} checkout={checkout} variant={variant} search={search} active={active} moq={moq} />
       {children}
-      <SiteFooter settings={settings} checkout={checkout} cta={cta} />
+      {footer === 'min' ? <MiniFooter settings={settings} /> : <SiteFooter settings={settings} checkout={checkout} cta={cta} />}
       {fab && <WaFab settings={settings} />}
+      {motion && <Reveal />}
     </div>
   );
 }
@@ -194,6 +198,19 @@ export function SiteHeader({ settings, checkout = false, variant = 'full', searc
         </div>
       </nav>
     </>
+  );
+}
+
+/** One-line footer for pages that should stay quiet (404). */
+function MiniFooter({ settings }: { settings: SiteSettings }) {
+  return (
+    <footer className="sfoot sfoot--mini">
+      <div className="container sfoot-mini">
+        <Brand />
+        <nav aria-label="Bantuan"><a href="/produk">Katalog</a><a href="/faq">FAQ</a><a href="/kontak">Kontak</a></nav>
+        <span>© {new Date().getFullYear()} {settings.company_name}</span>
+      </div>
+    </footer>
   );
 }
 
