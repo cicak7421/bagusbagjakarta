@@ -7,7 +7,7 @@ import MobileMenu from '@/components/mobile-menu';
 import HeaderActions from '@/components/header-actions';
 import LiveChat from '@/components/live-chat';
 import { onlinePayReady } from '@/lib/payments';
-import { LOGO_BAG_PATH, LOGO_BB_PATH, LOGO_HANDLE_PATH } from '@/lib/logo';
+import { LOGO_BB_PATH, LOGO_BB_TRANSFORM, LOGO_HANDLE_PATH, LOGO_TILE_PATH } from '@/lib/logo';
 import { AREA_LINKS } from '@/lib/landing-pages';
 import Reveal from '@/components/reveal';
 
@@ -18,16 +18,15 @@ import Reveal from '@/components/reveal';
    ===================================================================== */
 
 /**
- * Logo perusahaan: tas tote biru dengan monogram "BB" putih (sama dengan favicon app/icon.svg).
- * Warna bisa diganti lewat --logo-bg (tas) / --logo-fg (huruf).
+ * Company mark: blue rounded tile with a white bag handle and "BB" (same as the favicon, app/icon.svg).
+ * Colours can be overridden with --logo-bg (tile) / --logo-fg (handle and letters).
  */
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
     <svg className="logo-mark" viewBox="0 0 40 40" width={size} height={size} fill="none" aria-hidden="true" focusable="false">
-      <path d={LOGO_HANDLE_PATH} stroke="var(--logo-bg,#1559D6)" strokeWidth="3.4" strokeLinecap="round" />
-      <path d={LOGO_BAG_PATH} fill="var(--logo-bg,#1559D6)" />
-      <path d="M6.9 18.2h26.2" stroke="var(--logo-fg,#fff)" strokeOpacity=".35" strokeWidth="1" />
-      <path d={LOGO_BB_PATH} fill="var(--logo-fg,#fff)" fillRule="evenodd" />
+      <path d={LOGO_TILE_PATH} fill="var(--logo-bg,#1559D6)" />
+      <path d={LOGO_HANDLE_PATH} stroke="var(--logo-fg,#fff)" strokeWidth="3" strokeLinecap="round" />
+      <path d={LOGO_BB_PATH} transform={LOGO_BB_TRANSFORM} fill="var(--logo-fg,#fff)" fillRule="evenodd" />
     </svg>
   );
 }

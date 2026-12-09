@@ -66,7 +66,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
             </form>
             <div className="v3-cta">
               <a className="btn btn-primary" href="#produk">Lihat produk <ArrowRight size={16} aria-hidden="true" /></a>
-              <a className="btn btn-wa" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" /> Tanya lewat WhatsApp</a>
+              <a className="btn btn-wa" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" /> Chat WhatsApp</a>
             </div>
           </div>
           {intro.length === 4 && (
