@@ -1,0 +1,64 @@
+/* =====================================================================
+   app/admin/admin.css : admin panel in the store's visual system
+   (white surfaces, logo blue, one sans family, 8px radii, 1px borders, no gradients or glows).
+   Loaded by app/admin/layout.tsx after the global CSS; only restyles, no layout or data changes.
+   ===================================================================== */
+.admin{ --a-bg:#F5F7FA; --a-line:#E5E7EB; --a-line-2:#D1D5DB; --a-ink:#111827; --a-ink-2:#374151; --a-mute:#6B7280; --a-blue:#1559D6; --a-blue-2:#0E43A8; --a-tint:#EAF1FD; background:var(--a-bg); color:var(--a-ink) }
+
+/* sidebar: light, hairline, active item tinted */
+.admin > aside.adm-side{ background:#fff; border-right:1px solid var(--a-line); padding:16px 12px; gap:18px }
+.adm-brand{ border-bottom:1px solid var(--a-line); padding:4px 8px 16px }
+.adm-brand img{ width:34px; height:34px }
+.adm-brand b{ color:var(--a-ink); font-size:16px }
+.adm-brand small{ color:var(--a-mute) }
+.adm-group > span{ color:var(--a-mute); letter-spacing:.04em; font-size:11px }
+.adm-item{ color:var(--a-ink-2); border-radius:8px; padding:9px 10px }
+.adm-item:hover{ background:var(--a-bg); color:var(--a-ink) }
+.adm-item.sel{ background:var(--a-tint); color:var(--a-blue); box-shadow:none }
+.adm-foot{ border-top:1px solid var(--a-line) }
+.adm-item.out:hover{ background:#FEF2F2; color:#B91C1C }
+
+/* page head */
+.admincontent{ padding:28px 36px 64px }
+.adm-head .kicker{ display:none }
+.admincontent .adm-head h1{ font-size:24px; font-weight:800; letter-spacing:-.02em; margin:0 0 4px }
+.adm-desc{ color:var(--a-mute) }
+
+/* cards, fields, buttons */
+.acard{ border-radius:8px; border-color:var(--a-line); box-shadow:none }
+.acard-head{ padding:16px 20px; border-bottom-color:var(--a-line) }
+.acard-head h2{ font-size:16px }
+.acard-ic{ border-radius:8px; background:var(--a-tint); color:var(--a-blue) }
+.acard-body{ padding:18px 20px 20px }
+.acard-foot{ border-top-color:var(--a-line) }
+.admin :is(.afield,.navrow) :is(input:not([type=checkbox]):not([type=file]),textarea,select){ border-color:var(--a-line-2); border-radius:8px; padding:10px 12px }
+.admin :is(input:not([type=checkbox]):not([type=radio]),textarea,select):focus{ border-color:var(--a-blue); box-shadow:0 0 0 3px rgba(21,89,214,.15) }
+.atoggle{ border-radius:8px; background:var(--a-bg); border-color:var(--a-line) }
+.asubnav{ background:linear-gradient(var(--a-bg) 78%,rgba(245,247,250,0)) }
+.asubnav a{ border-radius:8px; border-color:var(--a-line) }
+.asubnav a:hover{ border-color:var(--a-blue); color:var(--a-blue) }
+.admin :is(.primary,button.primary){ background:var(--a-blue); border-color:var(--a-blue); border-radius:8px; box-shadow:none }
+.admin :is(.primary,button.primary):hover:not(:disabled){ background:var(--a-blue-2); border-color:var(--a-blue-2) }
+.navadd{ border-radius:8px }
+.navadd:hover:not(:disabled){ background:var(--a-bg); border-color:var(--a-line-2) }
+.admin .chip{ border-radius:6px }
+.admin .chip.on{ background:var(--a-tint); border-color:var(--a-blue); color:var(--a-blue) }
+
+/* tables and list rows */
+.admin .padm-table{ border-radius:8px; border-color:var(--a-line); box-shadow:none }
+.admin .padm-head{ position:sticky; top:0; z-index:2; background:#F9FAFB }
+.admin .padm-row{ border-color:var(--a-line) }
+.admin .padm-row:hover{ background:#FAFBFC }
+.admin .padm-savebar,.admin .asavebar{ border-radius:8px; box-shadow:0 8px 24px rgba(15,23,42,.12) }
+
+/* login page: plain, no gradient */
+.adminlogin{ background:var(--a-bg,#F5F7FA) }
+.loginbox{ border:1px solid #E5E7EB; border-radius:8px; box-shadow:none; padding:28px }
+.loginbox h1{ font-size:24px; margin:24px 0 4px }
+.loginbox .primary{ border-radius:8px }
+
+/* phones: sidebar becomes a top strip with horizontal nav */
+@media (max-width:900px){
+  .admincontent{ padding:20px 16px 64px }
+  .admin > aside.adm-side{ border-right:0; border-bottom:1px solid var(--a-line) }
+}
