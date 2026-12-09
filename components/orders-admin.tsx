@@ -83,10 +83,10 @@ function OrderCard({ o, supabase, notify, onSaved }: { o: Order; supabase: Supab
 }
 
 /** Tab "Pesanan" di panel admin: lihat, cari, dan proses pesanan. */
-export default function OrdersAdmin({ supabase, notify }: { supabase: SupabaseClient; notify: Notify }) {
+export default function OrdersAdmin({ supabase, notify, initialFilter = 'all' }: { supabase: SupabaseClient; notify: Notify; initialFilter?: 'all' | OrderStatus }) {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [missing, setMissing] = useState(false);
-  const [filter, setFilter] = useState<'all' | OrderStatus>('all');
+  const [filter, setFilter] = useState<'all' | OrderStatus>(initialFilter);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(false);
 

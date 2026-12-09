@@ -34,19 +34,25 @@ const blank = (): Product => ({
 });
 
 /** Stok yang ditampilkan di daftar: kalau ada stok per ukuran, jumlahkan. */
-const sizeStock = (p: Product) => (p.sizes ?? []).filter(s => typeof s.stock_qty === 'number');
+export const sizeStock = (p: Product) => (p.sizes ?? []).filter(s => typeof s.stock_qty === 'number');
 /** Stok efektif: total stok per ukuran kalau diatur per ukuran, kalau tidak stok utama. */
-const totalStock = (p: Product) => { const s = sizeStock(p); return s.length ? s.reduce((n, x) => n + (x.stock_qty ?? 0), 0) : p.stock_qty; };
+export const totalStock = (p: Product) => { const s = sizeStock(p); return s.length ? s.reduce((n, x) => n + (x.stock_qty ?? 0), 0) : p.stock_qty; };
 const money = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+/** Low stock = in stock but below LOW_FACTOR x minimum order (same rule as the storefront's "Sisa ... pcs" label). */
+export const LOW_FACTOR = 2;
+export const isLowStock = (p: Product) => { const s = totalStock(p); return s > 0 && s < LOW_FACTOR * Math.max(1, p.min_order); };
+export type ProductStatusFilter = 'all' | 'hidden' | 'out' | 'low';
+type SortKey = 'order' | 'name' | 'price' | 'stock';
 
 /**
  * Tab "Produk & Stok": daftar ringkas (harga, stok & tampil bisa diubah langsung lalu disimpan sekaligus)
  * + panel samping untuk menambah/mengedit detail produk.
  */
-export default function ProductAdmin({ supabase, products, setProducts, notify, upload, explain, refreshSite, globalTiers, onDirtyChange }: Props) {
+export default function ProductAdmin({ supabase, products, setProducts, notify, upload, explain, refreshSite, globalTiers, onDirtyChange, initialStatus = 'all' }: Props & { initialStatus?: ProductStatusFilter }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<'all' | Product['category']>('all');
-  const [status, setStatus] = useState<'all' | 'hidden' | 'out'>('all');
+  const [status, setStatus] = useState<ProductStatusFilter>(initialStatus);
+  const [sort, setSort] = useState<SortKey>('order');
   const [limit, setLimit] = useState(PAGE);
   // Perubahan cepat dari daftar (harga/stok/tampil), disimpan sekaligus
   const [edits, setEdits] = useState<Record<string, Partial<Product>>>({});
@@ -58,7 +64,7 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
   const dirtyCount = Object.keys(edits).length;
 
   useEffect(() => { onDirtyChange?.(dirtyCount > 0 || !!draft); }, [dirtyCount, draft, onDirtyChange]);
-  useEffect(() => { setLimit(PAGE); }, [q, cat, status]);
+  useEffect(() => { setLimit(PAGE); }, [q, cat, status, sort]);
 
   const view = (p: Product) => ({ ...p, ...edits[p.id] });
   const quick = (p: Product, d: Partial<Product>) => setEdits(e => {
@@ -73,6 +79,7 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
     all: products.length,
     hidden: products.filter(p => !p.is_active).length,
     out: products.filter(p => totalStock(p) <= 0).length,
+    low: products.filter(isLowStock).length,
   }), [products]);
 
   const list = useMemo(() => {
@@ -81,9 +88,10 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
       if (cat !== 'all' && p.category !== cat) return false;
       if (status === 'hidden' && p.is_active) return false;
       if (status === 'out' && totalStock(p) > 0) return false;
+      if (status === 'low' && !isLowStock(p)) return false;
       return !w || `${p.name} ${p.sku ?? ''} ${p.slug}`.toLowerCase().includes(w);
-    });
-  }, [products, q, cat, status]);
+    }).sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, 'id') : sort === 'price' ? a.price - b.price : sort === 'stock' ? totalStock(a) - totalStock(b) : a.sort_order - b.sort_order);
+  }, [products, q, cat, status, sort]);
 
   /** Set every product's minimum order at once. All site copy that mentions the minimum order follows this number. */
   async function setAllMoq() {
@@ -176,6 +184,8 @@ export default function ProductAdmin({ supabase, products, setProducts, notify, 
         ))}
         <span className="padm-sep" aria-hidden="true" />
         <button type="button" className={status === 'out' ? 'chip on warn' : 'chip'} onClick={() => setStatus(s => (s === 'out' ? 'all' : 'out'))}>Stok habis ({counts.out})</button>
+        <button type="button" className={status === 'low' ? 'chip on warn' : 'chip'} onClick={() => setStatus(s => (s === 'low' ? 'all' : 'low'))}>Stok menipis ({counts.low})</button>
+        <label className="padm-sort"><span>Urutkan</span><select value={sort} onChange={e => setSort(e.target.value as SortKey)}><option value="order">Urutan tampil</option><option value="name">Nama A-Z</option><option value="price">Harga termurah</option><option value="stock">Stok paling sedikit</option></select></label>
         <button type="button" className={status === 'hidden' ? 'chip on' : 'chip'} onClick={() => setStatus(s => (s === 'hidden' ? 'all' : 'hidden'))}>Disembunyikan ({counts.hidden})</button>
       </div>
 

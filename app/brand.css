@@ -270,3 +270,16 @@ body .toko.toko .prose h2{ letter-spacing:-.015em; line-height:1.3 }
   .toko .v3-intro .v3-cta .btn{ flex:1 1 0; padding-inline:12px }
   .toko .v3-lead{ font-size:var(--fs-16) }
 }
+
+/* ---------- Account pages: compact benefits panel ---------- */
+@media (min-width:900px){
+  .toko .authside{ align-content:start; align-self:center; gap:var(--s-4); padding:var(--s-6); background:var(--surface-2); border:var(--bw) solid var(--line); border-radius:var(--r-md); box-shadow:none }
+  .toko .authside-title{ max-width:none; font:var(--w-bold) 24px/1.25 var(--font-sans); letter-spacing:-.02em }
+  .toko .authside-list li{ padding:var(--s-3) 0; font-size:var(--fs-14) }
+  .toko .authside-list svg{ color:var(--brand) }
+}
+
+/* ---------- Contact map: reserved box with a placeholder until the lazy iframe loads ---------- */
+.toko .kontak-map{ position:relative; background:var(--surface-2) }
+.toko .kontak-map::before{ content:"Memuat peta lokasi…"; position:absolute; inset:0; display:grid; place-items:center; color:var(--mute); font-size:var(--fs-14) }
+.toko .kontak-map iframe{ position:relative; z-index:1 }

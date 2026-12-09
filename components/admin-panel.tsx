@@ -2,11 +2,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { NavLink, Product, SiteSettings } from '@/lib/types';
-import { LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye } from 'lucide-react';
+import { LayoutDashboard, X, LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye } from 'lucide-react';
 import BlogAdmin from '@/components/blog-admin';
 import OrdersAdmin from '@/components/orders-admin';
 import ChatAdmin from '@/components/chat-admin';
-import ProductAdmin from '@/components/product-admin';
+import ProductAdmin, { type ProductStatusFilter } from '@/components/product-admin';
+import AdminDashboard from '@/components/admin-dashboard';
+import type { OrderStatus } from '@/lib/orders';
 import { IMAGE_EXT, MAX_UPLOAD_BYTES, safeUrl } from '@/lib/safe';
 import { compressImage, formatBytes } from '@/lib/compress-image';
 import { demoSettings } from '@/lib/demo-settings';
@@ -22,9 +24,10 @@ import { TierRows } from '@/components/tier-editor';
 import { normalizeTiers } from '@/lib/discounts';
 import { defaultSections, normalizeSections, type PageSections } from '@/lib/sections';
 
-type Tab = 'orders' | 'chat' | 'site' | 'pages' | 'products' | 'blog';
+type Tab = 'home' | 'orders' | 'chat' | 'site' | 'pages' | 'products' | 'blog';
 const NAV: { group: string; items: { key: Tab; label: string; icon: ReactNode; title: string; desc: string }[] }[] = [
   { group: 'Toko', items: [
+    { key: 'home', label: 'Ringkasan', icon: <LayoutDashboard />, title: 'Ringkasan', desc: 'Pesanan dan stok yang perlu perhatian hari ini.' },
     { key: 'orders', label: 'Pesanan', icon: <ClipboardList />, title: 'Pesanan Masuk', desc: 'Pantau pembayaran dan proses pesanan dari pembeli.' },
     { key: 'chat', label: 'Live Chat', icon: <MessagesSquare />, title: 'Live Chat', desc: 'Balas pertanyaan pengunjung website secara langsung.' },
     { key: 'products', label: 'Produk & Stok', icon: <Package />, title: 'Katalog Produk', desc: 'Kelola produk, harga, varian, foto, dan stok.' },
@@ -48,7 +51,7 @@ const SITE_SECTIONS: { id: string; label: string; icon: ReactNode; keys: (keyof 
   { id: 'set-menu', label: 'Menu Navigasi', icon: <MenuIcon />, keys: ['nav_links'] },
   { id: 'set-kirim', label: 'Pengiriman', icon: <Truck />, keys: [] },
 ];
-const TABS: Tab[] = ['orders', 'chat', 'site', 'pages', 'products', 'blog'];
+const TABS: Tab[] = ['home', 'orders', 'chat', 'site', 'pages', 'products', 'blog'];
 
 /** Kartu pengaturan: ikon + judul + penjelasan singkat, lalu isinya. Hanya kartu sub-menu aktif yang tampil. */
 function Card({ id, cur, icon, title, desc, children }: { id: string; cur: string; icon: ReactNode; title: string; desc?: ReactNode; children: ReactNode }) {
@@ -93,7 +96,10 @@ export const refreshSite = () => { fetch('/api/revalidate', { method: 'POST' }).
 const NAV_SUGGESTIONS = ['/produk', '/custom', '/tentang-kami', '/faq', '/kontak', '/blog'];
 
 export default function AdminPanel() {
-  const [tab, setTab] = useState<Tab>('orders');
+  const [tab, setTab] = useState<Tab>('home');
+  // Filters handed over from the dashboard; the key remounts the list so the new filter applies.
+  const [listInit, setListInit] = useState<{ orders: 'all' | OrderStatus; products: ProductStatusFilter; n: number }>({ orders: 'all', products: 'all', n: 0 });
+  const [menuOpen, setMenuOpen] = useState(false);
   const [settings, setSettings] = useState<SiteSettings>(demoSettings);
   // Salinan terakhir yang tersimpan, untuk menandai "Belum disimpan" di tab Pengaturan Website
   const [savedSite, setSavedSite] = useState('');
@@ -116,7 +122,7 @@ export default function AdminPanel() {
     }
   }, [tab, sub]);
   const go = (t: Tab, s = sub) => {
-    setTab(t); setSub(s);
+    setTab(t); setSub(s); setMenuOpen(false);
     history.replaceState(null, '', `#${t}${t === 'site' ? `/${s}` : ''}`);
   };
   const [products, setProducts] = useState<Product[]>([]);
@@ -255,13 +261,17 @@ export default function AdminPanel() {
   const brandImg = safeUrl(settings.hero_image_url);
 
   return (
-    <main className="admin">
+    <main className={menuOpen ? 'admin menu-open' : 'admin'}>
       <aside className="adm-side">
         <div className="adm-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="" />
           <div><b>Bagus-Bagus</b><small>Panel Admin</small></div>
+          <button type="button" className="adm-menu-btn" aria-expanded={menuOpen} aria-controls="adm-drawer" onClick={() => setMenuOpen(o => !o)}>
+            {menuOpen ? <X size={20} /> : <MenuIcon size={20} />}<span>{menuOpen ? 'Tutup' : 'Menu'}</span>
+          </button>
         </div>
+        <div className="adm-drawer" id="adm-drawer">
         <nav className="adm-nav" aria-label="Menu admin">
           {NAV.map(g => (
             <div className="adm-group" key={g.group}>
@@ -281,7 +291,9 @@ export default function AdminPanel() {
           <a className="adm-item" href="/" target="_blank" rel="noopener noreferrer"><ExternalLink /><span>Lihat Website</span></a>
           <button type="button" className="adm-item out" onClick={async () => { await supabase.auth.signOut(); location.href = '/admin/login'; }}><LogOut /><span>Logout</span></button>
         </div>
+        </div>
       </aside>
+      {menuOpen && <button type="button" className="adm-scrim" aria-label="Tutup menu" onClick={() => setMenuOpen(false)} />}
 
       <section className="admincontent">
         <header className="adm-head">
@@ -292,7 +304,11 @@ export default function AdminPanel() {
 
         {/* Live Chat selalu terpasang (disembunyikan saja) supaya status ONLINE & notifikasi chat tetap jalan saat admin membuka menu lain */}
         <div hidden={tab !== 'chat'}><ChatAdmin supabase={supabase} notify={notify} active={tab === 'chat'} /></div>
-        {tab === 'orders' ? <OrdersAdmin supabase={supabase} notify={notify} /> : tab === 'chat' ? null : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
+        {tab === 'home' ? (
+          <AdminDashboard supabase={supabase} products={products}
+            openOrders={f => { setListInit(x => ({ ...x, orders: f, n: x.n + 1 })); go('orders'); }}
+            openProducts={f => { setListInit(x => ({ ...x, products: f, n: x.n + 1 })); go('products'); }} />
+        ) : tab === 'orders' ? <OrdersAdmin key={`o${listInit.n}`} supabase={supabase} notify={notify} initialFilter={listInit.orders} /> : tab === 'chat' ? null : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
           <SectionsAdmin sections={sections} onChange={s => { setSections(s); setSectionsDirty(true); }} upload={f => upload(f, 'sections', 'tombol "Simpan perubahan" di bawah')} onSave={saveSections} saving={busy === 'sections'} dirty={sectionsDirty} />
         ) : tab === 'site' ? (
           <div className="siteset">
@@ -401,7 +417,7 @@ export default function AdminPanel() {
             </div>
           </div>
         ) : (
-          <ProductAdmin supabase={supabase} products={products} setProducts={setProducts} notify={notify} upload={upload} explain={explain} refreshSite={refreshSite} globalTiers={normalizeTiers(settings.qty_discounts)} onDirtyChange={setProductsDirty} />
+          <ProductAdmin key={`p${listInit.n}`} initialStatus={listInit.products} supabase={supabase} products={products} setProducts={setProducts} notify={notify} upload={upload} explain={explain} refreshSite={refreshSite} globalTiers={normalizeTiers(settings.qty_discounts)} onDirtyChange={setProductsDirty} />
         )}
       </section>
       <Toasts items={toasts} dismiss={dismiss} />
