@@ -9,6 +9,8 @@
  * Token yang diganti saat render: {moq} = minimum order terkecil, {sablon} = teks harga sablon,
  * {alamat} = alamat gudang dari Admin, {mulai} = harga termurah di katalog.
  */
+import { landingPagesKota } from '@/lib/landing-pages-kota';
+
 export type LandingBlock = { h2: string; paras: string[]; list?: string[] };
 export type LandingPageData = {
   path: string;
@@ -32,7 +34,7 @@ export type LandingPageData = {
   service: { name: string; type: string; areaServed?: string[] };
 };
 
-const AREA_TITLE = (kota: string) => `Goodie Bag Custom ${kota} – Supplier Ready Stock & Sablon Logo | Bagus-Bagus`;
+const AREA_TITLE = (kota: string) => `Goodie Bag ${kota} – Custom Sablon Logo & Ready Stock | Bagus-Bagus`;
 
 export const landingPages: LandingPageData[] = [
   {
@@ -50,6 +52,12 @@ export const landingPages: LandingPageData[] = [
         paras: [
           'Di Jakarta, goodie bag paling sering dipesan untuk acara kantor: rapat kerja, peluncuran produk, pelatihan karyawan, sampai family gathering. Kantor di kawasan Sudirman, Thamrin, Kuningan, dan SCBD biasanya butuh tas yang rapi untuk tamu dan peserta, sementara perusahaan di kawasan industri Pulogadung atau Cakung lebih sering memesan dalam jumlah besar untuk karyawan.',
           'Selain kantor, permintaan juga datang dari panitia seminar di hotel dan gedung pertemuan, sekolah yang menyiapkan perlengkapan siswa baru atau wisuda, kampus, komunitas, serta pelaku UMKM yang butuh tas belanja bermerek untuk toko dan bazar. Untuk semua kebutuhan itu, kamu bisa memilih tas spunbond yang ekonomis, paperbag yang terlihat premium, atau coolerbag untuk produk makanan dan minuman.',
+        ],
+      },
+      {
+        h2: 'Tas belanja pengganti kantong plastik',
+        paras: [
+          'Sejak Peraturan Gubernur DKI Jakarta Nomor 142 Tahun 2019, pusat perbelanjaan, toko swalayan, dan pasar rakyat di Jakarta wajib memakai kantong belanja ramah lingkungan. Tas spunbond dengan logo toko adalah pilihan yang ekonomis: kuat, bisa dipakai ulang, dan membuat merek kamu terlihat setiap kali tas dipakai.',
         ],
       },
       {
@@ -291,6 +299,7 @@ export const landingPages: LandingPageData[] = [
         paras: [
           'Bogor terkenal dengan usaha oleh-oleh dan kulinernya. Untuk usaha seperti ini, paperbag bermerek membuat produk terlihat layak dijadikan buah tangan, sedangkan coolerbag membantu menjaga produk dingin seperti frozen food, minuman, atau kue tertentu selama dibawa pulang pembeli.',
           'Sekolah dan pesantren di Bogor juga memesan goodie bag untuk wisuda, haflah, dan perlengkapan santri atau siswa baru.',
+          'Kota Bogor juga termasuk kota pertama yang melarang kantong plastik di toko modern lewat Peraturan Wali Kota Bogor Nomor 61 Tahun 2018. Tas spunbond dengan logo toko adalah pengganti yang ekonomis dan bisa dipakai ulang oleh pembeli.',
         ],
       },
       {
@@ -436,6 +445,8 @@ export const landingPages: LandingPageData[] = [
   },
 ];
 
+landingPages.push(...landingPagesKota);
+
 export const landingByPath = (path: string) => landingPages.find(p => p.path === path);
 
 /** Halaman area untuk tautan di beranda & footer. */
@@ -446,4 +457,17 @@ export const AREA_LINKS: { href: string; label: string }[] = [
   { href: '/goodie-bag-bekasi', label: 'Bekasi' },
   { href: '/goodie-bag-depok', label: 'Depok' },
   { href: '/goodie-bag-bogor', label: 'Bogor' },
+];
+
+/** Halaman kota di luar Jabodetabek (beranda & halaman area). */
+export const AREA_LINKS_KOTA: { href: string; label: string }[] = [
+  { href: '/goodie-bag-bandung', label: 'Bandung' },
+  { href: '/goodie-bag-karawang', label: 'Karawang' },
+  { href: '/goodie-bag-serang-cilegon', label: 'Serang & Cilegon' },
+  { href: '/goodie-bag-semarang', label: 'Semarang' },
+  { href: '/goodie-bag-yogyakarta', label: 'Jogja' },
+  { href: '/goodie-bag-surabaya', label: 'Surabaya' },
+  { href: '/goodie-bag-bali', label: 'Bali' },
+  { href: '/goodie-bag-medan', label: 'Medan' },
+  { href: '/goodie-bag-makassar', label: 'Makassar' },
 ];
