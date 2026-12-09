@@ -44,7 +44,7 @@ const cols = (n: number) => ({ '--cols': n }) as CSSProperties;
 
 export function HowtoSection({ s }: { s: HowSection }) {
   return (
-    <section id="carapesan" className="section howto" aria-labelledby="howto-title">
+    <section id="carapesan" className="section howto" aria-labelledby="howto-title" data-reveal>
       <div className="container">
         <MediaLayout image={s.image} align="center" className="secml">
           {(s.title || s.subtitle) && (
@@ -74,7 +74,7 @@ export function HowtoSection({ s }: { s: HowSection }) {
 
 export function CustomSectionView({ s, settings }: { s: CustomSection; settings: Parameters<typeof waLink>[0] }) {
   return (
-    <section id="custom" className="custom" aria-labelledby="custom-title">
+    <section id="custom" className="custom" aria-labelledby="custom-title" data-reveal>
       <div className="container">
         <MediaLayout image={s.image} align="center" className="secml">
           <div className="cz">
@@ -83,7 +83,7 @@ export function CustomSectionView({ s, settings }: { s: CustomSection; settings:
               {s.title && <h2 id="custom-title">{s.title}</h2>}
               {s.text && <p>{s.text}</p>}
               {s.checks.length > 0 && <ul className="checks">{s.checks.map(t => <li key={t}><Check size={16} aria-hidden="true" />{t}</li>)}</ul>}
-              <a className="primary czcta" href={waLink(settings)} target="_blank" rel="noopener noreferrer">Konsultasi custom via WhatsApp <MessageCircle size={18} aria-hidden="true" /></a>
+              <a className="primary czcta" href={waLink(settings)} target="_blank" rel="noopener noreferrer">Ngobrol soal custom <MessageCircle size={18} aria-hidden="true" /></a>
             </div>
             {s.steps.length > 0 && (
               <ol className="steps czsteps">
@@ -109,7 +109,7 @@ export function CustomSectionView({ s, settings }: { s: CustomSection; settings:
 
 export function FaqSectionView({ s, settings }: { s: FaqSection; settings: Pick<SiteSettings, 'payment_info'> }) {
   return (
-    <section id="faq" className="section faq" aria-labelledby="faq-title">
+    <section id="faq" className="section faq" aria-labelledby="faq-title" data-reveal>
       <div className="container">
         <MediaLayout image={s.image} align="center" className="secml">
           <div className="faqgrid">

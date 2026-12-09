@@ -1,10 +1,10 @@
-import { ArrowRight, BadgeCheck, MapPin, MessageCircle, PackageCheck, PenLine, QrCode, ShoppingBag } from 'lucide-react';
+import { ArrowRight, MapPin, MessageCircle } from 'lucide-react';
+import Reveal from '@/components/reveal';
 import type { Product, SiteSettings } from '@/lib/types';
 import { money } from '@/lib/format';
 import { waLink } from '@/lib/wa';
 import { responsiveImg } from '@/lib/img';
 import PromoPopup from '@/components/promo-popup';
-import HeroArt from '@/components/hero-art';
 import { CustomSectionView, FaqSectionView, HowtoSection } from '@/components/page-sections';
 import type { PageSections } from '@/lib/sections';
 import { StoreShell, catalogMoq, MIN_REAL_PRICE } from '@/components/site-chrome';
@@ -41,8 +41,11 @@ export default function Storefront({ settings, products, sections, checkout }: {
     .map(([slug, c]) => { const list = cards.filter(p => p.category === c.name); const pr = list.filter(p => p.price >= MIN_REAL_PRICE).map(p => p.price); return { slug, name: c.name, desc: c.desc, list, from: pr.length ? Math.min(...pr) : 0 }; })
     .filter(c => c.list.length);
 
-  // Foto dibagi supaya tidak ada produk yang tampil dua kali di beranda: rak, lalu ubin kategori, lalu Tentang.
-  const used = new Set<string>();
+  // Hero collage: one in-stock product photo per category (falls back to the abstract art when there are too few)
+  const heroPics = cats.map(c => c.list.find(p => p.image && p.price >= MIN_REAL_PRICE && !p.soldOut)).filter((p): p is NonNullable<typeof p> => !!p).slice(0, 3);
+
+  // Photos are shared out so no product shows twice on the homepage: hero, racks, then category tiles.
+  const used = new Set<string>(heroPics.map(p => p.id));
 
   const racks = cats
     .map(c => ({ ...c, items: c.list.filter(p => p.price > 0 && !p.soldOut && p.image && !used.has(p.id)).slice(0, 4) }))
@@ -57,11 +60,6 @@ export default function Storefront({ settings, products, sections, checkout }: {
     return { ...c, pics };
   });
 
-
-  // Judul hero: dua kata terakhir disorot
-  const titleWords = settings.hero_title.trim().split(/\s+/);
-  const titleTail = titleWords.slice(-2).join(' ');
-  const titleHead = titleWords.slice(0, -2).join(' ');
   const maxDiscount = normalizeTiers(settings.qty_discounts).reduce((m, t) => Math.max(m, t.percent), 0);
 
   const customOn = sections.custom.enabled;
@@ -71,108 +69,76 @@ export default function Storefront({ settings, products, sections, checkout }: {
       <main id="top" className="home">
         <span id="konten" tabIndex={-1} />
 
-        {/* ---------- Hero (panel gelap premium + tumpukan foto produk) ---------- */}
-        <section className="container hx" aria-labelledby="hero-title">
-          <div className="hx-panel hx-panel--art">
-            <div className="hx-copy">
-              <p className="hx-kicker"><span className="hx-dot" aria-hidden="true" />Supplier goodie bag untuk reseller, event &amp; corporate</p>
-              <h1 id="hero-title" className="hx-title">{titleHead}{titleHead && ' '}<span className="hx-hl">{titleTail}</span></h1>
-              <p className="hx-lead">{settings.hero_subtitle}</p>
-              <div className="hx-cta">
-                <a className="btn btn-lg hx-btn-main" href="/produk">Lihat katalog <ArrowRight size={18} aria-hidden="true" /></a>
-                <a className="btn btn-lg hx-btn-wa" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Konsultasi gratis</a>
-              </div>
-              <ul className="hx-trust" aria-label="Keunggulan">
-                <li><BadgeCheck size={16} aria-hidden="true" /> Custom logo &amp; motif</li>
-                <li><PackageCheck size={16} aria-hidden="true" /> Ready stock{minMoq > 0 ? `, min. ${num(minMoq)} pcs` : ''}</li>
-                <li><MapPin size={16} aria-hidden="true" /> Kirim se-Indonesia</li>
-              </ul>
-              <dl className="hx-stats">
-                <div><dt>Desain siap pesan</dt><dd className="num">{num(total)}+</dd></div>
-                {cheapest && <div><dt>Harga mulai</dt><dd className="num">{money(cheapest.price)}<em>/pcs</em></dd></div>}
-                <div><dt>Sablon logo mulai</dt><dd className="num">{money(SABLON_PRICE)}<em>/warna/sisi</em></dd></div>
-                {maxDiscount > 0 && <div><dt>Diskon grosir</dt><dd className="num">s.d. {maxDiscount}%</dd></div>}
-              </dl>
+        {/* ---------- Hero: copy on the left, a collage of real product photos on the right ---------- */}
+        <section className="container bb-hero" aria-labelledby="hero-title">
+          <div className="bb-hero-copy">
+            <p className="bb-eyebrow">Gudang goodie bag di Tangerang</p>
+            <h1 id="hero-title" className="bb-hero-title">{settings.hero_title}</h1>
+            <p className="bb-hero-lead">{settings.hero_subtitle}</p>
+            <div className="bb-hero-cta">
+              <a className="btn btn-lg btn-primary" href="/produk">Lihat katalog <ArrowRight size={18} aria-hidden="true" /></a>
+              <a className="btn btn-lg btn-outline" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Tanya lewat WhatsApp</a>
             </div>
-            <HeroArt />
+            <dl className="bb-hero-facts">
+              <div><dt>Desain ready stock</dt><dd className="num">{num(total)}</dd></div>
+              {cheapest && <div><dt>Harga mulai</dt><dd className="num">{money(cheapest.price)}<small>/pcs</small></dd></div>}
+              {minMoq > 0 && <div><dt>Minimal order</dt><dd className="num">{num(minMoq)}<small> pcs</small></dd></div>}
+              {maxDiscount > 0 && <div><dt>Diskon grosir</dt><dd className="num">s.d. {maxDiscount}%</dd></div>}
+            </dl>
           </div>
-        </section>
-
-        {/* ---------- Garis fakta ---------- */}
-        <div className="container">
-          <ul className="facts" aria-label="Keunggulan">
-            <li><PackageCheck size={20} aria-hidden="true" /><span>Stok tampil langsung per ukuran</span></li>
-            <li><BadgeCheck size={20} aria-hidden="true" /><span>Bisa custom logo, motif, ukuran</span></li>
-            <li><MapPin size={20} aria-hidden="true" /><span>Dikirim dari {settings.address}</span></li>
-            <li>
-              {qris ? <QrCode size={20} aria-hidden="true" /> : checkout ? <ShoppingBag size={20} aria-hidden="true" /> : <MessageCircle size={20} aria-hidden="true" />}
-              <span>{qris ? 'Bayar online: VA, QRIS, minimarket' : checkout ? 'Checkout di website' : 'Pesan dibantu lewat WhatsApp'}</span>
-            </li>
-          </ul>
-        </div>
-
-        {/* ---------- Kategori ---------- */}
-        {tiles.length > 0 && (
-          <section className="container sec" aria-labelledby="kategori-title">
-            <div className="sechead">
-              <div><p className="seclabel">Kategori</p><h2 id="kategori-title">Belanja per kategori</h2></div>
-            </div>
-            <div className="tiles" data-count={tiles.length + (customOn ? 1 : 0)}>
-              {tiles.map(c => (
-                <a className="tile" key={c.slug} href={`/kategori/${c.slug}`}>
-                  <div className="tile-ph">
-                    {c.pics[0] && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img className="tile-main" {...responsiveImg(c.pics[0].image, [384, 640, 828], '(max-width: 639px) 78vw, (max-width: 1199px) 45vw, 300px')} alt="" width={600} height={600} loading="lazy" decoding="async" />
-                    )}
-                    {c.pics.length > 1 && (
-                      <span className="tile-minis" aria-hidden="true">
-                        {c.pics.slice(1).map(p => (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <span className="tile-mini" key={p.id}><img {...responsiveImg(p.image, [256], '56px')} alt="" width={112} height={112} loading="lazy" decoding="async" /></span>
-                        ))}
-                      </span>
-                    )}
-                  </div>
-                  <div className="tile-body">
-                    <h3 className="h-serif">Goodie bag {c.name.toLowerCase()}</h3>
-                    <p className="tile-desc">{c.desc}</p>
-                    <p className="tile-fact num">{num(c.list.length)} desain{c.from > 0 && <> · mulai {money(c.from)} /pcs</>}</p>
-                    <span className="tile-go">Lihat {num(c.list.length)} desain <ArrowRight size={16} aria-hidden="true" /></span>
-                  </div>
+          {heroPics.length >= 3 ? (
+            <div className="bb-hero-art" aria-hidden="true">
+              {heroPics.map((p, i) => (
+                <a key={p.id} className={`bb-hero-pic bb-hero-pic--${i + 1}`} href={`/produk/${p.slug}`} tabIndex={-1}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img {...responsiveImg(p.image, [384, 640, 828], i === 0 ? '(max-width: 899px) 60vw, 420px' : '(max-width: 899px) 40vw, 260px')} alt="" width={600} height={600} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" {...(i === 0 ? { fetchPriority: 'high' as const } : {})} />
+                  {i === 0 && <span className="bb-hero-tag"><b>{p.name}</b><span className="num">{money(p.price)} /pcs</span></span>}
                 </a>
               ))}
-              {customOn && (
-                <a className="tile tile--custom" href="#custom">
-                  <div className="tile-ph">
-                    {/* Tas polos dengan area logo kosong: "tempat logo kamu" */}
-                    <span className="tile-art" aria-hidden="true">
-                      <svg viewBox="0 0 120 120" width="120" height="120" fill="none" focusable="false">
-                        <path d="M42 46V36a18 18 0 0 1 36 0v10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                        <path d="M27 44h66a5 5 0 0 1 5 4.5l4.4 50A9 9 0 0 1 93.4 108H26.6a9 9 0 0 1-9-9.5l4.4-50a5 5 0 0 1 5-4.5Z" fill="var(--surface)" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
-                        <rect x="38" y="58" width="44" height="34" rx="5" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" />
-                      </svg>
-                      <PenLine size={22} strokeWidth={1.75} />
-                    </span>
-                  </div>
-                  <div className="tile-body">
-                    <h3 className="h-serif">Custom logo dan ukuran</h3>
-                    <p className="tile-desc">Punya desain sendiri? Logo, motif, dan ukuran bisa disesuaikan.</p>
-                    <span className="tile-go">Lihat cara custom <ArrowRight size={16} aria-hidden="true" /></span>
-                  </div>
-                </a>
-              )}
             </div>
+          ) : null}
+        </section>
+
+        <p className="container bb-hero-note">
+          <span>Sablon logo mulai <b className="num">{money(SABLON_PRICE)}</b> per warna per sisi</span>
+          <span>{qris ? 'Bisa bayar QRIS, VA, atau di minimarket' : checkout ? 'Checkout langsung di website' : 'Pesan dibantu admin lewat WhatsApp'}</span>
+          <span>Kirim ke seluruh Indonesia</span>
+        </p>
+
+        {/* ---------- Categories: one wide tile and two narrow ones ---------- */}
+        {tiles.length > 0 && (
+          <section className="container sec bb-cats" aria-labelledby="kategori-title" data-reveal>
+            <div className="bb-head">
+              <h2 id="kategori-title">Pilih bahannya dulu</h2>
+              <p>Tiga jenis tas yang paling sering dipesan untuk acara, toko, dan kantor.</p>
+            </div>
+            <div className="bb-cat-grid" data-count={tiles.length}>
+              {tiles.map(c => (
+                <a className="bb-cat" key={c.slug} href={`/kategori/${c.slug}`}>
+                  <span className="bb-cat-ph">
+                    {c.pics[0] && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img {...responsiveImg(c.pics[0].image, [384, 640, 828], '(max-width: 639px) 90vw, (max-width: 1199px) 45vw, 560px')} alt="" width={600} height={600} loading="lazy" decoding="async" />
+                    )}
+                  </span>
+                  <span className="bb-cat-body">
+                    <span className="bb-cat-name">{c.name}</span>
+                    <span className="bb-cat-desc">{c.desc}</span>
+                    <span className="bb-cat-fact num">{num(c.list.length)} desain{c.from > 0 && <> · mulai {money(c.from)}/pcs</>} <ArrowRight size={16} aria-hidden="true" /></span>
+                  </span>
+                </a>
+              ))}
+            </div>
+            {customOn && <p className="bb-cats-more">Punya logo atau ukuran sendiri? <a href="#custom">Lihat cara pesan custom</a></p>}
           </section>
         )}
 
         {/* ---------- Produk: satu rak per kategori ---------- */}
-        <section id="produk" className="container sec" aria-labelledby="produk-title">
+        <section id="produk" className="container sec bb-racks" aria-labelledby="produk-title" data-reveal>
           <div className="sechead">
-            <div>
-              <p className="seclabel">Katalog</p>
-              <h2 id="produk-title">Produk siap pesan</h2>
-              <p className="secsub">Harga per pcs dan stok sudah tertera.</p>
+            <div className="bb-head">
+              <h2 id="produk-title">Ready stock di gudang</h2>
+              <p>Harga per pcs dan sisa stok tertulis di tiap produk.</p>
             </div>
             <a className="seclink" href="/produk">Lihat semua {num(total)} produk <ArrowRight size={16} aria-hidden="true" /></a>
           </div>
@@ -194,10 +160,18 @@ export default function Storefront({ settings, products, sections, checkout }: {
           <div className="rack-foot"><a className="btn btn-outline" href="/produk">Buka katalog lengkap <ArrowRight size={18} aria-hidden="true" /></a></div>
         </section>
 
+        <div className="bb-band">
+          {sections.howto.enabled && <HowtoSection s={sections.howto} />}
+          {customOn && <CustomSectionView s={sections.custom} settings={settings} />}
+        </div>
+
+        <AboutSection settings={settings} total={total} minMoq={minMoq} />
+
+        {sections.faq.enabled && <FaqSectionView s={sections.faq} settings={settings} />}
+
         {/* ---------- Area layanan (SEO lokal) ---------- */}
-        <section className="container sec areas" aria-labelledby="areas-title">
-          <p className="seclabel">Area layanan</p>
-          <h2 id="areas-title">Supplier goodie bag di Tangerang untuk Jabodetabek</h2>
+        <section className="container sec areas bb-areas" aria-labelledby="areas-title">
+                    <h2 id="areas-title">Supplier goodie bag di Tangerang untuk Jabodetabek</h2>
           <p>Bagus-Bagus adalah supplier goodie bag dengan gudang di Tangerang. Kami menyediakan tas spunbond, paperbag, dan coolerbag ready stock maupun custom sablon logo untuk kantor, sekolah, kampus, event, dan UMKM di Tangerang, Tangerang Selatan, Jakarta, Bekasi, Depok, dan Bogor, serta mengirim ke seluruh Indonesia.</p>
           <ul className="areas-links">
             {AREA_LINKS.map(a => <li key={a.href}><a href={a.href}><MapPin size={16} aria-hidden="true" /> Goodie bag {a.label}</a></li>)}
@@ -206,18 +180,11 @@ export default function Storefront({ settings, products, sections, checkout }: {
           </ul>
         </section>
 
-        {sections.howto.enabled && <HowtoSection s={sections.howto} />}
-
-        {customOn && <CustomSectionView s={sections.custom} settings={settings} />}
-
-        <AboutSection settings={settings} total={total} minMoq={minMoq} />
-
-        {sections.faq.enabled && <FaqSectionView s={sections.faq} settings={settings} />}
-
         <ContactSection settings={settings} minMoq={minMoq} />
       </main>
 
       <PromoPopup promo={settings.promo_popup} />
+      <Reveal />
     </StoreShell>
   );
 }
