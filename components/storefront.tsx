@@ -87,7 +87,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
             {minMoq > 0 && <div><dt>Minimal order</dt><dd className="num">{num(minMoq)} pcs per produk</dd></div>}
             <div><dt>Sablon logo</dt><dd className="num">{money(SABLON_PRICE)} per warna per sisi</dd></div>
             <div><dt>Gudang</dt><dd>{settings.address}, Tangerang</dd></div>
-            <div><dt>Pembayaran</dt><dd>{payOnline ? 'Transfer VA, QRIS, minimarket' : 'Dikonfirmasi admin'}</dd></div>
+            <div><dt>Pembayaran</dt><dd>{payOnline ? 'Virtual Account bank, QRIS' : 'Transfer bank, dikonfirmasi admin'}</dd></div>
           </dl>
         </div>
 
@@ -131,7 +131,7 @@ export default function Storefront({ settings, products, sections, checkout }: {
           <dl className="v3-ship-list">
             <div><dt>Dikirim dari</dt><dd>{settings.address}, Tangerang.{pickup && ' Bisa juga ambil sendiri di gudang.'}</dd></div>
             <div><dt>Ongkir</dt><dd>Dihitung otomatis saat checkout sesuai alamat dan kurir. Berat dihitung 30 g per pcs.</dd></div>
-            <div><dt>Pembayaran</dt><dd>{payOnline ? 'Virtual Account bank, QRIS, atau bayar di Indomaret dan Alfamart.' : settings.payment_info}</dd></div>
+            <div><dt>Pembayaran</dt><dd>{payOnline ? 'Virtual Account bank atau QRIS, terkonfirmasi otomatis.' : settings.payment_info}</dd></div>
             <div><dt>Jangkauan</dt><dd>Seluruh Indonesia. Untuk Jabodetabek lihat halaman area di bawah.</dd></div>
           </dl>
         </section>

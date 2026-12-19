@@ -8,7 +8,7 @@ import type { PaymentTx, PaymentTxStatus } from '@/lib/payment-sync';
  *   FINTAR_SECRET_KEY      API key dari dashboard Fintar (Developer). ft_test_... = Sandbox, ft_live_... = Live.
  *   FINTAR_WEBHOOK_SECRET  Signing secret endpoint webhook (Developer → Webhook). URL: https://DOMAIN/api/fintar/webhook
  *   FINTAR_TEST_EMAILS     Daftar email (pisah koma) akun yang boleh melihat opsi Fintar. Dipakai untuk demo/reviewer.
- *   FINTAR_PUBLIC          "true" = opsi Fintar tampil untuk SEMUA pembeli (hanya berlaku dengan key ft_live_).
+ *   FINTAR_PUBLIC          "false" = sembunyikan Fintar dari pembeli biasa walau key-nya ft_live_ (default: tampil).
  *
  * Selama key masih ft_test_ (sandbox), opsi Fintar HANYA tampil untuk email di FINTAR_TEST_EMAILS,
  * jadi pembeli sungguhan tidak pernah melihat pembayaran sandbox. Checkout DOKU tidak berubah.
@@ -21,13 +21,13 @@ export const fintarConfigured = () => /^ft_(test|live)_/.test(key());
 export const fintarIsTest = () => key().startsWith('ft_test_');
 export const FINTAR_PAYMENT_MINUTES = 60;
 
-/** Boleh bayar lewat Fintar? Sandbox: hanya akun tes. Live: hanya kalau FINTAR_PUBLIC=true (atau akun tes). */
+/** Boleh bayar lewat Fintar? Sandbox (ft_test_): hanya akun tes. Live (ft_live_): semua pembeli, kecuali FINTAR_PUBLIC=false. */
 export function fintarEnabledFor(email: string | null | undefined) {
   if (!fintarConfigured()) return false;
   const e = (email || '').trim().toLowerCase();
   const testers = (process.env.FINTAR_TEST_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
   if (e && testers.includes(e)) return true;
-  return !fintarIsTest() && process.env.FINTAR_PUBLIC === 'true';
+  return !fintarIsTest() && process.env.FINTAR_PUBLIC !== 'false';
 }
 
 type FintarTx = {

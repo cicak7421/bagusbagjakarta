@@ -6,7 +6,7 @@ import { getNavLinks, navAnchorProps } from '@/lib/nav';
 import MobileMenu from '@/components/mobile-menu';
 import HeaderActions from '@/components/header-actions';
 import LiveChat from '@/components/live-chat';
-import { onlinePayReady } from '@/lib/payments';
+import { onlineGateway, onlinePayReady } from '@/lib/payments';
 import { LOGO_BB_PATH, LOGO_BB_TRANSFORM, LOGO_HANDLE_PATH, LOGO_TILE_PATH } from '@/lib/logo';
 import { AREA_LINKS } from '@/lib/landing-pages';
 import Reveal from '@/components/reveal';
@@ -219,7 +219,7 @@ function MiniFooter({ settings }: { settings: SiteSettings }) {
 export function SiteFooter({ settings, checkout = false, cta = true }: { settings: SiteSettings; checkout?: boolean; cta?: boolean }) {
   const wa = waLink(settings);
   const waText = formatWa(settings.whatsapp_number);
-  const payFact = checkout && onlinePayReady() ? 'Pembayaran online aman lewat DOKU' : checkout ? 'Pembayaran dikonfirmasi admin' : 'Pemesanan lewat WhatsApp';
+  const payFact = checkout && onlinePayReady() ? `Pembayaran online aman lewat ${onlineGateway()}` : checkout ? 'Pembayaran dikonfirmasi admin' : 'Pemesanan lewat WhatsApp';
   return (
     <footer className={cta ? 'sfoot' : 'sfoot sfoot--flush'}>
       <div className="container">

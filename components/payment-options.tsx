@@ -1,7 +1,7 @@
 import { Landmark, MessageCircle, QrCode } from 'lucide-react';
 import { paymentMethods } from '@/lib/payments';
 
-/** Daftar metode bayar. Bayar online (DOKU) kalau aktif di server; kalau belum, transfer bank manual (dikonfirmasi admin). */
+/** Daftar metode bayar. Bayar online (Fintar, atau DOKU kalau dinyalakan) kalau aktif di server; kalau belum, transfer bank manual (dikonfirmasi admin). */
 export function PaymentOptions({ compact = false, qris = false, fintar = false }: { compact?: boolean; qris?: boolean; fintar?: boolean }) {
   return (
     <ul className={compact ? 'paylist compact' : 'paylist'} aria-label="Metode pembayaran">

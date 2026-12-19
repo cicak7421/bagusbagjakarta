@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSessionUser, noStore, sameOrigin } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createCheckout, dokuConfigured } from '@/lib/doku';
+import { dokuEnabled } from '@/lib/payments';
 import { isOrderNumber, ONLINE_PAY_MAX_AMOUNT } from '@/lib/orders';
 import { siteUrl } from '@/lib/site';
 import { createFintarCheckout, fintarEnabledFor } from '@/lib/fintar';
@@ -30,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
   const channel = body.channel;
   const info = channelInfo(channel);
   const admin = createAdminClient();
-  if (!admin || !dokuConfigured()) return json({ error: 'Pembayaran online belum aktif. Hubungi admin lewat WhatsApp.' }, 503);
+  if (!admin || !dokuConfigured() || !dokuEnabled()) return json({ error: 'Pembayaran online belum aktif. Transfer manual ke rekening di halaman pesanan, lalu konfirmasi ke admin lewat WhatsApp.' }, 503);
 
   // Dibaca dengan sesi customer → RLS menjamin ini pesanannya sendiri
   const { data: own } = await supabase.from('orders').select('id').eq('order_number', nomor).eq('user_id', user.id).maybeSingle();

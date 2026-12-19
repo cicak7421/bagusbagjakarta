@@ -38,7 +38,7 @@ export default async function CheckoutPage() {
             <p className="fs-count" aria-hidden="true">Langkah 2 dari 3</p>
           </div>
         </header>
-        <CheckoutForm profile={profile} email={user.email ?? ''} qris={onlinePayReady()} fintar={fintarEnabledFor(user.email)} shipLive={liveShippingReady()} pickup={shipSettings.pickup.enabled ? pickupOption(shipSettings) : null} art={<EmptyArt />} />
+        <CheckoutForm profile={profile} email={user.email ?? ''} qris={onlinePayReady() || fintarEnabledFor(user.email)} fintar={fintarEnabledFor(user.email)} shipLive={liveShippingReady()} pickup={shipSettings.pickup.enabled ? pickupOption(shipSettings) : null} art={<EmptyArt />} />
       </main>
     </StoreShell>
   );
