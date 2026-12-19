@@ -466,3 +466,25 @@
 .toko .fbill-row{ display:flex; align-items:center; justify-content:space-between; gap:var(--s-2); margin-bottom:var(--s-2) }
 .toko .fbill-row b{ font:var(--w-semi) var(--fs-18)/1.3 var(--font-sans); color:var(--ink); font-variant-numeric:tabular-nums; word-break:break-all }
 .toko .fbill-code{ letter-spacing:.04em }
+
+/* Pilihan bayar Fintar: 2 kartu besar + chip bank + rincian */
+.paytiles{display:grid;gap:10px}
+.paytile{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,background .15s,box-shadow .15s}
+.paytile:hover:not(:disabled){border-color:#c9d2e0}
+.paytile.on{border-color:var(--brand,#1a56db);background:var(--brand-tint,#eaf1fd);box-shadow:0 0 0 3px rgba(26,86,219,.12)}
+.paytile:disabled{opacity:.5;cursor:not-allowed}
+.paytile-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--brand-tint,#eaf1fd);color:var(--brand,#1a56db)}
+.paytile-text{display:grid;gap:3px;min-width:0}
+.paytile-text b{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:15px}
+.paytile-text small{font-size:12.5px;color:var(--muted);line-height:1.35}
+.paytile-tag{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e7f7ee;color:#137a43}
+.paytile-dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line)}
+.paytile.on .paytile-dot{border:6px solid var(--brand,#1a56db)}
+.paybanks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.paybank{padding:10px 6px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.paybank.on{border-color:var(--brand,#1a56db);background:var(--brand-tint,#eaf1fd);color:var(--brand,#1a56db)}
+.paysum{display:grid;gap:6px}
+.paysum-title{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.paytrust{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.paytrust li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2,#475467)}
+.paytrust svg{flex:none;color:#137a43}

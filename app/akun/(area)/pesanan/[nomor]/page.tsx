@@ -145,7 +145,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
         <aside className="orderside" aria-label="Pembayaran">
           {paying ? (
-            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} waPaidHref={waPaidHref} paymentInfo={MANUAL_BANK_INFO} shippingSet={shippingSet} activeChannel={activeChannel} fintar={fintar} fintarBill={fintarBill} sandbox={fintar && fintarIsTest()} />
+            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} waPaidHref={waPaidHref} paymentInfo={MANUAL_BANK_INFO} shippingSet={shippingSet} activeChannel={activeChannel} fintar={fintar} fintarBill={fintarBill} sandbox={fintar && fintarIsTest()} shipping={o.shipping_cost} pickup={o.courier === PICKUP_COURIER} />
           ) : (
             <div className="paypanel">
               <h2>Pembayaran</h2>
