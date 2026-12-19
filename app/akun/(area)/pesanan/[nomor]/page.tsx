@@ -7,6 +7,7 @@ import { money } from '@/lib/format';
 import { safeUrl } from '@/lib/safe';
 import { optimizedSrc } from '@/lib/img';
 import { dokuConfigured } from '@/lib/doku';
+import { fintarEnabledFor } from '@/lib/fintar';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { CopyButton } from '@/components/account-view';
 import PayPanel from '@/components/pay-panel';
@@ -43,7 +44,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const stepIndex = ORDER_STEPS.indexOf(o.status);
   const cancelled = o.status === 'cancelled';
   const overLimit = o.total > ONLINE_PAY_MAX_AMOUNT;
-  const qrisAvailable = o.payment_method === 'qris' && !overLimit && dokuConfigured() && !!createAdminClient();
+  // Akun tes Fintar (lib/fintar.ts) membayar lewat Fintar; pembeli lain tetap DOKU
+  const fintar = o.payment_method === 'qris' && fintarEnabledFor(user.email);
+  const qrisAvailable = o.payment_method === 'qris' && !overLimit && (dokuConfigured() || fintar) && !!createAdminClient();
   const waBase = `https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}?text=`;
   // Ongkir belum tercantum (mis. secret key belum dipasang) → customer minta total final ke admin dulu sebelum transfer
   const shippingSet = o.shipping_cost > 0 || o.courier === PICKUP_COURIER;
@@ -132,7 +135,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
         <aside className="orderside" aria-label="Pembayaran">
           {paying ? (
-            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} waPaidHref={waPaidHref} paymentInfo={settings.payment_info} shippingSet={shippingSet} activeChannel={activeChannel} />
+            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} waPaidHref={waPaidHref} paymentInfo={settings.payment_info} shippingSet={shippingSet} activeChannel={activeChannel} fintar={fintar} />
           ) : (
             <div className="paypanel">
               <h2>Pembayaran</h2>

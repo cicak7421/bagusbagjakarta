@@ -24,7 +24,15 @@ type Props = {
   waPaidHref?: string;
   /** Metode bayar dari tagihan DOKU yang sedang aktif (dari nomor tagihan). */
   activeChannel?: PayChannel | null;
+  /** Akun ini membayar lewat Fintar (gateway kedua, lihat lib/fintar.ts). Kalau true, hanya opsi Fintar yang tampil. */
+  fintar?: boolean;
 };
+
+type Ch = PayChannel | 'fintar';
+const FINTAR_CH = { id: 'fintar' as const, label: 'Fintar', desc: 'QRIS, Virtual Account, e-wallet, atau kartu di halaman bayar Fintar' };
+const feeOf = (c: Ch, total: number) => (c === 'fintar' ? 0 : serviceFee(c, total));
+const payOf = (c: Ch, total: number) => (c === 'fintar' ? Math.round(total) : amountToPay(c, total));
+const labelOf = (c: Ch) => (c === 'fintar' ? FINTAR_CH.label : channelInfo(c).label);
 
 const fmtLeft = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 /** Sisa waktu di bawah ini: lencana hitung mundur berubah jadi warna peringatan. */
@@ -39,8 +47,9 @@ export default function PayPanel(p: Props) {
   const [paid, setPaid] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const [channel, setChannel] = useState<PayChannel>(p.activeChannel ?? 'va');
-  const [activeCh, setActiveCh] = useState<PayChannel | null>(p.paymentStatus === 'pending' ? p.activeChannel ?? null : null);
+  const [channel, setChannel] = useState<Ch>(p.fintar ? 'fintar' : p.activeChannel ?? 'va');
+  const [activeCh, setActiveCh] = useState<Ch | null>(p.paymentStatus === 'pending' ? (p.fintar ? 'fintar' : p.activeChannel ?? null) : null);
+  const gw = p.fintar ? 'Fintar' : 'DOKU';
   const [picking, setPicking] = useState(false);
   const qrisTooBig = amountToPay('qris', p.total) > QRIS_MAX;
 
@@ -55,7 +64,7 @@ export default function PayPanel(p: Props) {
       const j = await res.json().catch(() => ({}));
       if (!res.ok) { setErr(j.error || 'Gagal membuka halaman pembayaran. Coba lagi sebentar lagi.'); return; }
       setQr(j.pay_url); setExpires(j.expires_at); setActiveCh(j.channel ?? channel); setPicking(false); setNow(Date.now());
-      // Langsung ke halaman bayar DOKU; setelah bayar, DOKU mengarahkan kembali ke halaman pesanan ini.
+      // Langsung ke halaman bayar gateway; setelah bayar, DOKU mengarahkan kembali ke halaman pesanan ini.
       location.assign(j.pay_url);
     } catch { setErr('Tidak bisa terhubung ke server. Cek koneksi internet lalu coba lagi.'); }
     finally { setBusy(false); }
@@ -133,18 +142,18 @@ export default function PayPanel(p: Props) {
           {activeCh && (
             <dl className="payfee">
               <div><dt>Total pesanan</dt><dd className="num">{money(p.total)}</dd></div>
-              <div><dt>Biaya layanan {channelInfo(activeCh).label}</dt><dd className="num">{money(serviceFee(activeCh, p.total))}</dd></div>
-              <div className="grand"><dt>Yang dibayar</dt><dd className="num">{money(amountToPay(activeCh, p.total))}</dd></div>
+              <div><dt>Biaya layanan {labelOf(activeCh)}</dt><dd className="num">{money(feeOf(activeCh, p.total))}</dd></div>
+              <div className="grand"><dt>Yang dibayar</dt><dd className="num">{money(payOf(activeCh, p.total))}</dd></div>
             </dl>
           )}
-          <p className="paynote">Halaman pembayaran DOKU{activeCh ? ` (${channelInfo(activeCh).label})` : ''} untuk pesanan ini masih aktif. Lanjutkan pembayaran, lalu halaman ini otomatis berubah setelah pembayaran diterima.</p>
+          <p className="paynote">Halaman pembayaran {gw}{activeCh && activeCh !== 'fintar' ? ` (${labelOf(activeCh)})` : ''} untuk pesanan ini masih aktif. Lanjutkan pembayaran, lalu halaman ini otomatis berubah setelah pembayaran diterima.</p>
           <p className={left < HURRY_MS ? 'badge big badge--warn qrtimer' : 'badge big qrtimer'} aria-live="off">
             <Clock size={16} aria-hidden="true" /><span>Berlaku <b className="num">{fmtLeft(left)}</b> lagi</span>
           </p>
           <a className="btn btn-primary btn-lg btn-block" href={qr!}><ExternalLink size={18} aria-hidden="true" /> Lanjutkan pembayaran</a>
           <ol className="paysteps">
-            <li>Ikuti petunjuk di halaman DOKU{activeCh === 'va' ? ' (pilih bank, lalu transfer ke nomor Virtual Account)' : activeCh === 'retail' ? ' (bawa kode bayar ke kasir Indomaret/Alfamart)' : activeCh === 'qris' ? ' (scan kode QR dari aplikasi e-wallet/m-banking)' : ''}.</li>
-            <li>Pastikan nominalnya <b className="num">{money(activeCh ? amountToPay(activeCh, p.total) : p.total)}</b>, lalu selesaikan pembayaran.</li>
+            <li>Ikuti petunjuk di halaman {gw}{activeCh === 'va' ? ' (pilih bank, lalu transfer ke nomor Virtual Account)' : activeCh === 'retail' ? ' (bawa kode bayar ke kasir Indomaret/Alfamart)' : activeCh === 'qris' ? ' (scan kode QR dari aplikasi e-wallet/m-banking)' : ''}.</li>
+            <li>Pastikan nominalnya <b className="num">{money(activeCh ? payOf(activeCh, p.total) : p.total)}</b>, lalu selesaikan pembayaran.</li>
             <li>Setelah berhasil, kamu kembali ke halaman ini dan status pesanan berubah menjadi <b>Sudah dibayar</b>.</li>
           </ol>
           <button type="button" className="linkbtn" onClick={() => setPicking(true)}>Ganti metode pembayaran</button>
@@ -155,7 +164,13 @@ export default function PayPanel(p: Props) {
             ? <p className="msg msg--warn"><AlertTriangle aria-hidden="true" /><span>Link pembayaran sebelumnya sudah kedaluwarsa. Klik tombol di bawah untuk membuat yang baru.</span></p>
             : <p className="paynote">Pilih metode pembayaran. Biaya layanan sesuai metode, pesanan terkonfirmasi otomatis.</p>}
           <div className="paychoice" role="radiogroup" aria-label="Metode pembayaran">
-            {PAY_CHANNELS.map(ch => {
+            {p.fintar ? (
+              <label className="paychoice-item on">
+                <input type="radio" name="paych" value="fintar" checked readOnly />
+                <span className="paychoice-text"><b>{FINTAR_CH.label}</b><small>{FINTAR_CH.desc}</small></span>
+                <span className="paychoice-fee"><small>Biaya layanan</small><b className="num">+{money(0)}</b></span>
+              </label>
+            ) : PAY_CHANNELS.map(ch => {
               const off = ch.id === 'qris' && qrisTooBig;
               return (
                 <label key={ch.id} className={`paychoice-item${channel === ch.id ? ' on' : ''}${off ? ' off' : ''}`}>
@@ -168,14 +183,14 @@ export default function PayPanel(p: Props) {
           </div>
           <dl className="payfee">
             <div><dt>Total pesanan</dt><dd className="num">{money(p.total)}</dd></div>
-            <div><dt>Biaya layanan {channelInfo(channel).label}</dt><dd className="num">{money(serviceFee(channel, p.total))}</dd></div>
-            <div className="grand"><dt>Total bayar</dt><dd className="num">{money(amountToPay(channel, p.total))}</dd></div>
+            <div><dt>Biaya layanan {labelOf(channel)}</dt><dd className="num">{money(feeOf(channel, p.total))}</dd></div>
+            <div className="grand"><dt>Total bayar</dt><dd className="num">{money(payOf(channel, p.total))}</dd></div>
           </dl>
           <button type="button" className="btn btn-primary btn-lg btn-block" onClick={create} disabled={busy}>
-            {busy ? <><span className="spin" aria-hidden="true" /> Membuka pembayaran…</> : qr && !picking ? <><RefreshCw size={18} aria-hidden="true" /> Buat link pembayaran baru</> : <><CreditCard size={18} aria-hidden="true" /> Bayar {money(amountToPay(channel, p.total))}</>}
+            {busy ? <><span className="spin" aria-hidden="true" /> Membuka pembayaran…</> : qr && !picking ? <><RefreshCw size={18} aria-hidden="true" /> Buat link pembayaran baru</> : <><CreditCard size={18} aria-hidden="true" /> Bayar {money(payOf(channel, p.total))}</>}
           </button>
           {picking && <button type="button" className="linkbtn" onClick={() => setPicking(false)}>Kembali ke pembayaran yang aktif</button>}
-          <p className="paynote"><ShieldCheck size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Pembayaran diproses oleh DOKU. Kami tidak menyimpan data kartu atau rekening kamu.</p>
+          <p className="paynote"><ShieldCheck size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Pembayaran diproses oleh {gw}. Kami tidak menyimpan data kartu atau rekening kamu.</p>
         </>
       )}
 
