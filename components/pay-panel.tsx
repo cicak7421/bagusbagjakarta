@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Clock, CreditCard, ExternalLink, Landmark, MessageCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { money } from '@/lib/format';
-import { amountToPay, channelInfo, PAY_CHANNELS, QRIS_MAX, serviceFee, type PayChannel } from '@/lib/fees';
+import { amountToPay, channelInfo, FINTAR_CHANNELS, FINTAR_VA_MIN, fintarFee, fintarInfo, isFintarMethod, PAY_CHANNELS, QRIS_MAX, serviceFee, type FintarMethod, type PayChannel } from '@/lib/fees';
 
 type Props = {
   orderNumber: string;
@@ -23,16 +23,17 @@ type Props = {
   /** Link WhatsApp berisi pesan "sudah transfer" untuk pesanan ini. */
   waPaidHref?: string;
   /** Metode bayar dari tagihan DOKU yang sedang aktif (dari nomor tagihan). */
-  activeChannel?: PayChannel | null;
+  activeChannel?: PayChannel | FintarMethod | null;
   /** Akun ini membayar lewat Fintar (gateway kedua, lihat lib/fintar.ts). Kalau true, hanya opsi Fintar yang tampil. */
   fintar?: boolean;
 };
 
-type Ch = PayChannel | 'fintar';
-const FINTAR_CH = { id: 'fintar' as const, label: 'Fintar', desc: 'QRIS, Virtual Account, e-wallet, atau kartu di halaman bayar Fintar' };
-const feeOf = (c: Ch, total: number) => (c === 'fintar' ? 0 : serviceFee(c, total));
-const payOf = (c: Ch, total: number) => (c === 'fintar' ? Math.round(total) : amountToPay(c, total));
-const labelOf = (c: Ch) => (c === 'fintar' ? FINTAR_CH.label : channelInfo(c).label);
+type Ch = PayChannel | FintarMethod;
+const feeOf = (c: Ch, total: number) => (isFintarMethod(c) ? fintarFee(c, total) : serviceFee(c, total));
+const payOf = (c: Ch, total: number) => (isFintarMethod(c) ? Math.round(total) + fintarFee(c, total) : amountToPay(c, total));
+const labelOf = (c: Ch) => (isFintarMethod(c) ? fintarInfo(c).label : channelInfo(c).label);
+/** Jenis metode (untuk petunjuk bayar), sama untuk DOKU dan Fintar. */
+const kindOf = (c: Ch | null) => (c === 'fintar_va' ? 'va' : c === 'fintar_qris' ? 'qris' : c);
 
 const fmtLeft = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 /** Sisa waktu di bawah ini: lencana hitung mundur berubah jadi warna peringatan. */
@@ -47,8 +48,8 @@ export default function PayPanel(p: Props) {
   const [paid, setPaid] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const [channel, setChannel] = useState<Ch>(p.fintar ? 'fintar' : p.activeChannel ?? 'va');
-  const [activeCh, setActiveCh] = useState<Ch | null>(p.paymentStatus === 'pending' ? (p.fintar ? 'fintar' : p.activeChannel ?? null) : null);
+  const [channel, setChannel] = useState<Ch>(p.activeChannel ?? (p.fintar ? 'fintar_qris' : 'va'));
+  const [activeCh, setActiveCh] = useState<Ch | null>(p.paymentStatus === 'pending' ? p.activeChannel ?? null : null);
   const gw = p.fintar ? 'Fintar' : 'DOKU';
   const [picking, setPicking] = useState(false);
   const qrisTooBig = amountToPay('qris', p.total) > QRIS_MAX;
@@ -146,13 +147,13 @@ export default function PayPanel(p: Props) {
               <div className="grand"><dt>Yang dibayar</dt><dd className="num">{money(payOf(activeCh, p.total))}</dd></div>
             </dl>
           )}
-          <p className="paynote">Halaman pembayaran {gw}{activeCh && activeCh !== 'fintar' ? ` (${labelOf(activeCh)})` : ''} untuk pesanan ini masih aktif. Lanjutkan pembayaran, lalu halaman ini otomatis berubah setelah pembayaran diterima.</p>
+          <p className="paynote">Halaman pembayaran {gw}{activeCh ? ` (${labelOf(activeCh)})` : ''} untuk pesanan ini masih aktif. Lanjutkan pembayaran, lalu halaman ini otomatis berubah setelah pembayaran diterima.</p>
           <p className={left < HURRY_MS ? 'badge big badge--warn qrtimer' : 'badge big qrtimer'} aria-live="off">
             <Clock size={16} aria-hidden="true" /><span>Berlaku <b className="num">{fmtLeft(left)}</b> lagi</span>
           </p>
           <a className="btn btn-primary btn-lg btn-block" href={qr!}><ExternalLink size={18} aria-hidden="true" /> Lanjutkan pembayaran</a>
           <ol className="paysteps">
-            <li>Ikuti petunjuk di halaman {gw}{activeCh === 'va' ? ' (pilih bank, lalu transfer ke nomor Virtual Account)' : activeCh === 'retail' ? ' (bawa kode bayar ke kasir Indomaret/Alfamart)' : activeCh === 'qris' ? ' (scan kode QR dari aplikasi e-wallet/m-banking)' : ''}.</li>
+            <li>Ikuti petunjuk di halaman {gw}{kindOf(activeCh) === 'va' ? ' (pilih bank, lalu transfer ke nomor Virtual Account)' : kindOf(activeCh) === 'retail' ? ' (bawa kode bayar ke kasir Indomaret/Alfamart)' : kindOf(activeCh) === 'qris' ? ' (scan kode QR dari aplikasi e-wallet/m-banking)' : ''}.</li>
             <li>Pastikan nominalnya <b className="num">{money(activeCh ? payOf(activeCh, p.total) : p.total)}</b>, lalu selesaikan pembayaran.</li>
             <li>Setelah berhasil, kamu kembali ke halaman ini dan status pesanan berubah menjadi <b>Sudah dibayar</b>.</li>
           </ol>
@@ -164,13 +165,16 @@ export default function PayPanel(p: Props) {
             ? <p className="msg msg--warn"><AlertTriangle aria-hidden="true" /><span>Link pembayaran sebelumnya sudah kedaluwarsa. Klik tombol di bawah untuk membuat yang baru.</span></p>
             : <p className="paynote">Pilih metode pembayaran. Biaya layanan sesuai metode, pesanan terkonfirmasi otomatis.</p>}
           <div className="paychoice" role="radiogroup" aria-label="Metode pembayaran">
-            {p.fintar ? (
-              <label className="paychoice-item on">
-                <input type="radio" name="paych" value="fintar" checked readOnly />
-                <span className="paychoice-text"><b>{FINTAR_CH.label}</b><small>{FINTAR_CH.desc}</small></span>
-                <span className="paychoice-fee"><small>Biaya layanan</small><b className="num">+{money(0)}</b></span>
-              </label>
-            ) : PAY_CHANNELS.map(ch => {
+            {p.fintar ? FINTAR_CHANNELS.map(ch => {
+              const off = ch.id === 'fintar_qris' ? payOf(ch.id, p.total) > QRIS_MAX : payOf(ch.id, p.total) < FINTAR_VA_MIN;
+              return (
+                <label key={ch.id} className={`paychoice-item${channel === ch.id ? ' on' : ''}${off ? ' off' : ''}`}>
+                  <input type="radio" name="paych" value={ch.id} checked={channel === ch.id} disabled={off} onChange={() => setChannel(ch.id)} />
+                  <span className="paychoice-text"><b>{ch.label}</b><small>{off ? (ch.id === 'fintar_qris' ? 'Tidak tersedia: maksimal Rp 10 juta' : 'Tidak tersedia: minimal Rp 10.000') : ch.desc}</small></span>
+                  <span className="paychoice-fee"><small>Biaya layanan</small><b className="num">+{money(feeOf(ch.id, p.total))}</b>{ch.id === 'fintar_qris' && <small>{ch.feeLabel}</small>}</span>
+                </label>
+              );
+            }) : PAY_CHANNELS.map(ch => {
               const off = ch.id === 'qris' && qrisTooBig;
               return (
                 <label key={ch.id} className={`paychoice-item${channel === ch.id ? ' on' : ''}${off ? ' off' : ''}`}>

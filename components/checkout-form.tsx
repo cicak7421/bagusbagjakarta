@@ -164,6 +164,7 @@ export default function CheckoutForm({ profile, email, qris = false, fintar = fa
               <dd>{ship.loading ? <span className="skel sums-skel" /> : ship.option ? money(shipCost) : <span className="badge">Pilih tujuan</span>}</dd>
             </div>
             <div className="grand"><dt>{qris ? 'Total pesanan' : 'Total bayar'}</dt><dd>{money(grand)}</dd></div>
+            {qris && fintar && <div className="sums-sub-note"><dt><small className="sums-sub">+ biaya layanan sesuai metode bayar (QRIS 0,7% + Rp 250/700 · VA Rp 5.000)</small></dt></div>}
             {qris && !fintar && <div className="sums-sub-note"><dt><small className="sums-sub">+ biaya layanan sesuai metode bayar (QRIS 0,777% · VA Rp 4.000 · minimarket Rp 5.000)</small></dt></div>}
           </dl>
           {err && <p className="msg msg--danger" id="co-err" role="alert"><AlertCircle aria-hidden="true" /><span>{err}</span></p>}

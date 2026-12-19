@@ -11,7 +11,7 @@ import { fintarEnabledFor } from '@/lib/fintar';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { CopyButton } from '@/components/account-view';
 import PayPanel from '@/components/pay-panel';
-import { channelFromRef } from '@/lib/fees';
+import { channelFromRef, fintarFromRef } from '@/lib/fees';
 import { PICKUP_COURIER } from '@/lib/shipping';
 import { BRAND } from '@/lib/site';
 import {
@@ -61,7 +61,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const paying = o.status === 'pending_payment';
   // Metode bayar tagihan DOKU yang aktif (huruf terakhir nomor tagihan). Dibaca server-side; customer tidak membaca payment_ref langsung.
   const adminDb = paying && qrisAvailable ? createAdminClient() : null;
-  const activeChannel = adminDb ? channelFromRef((await adminDb.from('orders').select('payment_ref').eq('id', o.id).maybeSingle()).data?.payment_ref) : null;
+  const activeRef = adminDb ? (await adminDb.from('orders').select('payment_ref').eq('id', o.id).maybeSingle()).data?.payment_ref : null;
+  // Tagihan Fintar hanya dianggap aktif untuk akun Fintar; DOKU untuk yang lain
+  const activeChannel = fintar ? fintarFromRef(activeRef) : channelFromRef(activeRef);
 
   return (
     <div className="orderpage">

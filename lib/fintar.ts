@@ -31,7 +31,7 @@ export function fintarEnabledFor(email: string | null | undefined) {
 }
 
 type FintarTx = {
-  id?: string; status?: string; amount?: number; external_id?: string | null; checkout_url?: string; expires_at?: string;
+  id?: string; status?: string; amount?: number; net?: number; fee?: number; fee_bearer?: string; external_id?: string | null; checkout_url?: string; expires_at?: string;
   livemode?: boolean; paid_at?: string | null; payment_request_id?: string;
   error?: { code?: string; message?: string } | string; message?: string;
 };
@@ -41,6 +41,8 @@ const headers = (extra: Record<string, string> = {}) => ({ Authorization: `Beare
 /** Buat halaman bayar Fintar. `ref` = nomor tagihan unik per percobaan (dipakai sebagai external_id & Idempotency-Key). */
 export async function createFintarCheckout(input: {
   ref: string; orderNumber: string; amount: number; returnUrl: string;
+  /** Kode metode Fintar yang boleh dipakai (mis. ['qris']). Biaya ditanggung pembeli (fee_bearer customer). */
+  methods: string[];
   items: { name: string; price: number; quantity: number; sku?: string }[];
   customer: { name: string; email: string; phone: string };
 }) {
@@ -63,7 +65,8 @@ export async function createFintarCheckout(input: {
     description: `BagusBag pesanan ${input.orderNumber}`.slice(0, 255),
     return_url: input.returnUrl,
     expires_in_minutes: FINTAR_PAYMENT_MINUTES,
-    fee_bearer: 'merchant',
+    payment_methods: input.methods,
+    fee_bearer: 'customer',
   });
   const res = await fetch(`${API}/v1/transactions`, {
     method: 'POST', body, cache: 'no-store', signal: AbortSignal.timeout(15000),
@@ -75,7 +78,7 @@ export async function createFintarCheckout(input: {
   const exp = data.expires_at ? new Date(data.expires_at) : null;
   const expiresAt = exp && !Number.isNaN(exp.getTime()) ? exp : new Date(Date.now() + FINTAR_PAYMENT_MINUTES * 60000);
   const err = typeof data.error === 'string' ? data.error : data.error ? `${data.error.code}: ${data.error.message}` : data.message;
-  return { ok, httpStatus: res.status, url: ok ? url! : null, id: data.id ?? null, expiresAt, errors: err ? [err] : [] };
+  return { ok, httpStatus: res.status, url: ok ? url! : null, id: data.id ?? null, expiresAt, amount: Number(data.amount) || amount, fee: Number(data.fee) || 0, errors: err ? [err] : [] };
 }
 
 const STATUS: Record<string, PaymentTxStatus> = { succeeded: 'paid', paid: 'paid', expired: 'expired', failed: 'failed', refunded: 'refunded' };
@@ -89,7 +92,8 @@ export async function getFintarStatus(id: string, ref: string): Promise<PaymentT
     const d = (await res.json()) as FintarTx;
     if (d.external_id !== ref) return null;
     const raw = String(d.status ?? '').toLowerCase();
-    return { ref, status: STATUS[raw] ?? 'pending', rawStatus: `fintar:${raw}${d.livemode === false ? ':sandbox' : ''}`, amount: Number(d.amount), transactionId: d.id ?? id, payload: d };
+    return { ref, status: STATUS[raw] ?? 'pending', rawStatus: `fintar:${raw}${d.livemode === false ? ':sandbox' : ''}`, // Biaya ditanggung pembeli: yang dicocokkan dengan total pesanan adalah net (yang diterima toko)
+    amount: Number(d.fee_bearer === 'customer' ? d.net : d.amount), transactionId: d.id ?? id, payload: d };
   } catch { return null; }
 }
 
@@ -114,8 +118,8 @@ export function verifyFintarWebhook(header: string | null, raw: string) {
   });
 }
 
-/** Nomor tagihan Fintar diakhiri huruf F, mis. BB-123456-ABC123-2F. */
-export const isFintarRef = (ref: string | null | undefined) => !!ref && /-\d+F$/.test(ref);
+/** Nomor tagihan Fintar: ...-<percobaan>F[Q|V], mis. BB-123456-ABC123-2FQ. */
+export const isFintarRef = (ref: string | null | undefined) => !!ref && /-\d+F[QV]?$/.test(ref);
 
 /**
  * Terapkan status Fintar ke pesanan. Pembayaran SANDBOX (uang tidak sungguhan) yang lunas diberi catatan admin

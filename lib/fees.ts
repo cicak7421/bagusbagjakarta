@@ -60,3 +60,42 @@ export function expectedPaid(ref: string | null | undefined, total: number) {
   const c = channelFromRef(ref);
   return c ? amountToPay(c, total) : Math.round(total);
 }
+
+/**
+ * Biaya Fintar (gateway kedua, lib/fintar.ts), juga dibebankan ke pembeli (fee_bearer "customer").
+ * Nominal akhirnya DIHITUNG FINTAR (toko selalu menerima "net" = total pesanan); angka di sini hanya untuk tampilan.
+ *   QRIS: 0,7% dari nominal bayar + Rp 250 (nominal bayar di atas Rp 250.000: + Rp 700). Dicek ke API sandbox 19 Des 2026.
+ *   Virtual Account: + Rp 5.000.
+ */
+export type FintarMethod = 'fintar_qris' | 'fintar_va';
+export const FINTAR_QRIS_PCT = 0.007;
+export const FINTAR_QRIS_FLAT = 250;
+export const FINTAR_QRIS_FLAT_BIG = 700;
+export const FINTAR_QRIS_BIG_FROM = 250_000;
+export const FINTAR_VA_FEE = 5000;
+export const FINTAR_VA_MIN = 10_000;
+
+export const FINTAR_CHANNELS: { id: FintarMethod; code: 'Q' | 'V'; label: string; desc: string; feeLabel: string; methods: string[] }[] = [
+  { id: 'fintar_qris', code: 'Q', label: 'QRIS', desc: 'Scan dari aplikasi e-wallet atau m-banking apa pun', feeLabel: '0,7% + Rp 250/700', methods: ['qris'] },
+  { id: 'fintar_va', code: 'V', label: 'Virtual Account bank', desc: 'BRI, BNI, Mandiri, Permata, CIMB Niaga, Maybank', feeLabel: 'Rp 5.000', methods: ['va_bri', 'va_bni', 'va_mandiri', 'va_permata', 'va_cimb', 'va_maybank'] },
+];
+
+export const isFintarMethod = (s: unknown): s is FintarMethod => s === 'fintar_qris' || s === 'fintar_va';
+export const fintarInfo = (m: FintarMethod) => FINTAR_CHANNELS.find(x => x.id === m)!;
+
+export function fintarFee(m: FintarMethod, base: number): number {
+  const n = Math.max(0, Math.round(base));
+  if (m === 'fintar_va') return FINTAR_VA_FEE;
+  if (n === 0) return 0;
+  let paid = Math.ceil((n + FINTAR_QRIS_FLAT) / (1 - FINTAR_QRIS_PCT));
+  const cut = (p: number) => Math.ceil(p * FINTAR_QRIS_PCT) + (p > FINTAR_QRIS_BIG_FROM ? FINTAR_QRIS_FLAT_BIG : FINTAR_QRIS_FLAT);
+  if (paid > FINTAR_QRIS_BIG_FROM) paid = Math.max(FINTAR_QRIS_BIG_FROM + 1, Math.ceil((n + FINTAR_QRIS_FLAT_BIG) / (1 - FINTAR_QRIS_PCT)) - 2);
+  while (paid - cut(paid) < n) paid++;
+  return paid - n;
+}
+
+/** Nomor tagihan Fintar: ...-<percobaan>F<Q|V>, mis. BB-123456-ABC123-3FQ. */
+export function fintarFromRef(ref: string | null | undefined): FintarMethod | null {
+  const m = ref?.match(/-\d+F([QV])$/);
+  return m ? FINTAR_CHANNELS.find(x => x.code === m[1])!.id : null;
+}

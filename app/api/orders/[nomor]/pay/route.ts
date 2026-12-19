@@ -4,7 +4,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createCheckout, dokuConfigured } from '@/lib/doku';
 import { isOrderNumber, ONLINE_PAY_MAX_AMOUNT } from '@/lib/orders';
 import { siteUrl } from '@/lib/site';
-import { createFintarCheckout, fintarEnabledFor, isFintarRef } from '@/lib/fintar';
+import { createFintarCheckout, fintarEnabledFor } from '@/lib/fintar';
+import { fintarFee, fintarFromRef, fintarInfo, FINTAR_VA_MIN, isFintarMethod, type FintarMethod } from '@/lib/fees';
 import { amountToPay, channelFromRef, channelInfo, isPayChannel, QRIS_MAX, serviceFee } from '@/lib/fees';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
   const body = await request.json().catch(() => ({})) as { channel?: unknown };
   const { supabase, user } = await getSessionUser();
   if (!supabase || !user) return json({ error: 'Sesi login habis. Silakan masuk lagi.' }, 401);
-  if (body.channel === 'fintar') return payWithFintar(nomor, supabase, user);
+  if (body.channel === 'fintar') return payWithFintar(nomor, supabase, user, 'fintar_qris');
+  if (isFintarMethod(body.channel)) return payWithFintar(nomor, supabase, user, body.channel);
   if (!isPayChannel(body.channel)) return json({ error: 'Pilih metode pembayaran dulu.' }, 400);
   const channel = body.channel;
   const info = channelInfo(channel);
@@ -91,9 +93,10 @@ type Session = Awaited<ReturnType<typeof getSessionUser>>;
 
 /**
  * Halaman bayar Fintar (gateway kedua, lihat lib/fintar.ts). Hanya untuk akun yang diizinkan (sandbox: akun tes).
- * Tanpa biaya layanan tambahan (fee_bearer merchant). Nomor tagihan diakhiri huruf F.
+ * Biaya Fintar ditanggung pembeli (fee_bearer customer, dihitung Fintar). Nomor tagihan diakhiri F + kode metode (FQ / FV).
  */
-async function payWithFintar(nomor: string, supabase: NonNullable<Session['supabase']>, user: NonNullable<Session['user']>) {
+async function payWithFintar(nomor: string, supabase: NonNullable<Session['supabase']>, user: NonNullable<Session['user']>, method: FintarMethod) {
+  const info = fintarInfo(method);
   if (!fintarEnabledFor(user.email)) return json({ error: 'Metode pembayaran ini tidak tersedia.' }, 403);
   const admin = createAdminClient();
   if (!admin) return json({ error: 'Pembayaran online belum aktif. Hubungi admin lewat WhatsApp.' }, 503);
@@ -107,15 +110,17 @@ async function payWithFintar(nomor: string, supabase: NonNullable<Session['supab
   if (o.payment_method !== 'qris') return json({ error: 'Pesanan ini dibayar lewat admin. Hubungi kami lewat WhatsApp.' }, 409);
   const total = Math.round(Number(o.total));
   if (!(total > 0)) return json({ error: 'Total pesanan tidak valid.' }, 409);
+  if (method === 'fintar_qris' && total + fintarFee(method, total) > QRIS_MAX) return json({ error: 'QRIS maksimal Rp 10.000.000 per transaksi. Pilih Virtual Account.' }, 409);
+  if (method === 'fintar_va' && total + fintarFee(method, total) < FINTAR_VA_MIN) return json({ error: 'Virtual Account minimal Rp 10.000. Pilih QRIS.' }, 409);
 
   const now = Date.now();
-  if (o.payment_status === 'pending' && o.payment_qr_url && o.payment_expires_at && isFintarRef(o.payment_ref) && new Date(o.payment_expires_at).getTime() - now > 60_000) {
-    return json({ pay_url: o.payment_qr_url, expires_at: o.payment_expires_at, channel: 'fintar', fee: 0, amount: total });
+  if (o.payment_status === 'pending' && o.payment_qr_url && o.payment_expires_at && fintarFromRef(o.payment_ref) === method && new Date(o.payment_expires_at).getTime() - now > 60_000) {
+    return json({ pay_url: o.payment_qr_url, expires_at: o.payment_expires_at, channel: method, fee: fintarFee(method, total), amount: total + fintarFee(method, total) });
   }
   if (o.payment_attempt >= MAX_ATTEMPTS) return json({ error: 'Terlalu banyak percobaan bayar untuk pesanan ini. Hubungi admin lewat WhatsApp.' }, 429);
 
   const attempt = o.payment_attempt + 1;
-  const ref = `${o.order_number}-${attempt}F`;
+  const ref = `${o.order_number}-${attempt}F${info.code}`;
   const { data: locked } = await admin.from('orders')
     .update({ payment_attempt: attempt, payment_ref: ref, payment_status: 'pending', payment_qr_url: null, payment_qr_string: null, payment_expires_at: null })
     .eq('id', o.id).eq('payment_attempt', o.payment_attempt).eq('status', 'pending_payment').neq('payment_status', 'paid').select('id');
@@ -131,7 +136,7 @@ async function payWithFintar(nomor: string, supabase: NonNullable<Session['supab
 
   try {
     const r = await createFintarCheckout({
-      ref, orderNumber: o.order_number, amount: total, items: lines,
+      ref, orderNumber: o.order_number, amount: total, items: lines, methods: info.methods,
       returnUrl: `${siteUrl}/akun/pesanan/${o.order_number}`,
       customer: { name: o.customer_name, email: o.customer_email || user.email || '', phone: o.customer_phone },
     });
@@ -143,7 +148,7 @@ async function payWithFintar(nomor: string, supabase: NonNullable<Session['supab
     }
     const expires = r.expiresAt.toISOString();
     await admin.from('orders').update({ payment_transaction_id: r.id, payment_qr_url: r.url, payment_expires_at: expires }).eq('id', o.id).eq('payment_ref', ref);
-    return json({ pay_url: r.url, expires_at: expires, channel: 'fintar', fee: 0, amount: total });
+    return json({ pay_url: r.url, expires_at: expires, channel: method, fee: r.amount - total, amount: r.amount });
   } catch (e) {
     console.error('[fintar] checkout error', ref, e instanceof Error ? e.message : e);
     await admin.from('orders').update({ payment_status: 'failed' }).eq('id', o.id).eq('payment_ref', ref);
