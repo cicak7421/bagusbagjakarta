@@ -17,7 +17,7 @@ import { PICKUP_COURIER } from '@/lib/shipping';
 import { BRAND } from '@/lib/site';
 import {
   CUSTOMER_ORDER_COLUMNS, fmtDateTime, isOrderNumber, normalizeOrder, ORDER_STATUS_LABEL, ORDER_STEPS, PAYMENT_STATUS_LABEL, ONLINE_PAY_MAX_AMOUNT, variantLabel,
-  type PaymentStatus,
+  type OrderItem, type PaymentStatus,
 } from '@/lib/orders';
 
 type Props = { params: Promise<{ nomor: string }>; searchParams: Promise<{ baru?: string }> };
@@ -105,14 +105,17 @@ export default async function OrderPage({ params, searchParams }: Props) {
                   <span className="ln-main">
                     <b>{it.product_slug ? <a href={`/produk/${it.product_slug}`}>{it.product_name}</a> : it.product_name}</b>
                     {variantLabel(it) && <small>{variantLabel(it)}</small>}
-                    <small className="num">{it.qty.toLocaleString('id-ID')} pcs × {money(it.unit_price)}{(it.discount_percent ?? 0) > 0 && it.base_unit_price ? ` (diskon ${it.discount_percent}% dari ${money(it.base_unit_price)})` : ''}</small>
+                    {it.is_free_gift
+                      ? <small className="num">{it.qty.toLocaleString('id-ID')} pcs · bonus voucher {o.voucher_code ?? ''}</small>
+                      : <small className="num">{it.qty.toLocaleString('id-ID')} pcs × {money(it.unit_price)}{priceNote(it)}</small>}
                   </span>
-                  <b className="ln-total">{money(it.line_total)}</b>
+                  <b className="ln-total">{it.is_free_gift ? <span className="ln-gift">Gratis</span> : money(it.line_total)}</b>
                 </li>
               ))}
             </ul>
             <dl className="sums">
               <div><dt>Subtotal</dt><dd>{money(o.subtotal)}</dd></div>
+              {o.voucher_code && (o.voucher_discount ?? 0) > 0 && <div className="sums-save"><dt>{items.some(i => i.is_free_gift) ? `Bonus voucher ${o.voucher_code}` : `Termasuk hemat voucher ${o.voucher_code}`}</dt><dd>{items.some(i => i.is_free_gift) ? 'Gratis' : `−${money(o.voucher_discount ?? 0)}`}</dd></div>}
               <div><dt>Ongkos kirim{o.courier && o.shipping_cost > 0 ? <small className="sums-sub">{o.courier}</small> : null}</dt><dd>{o.shipping_cost > 0 ? money(o.shipping_cost) : <span className="badge">Dikonfirmasi admin</span>}</dd></div>
               <div className="grand"><dt>Total</dt><dd>{money(o.total)}</dd></div>
             </dl>
@@ -155,4 +158,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
       </div>
     </div>
   );
+}
+
+/** Keterangan harga per pcs: diskon grosir dan/atau voucher persen, dari harga awal. */
+function priceNote(it: OrderItem) {
+  const tags = [(it.discount_percent ?? 0) > 0 ? `diskon grosir ${it.discount_percent}%` : '', (it.voucher_percent ?? 0) > 0 ? `voucher ${it.voucher_percent}%` : ''].filter(Boolean);
+  if (!tags.length) return '';
+  return it.base_unit_price && it.base_unit_price > it.unit_price ? ` (${tags.join(' + ')} dari ${money(it.base_unit_price)})` : ` (${tags.join(' + ')})`;
 }

@@ -7,6 +7,7 @@ import { billableKg, matchProvince, optionCourierText, PICKUP_ID, pickupOption, 
 import { getShipSettings, quoteShipping } from '@/lib/shipping-server';
 import { onlinePayReady } from '@/lib/payments';
 import { fintarEnabledFor } from '@/lib/fintar';
+import { cleanVoucherCode, VOUCHER_CODE_RE } from '@/lib/vouchers';
 
 export const dynamic = 'force-dynamic';
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: noStore });
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   const { supabase, user } = await getSessionUser();
   if (!supabase || !user) return json({ error: 'Sesi login habis. Silakan masuk lagi.' }, 401);
 
-  let body: { items?: unknown; shipping?: Record<string, unknown>; dest?: Record<string, unknown>; option?: unknown };
+  let body: { items?: unknown; shipping?: Record<string, unknown>; dest?: Record<string, unknown>; option?: unknown; voucher?: unknown };
   try { body = await request.json(); } catch { return json({ error: 'Data tidak valid.' }, 400); }
 
   const items = Array.isArray(body.items) ? body.items.slice(0, 20).map(raw => {
@@ -59,7 +60,10 @@ export async function POST(request: Request) {
   const shipLine = `[Ongkir ${chosen.label} ${money(chosen.cost)}, berat ${quote.kg} kg]`;
   const notes = str(s.notes, 500);
 
-  const { data, error } = await supabase.rpc('create_order', {
+  // Kode voucher (opsional): dicek & dipasang database dalam transaksi yang sama dengan pembuatan pesanan
+  const voucher = cleanVoucherCode(body.voucher);
+  if (voucher && !VOUCHER_CODE_RE.test(voucher)) return json({ error: 'Kode voucher tidak ditemukan atau sudah tidak berlaku.', code: 'voucher' }, 422);
+  const orderArgs = {
     p_items: items,
     p_shipping: {
       name: str(s.name, 80), phone: str(s.phone, 20).replace(/[^\d+]/g, ''), company: str(s.company, 80),
@@ -68,8 +72,12 @@ export async function POST(request: Request) {
       // Tarif tabel dipasang database lewat apply_table_shipping di bawah.
       notes: admin || quote.source === 'table' ? notes : `${notes}${notes ? '\n' : ''}${shipLine}`.slice(0, 500),
     },
-  });
+  };
+  const { data, error } = voucher
+    ? await supabase.rpc('create_order_voucher', { ...orderArgs, p_voucher: voucher })
+    : await supabase.rpc('create_order', orderArgs);
   if (error) {
+    if (voucher && error.code !== 'P0001') console.error('[checkout] create_order_voucher gagal', error.message);
     const msg = error.code === 'P0001' ? error.message : /jwt|not authenticated|401/i.test(error.message) ? 'Sesi login habis. Silakan masuk lagi.' : 'Pesanan gagal dibuat. Coba lagi, atau hubungi admin lewat WhatsApp.';
     return json({ error: msg }, error.code === 'P0001' ? 422 : 500);
   }

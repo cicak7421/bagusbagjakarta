@@ -57,7 +57,8 @@ function OrderCard({ o, supabase, notify, onSaved }: { o: Order; supabase: Supab
       </summary>
       <div className="ord-body">
         <ul className="ord-items">
-          {(o.order_items ?? []).map(it => <li key={it.id}><span><b>{it.product_name}</b> <small>{variantLabel(it)}</small></span><span>{it.qty.toLocaleString('id-ID')} × {money(it.unit_price)}{(it.discount_percent ?? 0) > 0 ? <small> (−{it.discount_percent}%)</small> : null} = <b>{money(it.line_total)}</b></span></li>)}
+          {(o.order_items ?? []).map(it => <li key={it.id}><span><b>{it.product_name}</b> <small>{variantLabel(it)}</small>{it.is_free_gift && <small> · BONUS VOUCHER</small>}</span><span>{it.qty.toLocaleString('id-ID')} × {money(it.unit_price)}{(it.discount_percent ?? 0) > 0 ? <small> (−{it.discount_percent}%)</small> : null}{(it.voucher_percent ?? 0) > 0 ? <small> (voucher −{it.voucher_percent}%)</small> : null} = <b>{money(it.line_total)}</b></span></li>)}
+          {o.voucher_code && <li className="sum"><span>Voucher <b>{o.voucher_code}</b>{(o.voucher_discount ?? 0) > 0 ? ` · nilai ${money(o.voucher_discount ?? 0)}` : ''}</span><span /></li>}
           <li className="sum"><span>Subtotal {money(o.subtotal)} + ongkir {money(o.shipping_cost)}</span><b>{money(o.total)}</b></li>
         </ul>
         <div className="ord-info">

@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { NavLink, Product, SiteSettings } from '@/lib/types';
-import { LayoutDashboard, ShieldCheck, X, LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, X, LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye, TicketPercent } from 'lucide-react';
 import BlogAdmin from '@/components/blog-admin';
 import OrdersAdmin from '@/components/orders-admin';
 import ChatAdmin from '@/components/chat-admin';
 import ProductAdmin, { type ProductStatusFilter } from '@/components/product-admin';
 import AdminDashboard from '@/components/admin-dashboard';
+import VoucherAdmin from '@/components/voucher-admin';
 import type { OrderStatus } from '@/lib/orders';
 import { IMAGE_EXT, MAX_UPLOAD_BYTES, safeUrl } from '@/lib/safe';
 import { compressImage, formatBytes } from '@/lib/compress-image';
@@ -24,13 +25,14 @@ import { TierRows } from '@/components/tier-editor';
 import { normalizeTiers } from '@/lib/discounts';
 import { defaultSections, normalizeSections, type PageSections } from '@/lib/sections';
 
-type Tab = 'home' | 'orders' | 'chat' | 'site' | 'pages' | 'products' | 'blog';
+type Tab = 'home' | 'orders' | 'chat' | 'site' | 'pages' | 'products' | 'vouchers' | 'blog';
 const NAV: { group: string; items: { key: Tab; label: string; icon: ReactNode; title: string; desc: string }[] }[] = [
   { group: 'Toko', items: [
     { key: 'home', label: 'Ringkasan', icon: <LayoutDashboard />, title: 'Ringkasan', desc: 'Pesanan dan stok yang perlu perhatian hari ini.' },
     { key: 'orders', label: 'Pesanan', icon: <ClipboardList />, title: 'Pesanan Masuk', desc: 'Pantau pembayaran dan proses pesanan dari pembeli.' },
     { key: 'chat', label: 'Live Chat', icon: <MessagesSquare />, title: 'Live Chat', desc: 'Balas pertanyaan pengunjung website secara langsung.' },
     { key: 'products', label: 'Produk & Stok', icon: <Package />, title: 'Katalog Produk', desc: 'Kelola produk, harga, varian, foto, dan stok.' },
+    { key: 'vouchers', label: 'Voucher', icon: <TicketPercent />, title: 'Kode Voucher', desc: 'Buat kode diskon persen atau bonus barang gratis yang dipakai pembeli saat checkout.' },
   ] },
   { group: 'Website', items: [
     { key: 'site', label: 'Pengaturan', icon: <Settings />, title: 'Pengaturan Website', desc: 'Identitas toko, kontak, popup promosi, diskon, menu, dan pengiriman.' },
@@ -51,7 +53,7 @@ const SITE_SECTIONS: { id: string; label: string; icon: ReactNode; keys: (keyof 
   { id: 'set-menu', label: 'Menu Navigasi', icon: <MenuIcon />, keys: ['nav_links'] },
   { id: 'set-kirim', label: 'Pengiriman', icon: <Truck />, keys: [] },
 ];
-const TABS: Tab[] = ['home', 'orders', 'chat', 'site', 'pages', 'products', 'blog'];
+const TABS: Tab[] = ['home', 'orders', 'chat', 'site', 'pages', 'products', 'vouchers', 'blog'];
 
 /** Kartu pengaturan: ikon + judul + penjelasan singkat, lalu isinya. Hanya kartu sub-menu aktif yang tampil. */
 function Card({ id, cur, icon, title, desc, children }: { id: string; cur: string; icon: ReactNode; title: string; desc?: ReactNode; children: ReactNode }) {
@@ -318,7 +320,7 @@ export default function AdminPanel() {
           <AdminDashboard supabase={supabase} products={products}
             openOrders={f => { setListInit(x => ({ ...x, orders: f, n: x.n + 1 })); go('orders'); }}
             openProducts={f => { setListInit(x => ({ ...x, products: f, n: x.n + 1 })); go('products'); }} />
-        ) : tab === 'orders' ? <OrdersAdmin key={`o${listInit.n}`} supabase={supabase} notify={notify} initialFilter={listInit.orders} /> : tab === 'chat' ? null : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
+        ) : tab === 'orders' ? <OrdersAdmin key={`o${listInit.n}`} supabase={supabase} notify={notify} initialFilter={listInit.orders} /> : tab === 'chat' ? null : tab === 'vouchers' ? <VoucherAdmin supabase={supabase} products={products} notify={notify} /> : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
           <SectionsAdmin sections={sections} onChange={s => { setSections(s); setSectionsDirty(true); }} upload={f => upload(f, 'sections', 'tombol "Simpan perubahan" di bawah')} onSave={saveSections} saving={busy === 'sections'} dirty={sectionsDirty} />
         ) : tab === 'site' ? (
           <div className="siteset">

@@ -131,3 +131,37 @@
 .mfa-on{ margin:0 0 12px }
 .mfa-alt{ margin-top:16px; text-align:center }
 .admin-sec .saved,.admin-sec .error{ margin-top:12px }
+
+/* ---------- Voucher ---------- */
+.vadm{ display:grid; gap:16px }
+.vadm-top{ display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; background:#fff; border:1px solid var(--a-line); border-radius:8px; padding:14px 16px }
+.vadm-top .hint{ margin:0; max-width:620px }
+.vadm-top .primary{ display:inline-flex; align-items:center; gap:6px }
+.vadm-kind{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-bottom:16px }
+.vadm-kind button{ display:flex; align-items:center; gap:10px; text-align:left; padding:12px 14px; border:1px solid var(--a-line-2); border-radius:8px; background:#fff; color:var(--a-ink-2); cursor:pointer }
+.vadm-kind button span{ display:grid; gap:2px }
+.vadm-kind button small{ color:var(--a-mute) }
+.vadm-kind button.on{ border-color:var(--a-blue); background:var(--a-tint); color:var(--a-blue); box-shadow:0 0 0 1px var(--a-blue) inset }
+.vadm-code{ display:flex; gap:8px }
+.vadm-code input{ flex:1; min-width:0; text-transform:uppercase; letter-spacing:.04em; font-weight:700 }
+.vadm .acard-body > .agrid{ margin-bottom:14px }
+.vadm .acard-foot{ display:flex; justify-content:flex-end; gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid var(--a-line) }
+.vadm .acard-foot .primary{ display:inline-flex; align-items:center; gap:6px }
+.vadm-empty{ background:#fff; border:1px dashed var(--a-line-2); border-radius:8px; padding:24px; text-align:center }
+.vadm-list{ list-style:none; margin:0; padding:0; display:grid; gap:8px }
+.vadm-row{ display:flex; align-items:flex-start; gap:12px; background:#fff; border:1px solid var(--a-line); border-radius:8px; padding:12px 14px }
+.vadm-row.st-off{ opacity:.7 }
+.vadm-ic{ flex:none; display:grid; place-items:center; width:36px; height:36px; border-radius:8px; background:var(--a-tint); color:var(--a-blue) }
+.vadm-main{ flex:1; min-width:0; display:grid; gap:3px }
+.vadm-main small{ color:var(--a-mute); font-size:13px; line-height:1.45 }
+.vadm-title{ display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+.vadm-title b{ font-size:15px; letter-spacing:.04em; color:var(--a-ink) }
+.vadm-copy{ display:grid; place-items:center; width:24px; height:24px; border:0; border-radius:6px; background:transparent; color:var(--a-mute); cursor:pointer }
+.vadm-copy:hover{ background:var(--a-bg); color:var(--a-ink) }
+.vadm-st{ font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--a-bg); color:var(--a-mute) }
+.vadm-st.on{ background:#E7F6EC; color:#15803D }
+.vadm-st.wait{ background:#FEF6E4; color:#A16207 }
+.vadm-row .mini{ flex:none; display:flex; gap:4px }
+.vadm-row .mini button{ border:1px solid #dce4ee; background:#fff; border-radius:8px; height:34px; min-width:34px; display:inline-flex; align-items:center; justify-content:center; color:var(--a-blue); cursor:pointer }
+.vadm-row .mini .danger{ color:#d33 }
+.vadm .shipadm-warn{ margin:0 }

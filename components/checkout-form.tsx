@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Info, Lock } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Gift, Info, Lock, TicketPercent, X } from 'lucide-react';
 import { cartSaved, cartTotal, clearCart, lineInfo, useCart } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { optimizedSrc } from '@/lib/img';
@@ -12,6 +12,7 @@ import { ServiceFeeInfo } from '@/components/service-fee-info';
 import ShippingPicker from '@/components/shipping-picker';
 import type { ShipDestination, ShipOption } from '@/lib/shipping';
 import type { Profile } from '@/components/account-view';
+import { cleanVoucherCode, normalizeVoucherInfo, voucherDiscount, voucherItemLabel, type VoucherInfo } from '@/lib/vouchers';
 
 /**
  * Form checkout. Yang dikirim ke server hanya: id produk, pilihan varian, jumlah, alamat, tujuan, dan id layanan kirim.
@@ -37,11 +38,34 @@ export default function CheckoutForm({ profile, email, qris = false, fintar = fa
   const saved = cartSaved(items);
   const pcs = cartPcs(items);
   const shipCost = ship.option?.cost ?? 0;
-  const grand = total + shipCost;
+  // Kode voucher: pratinjau dari server (/api/voucher); potongan final dihitung database saat pesanan dibuat
+  const [vInput, setVInput] = useState('');
+  const [voucher, setVoucher] = useState<VoucherInfo | null>(null);
+  const [vErr, setVErr] = useState('');
+  const [vBusy, setVBusy] = useState(false);
+  const vShort = voucher && total < voucher.min_subtotal ? voucher.min_subtotal - total : 0;
+  const vDisc = voucher?.kind === 'percent' && !vShort ? voucherDiscount(items.map(i => ({ unit: lineInfo(i).unitAfter, qty: i.qty })), voucher.percent) : 0;
+  const grand = total - vDisc + shipCost;
+
+  async function applyVoucher() {
+    const code = cleanVoucherCode(vInput);
+    if (!code) { setVErr('Masukkan kode voucher dulu.'); return; }
+    setVBusy(true); setVErr('');
+    try {
+      const r = await fetch('/api/voucher', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+      const j = (await r.json().catch(() => ({}))) as { voucher?: unknown; error?: string };
+      const v = r.ok ? normalizeVoucherInfo(j.voucher) : null;
+      if (!v) { setVoucher(null); setVErr(j.error || 'Kode voucher tidak ditemukan atau sudah tidak berlaku.'); }
+      else { setVoucher(v); setVInput(v.code); }
+    } catch { setVErr('Tidak bisa terhubung ke server. Coba lagi.'); }
+    finally { setVBusy(false); }
+  }
+  const removeVoucher = () => { setVoucher(null); setVErr(''); setVInput(''); };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || placed || !items.length || ship.loading) return;
+    if (voucher && vShort) { setErr(`Voucher ${voucher.code} butuh belanja minimal ${money(voucher.min_subtotal)}. Tambah barang atau hapus vouchernya.`); return; }
     if (!ship.option || (!ship.dest && ship.option.id !== 'pickup')) {
       setErr('Pilih tujuan dan layanan pengiriman dulu supaya ongkir terhitung.');
       document.getElementById('co-kirim')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -57,6 +81,7 @@ export default function CheckoutForm({ profile, email, qris = false, fintar = fa
           shipping: { ...f, phone: f.phone.replace(/[^\d+]/g, '') },
           dest: ship.dest,
           option: ship.option.id,
+          ...(voucher ? { voucher: voucher.code } : {}),
         }),
       });
       const j = (await r.json().catch(() => ({}))) as { order_number?: string; error?: string };
@@ -141,6 +166,30 @@ export default function CheckoutForm({ profile, email, qris = false, fintar = fa
         <section className="boxed cocard" aria-labelledby="co-pay">
           <h2 id="co-pay"><span className="stepno" aria-hidden="true">3</span>Pembayaran</h2>
           <p className="cocard-lead">Pembayaran dilakukan di halaman pesanan, setelah kamu menekan Buat pesanan.</p>
+          <div className="vbox">
+            <span className="vbox-label" id="co-voucher-l"><TicketPercent size={16} aria-hidden="true" /> Kode voucher <span className="opt-tag">(opsional)</span></span>
+            {voucher ? (
+              <div className={vShort ? 'vapplied is-warn' : 'vapplied'} role="status">
+                {voucher.kind === 'free_item' ? <Gift size={18} aria-hidden="true" /> : <TicketPercent size={18} aria-hidden="true" />}
+                <span className="vapplied-main">
+                  <b>{voucher.code}</b>
+                  <small>{voucher.kind === 'percent'
+                    ? `Diskon ${voucher.percent.toLocaleString('id-ID')}% untuk harga barang (ongkir tidak termasuk)`
+                    : voucher.item ? `Gratis ${voucher.item.qty.toLocaleString('id-ID')} pcs ${voucher.item.name}${voucherItemLabel(voucher.item) ? ` (${voucherItemLabel(voucher.item)})` : ''}` : 'Bonus barang gratis'}</small>
+                  {vShort > 0 && <small className="vwarn">Belanja minimal {money(voucher.min_subtotal)}. Kurang {money(vShort)} lagi supaya voucher ini bisa dipakai.</small>}
+                </span>
+                <button type="button" className="vremove" onClick={removeVoucher} aria-label="Hapus voucher"><X size={16} aria-hidden="true" /></button>
+              </div>
+            ) : (
+              <div className="vrow">
+                <input aria-labelledby="co-voucher-l" value={vInput} maxLength={32} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="Contoh: HEMAT10"
+                  onChange={e => { setVInput(e.target.value.toUpperCase()); setVErr(''); }}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyVoucher(); } }} />
+                <button type="button" className="btn btn-outline" onClick={applyVoucher} disabled={vBusy || !vInput.trim()}>{vBusy ? <span className="spin" aria-hidden="true" /> : 'Pakai'}</button>
+              </div>
+            )}
+            {vErr && <p className="msg msg--danger vmsg" role="alert"><AlertCircle aria-hidden="true" /><span>{vErr}</span></p>}
+          </div>
           <PaymentOptions qris={qris} fintar={fintar} />
           {qris && !fintar && <ServiceFeeInfo base={grand} />}
           {grand > ONLINE_PAY_MAX_AMOUNT && (
@@ -159,6 +208,8 @@ export default function CheckoutForm({ profile, email, qris = false, fintar = fa
           <dl className="sums">
             <div><dt>Subtotal ({items.length} jenis · {pcs.toLocaleString('id-ID')} pcs)</dt><dd>{money(total)}</dd></div>
             {saved > 0 && <div className="sums-save"><dt>Termasuk hemat diskon grosir</dt><dd>−{money(saved)}</dd></div>}
+            {vDisc > 0 && voucher && <div className="sums-save"><dt>Voucher {voucher.code} ({voucher.percent.toLocaleString('id-ID')}%)</dt><dd>−{money(vDisc)}</dd></div>}
+            {voucher?.kind === 'free_item' && voucher.item && !vShort && <div className="sums-save"><dt>Bonus voucher: {voucher.item.qty.toLocaleString('id-ID')} pcs {voucher.item.name}</dt><dd>Gratis</dd></div>}
             <div>
               <dt>Ongkos kirim{ship.option && <small className="sums-sub">{ship.option.id === 'pickup' || ship.option.id.startsWith('tabel:') ? ship.option.courier : `${ship.option.courier} ${ship.option.service}`} · {ship.option.etd}</small>}</dt>
               <dd>{ship.loading ? <span className="skel sums-skel" /> : ship.option ? money(shipCost) : <span className="badge">Pilih tujuan</span>}</dd>

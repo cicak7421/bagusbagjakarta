@@ -129,7 +129,8 @@ async function payWithFintar(nomor: string, supabase: NonNullable<Session['supab
   if (!locked?.length) return json({ error: 'Pembayaran sedang diproses. Tunggu beberapa detik lalu muat ulang halaman.' }, 409);
 
   type Item = { product_name: string; color_name: string | null; motif_name: string | null; size_name: string | null; unit_price: number | string; qty: number };
-  const lines = ((o.order_items ?? []) as Item[]).map(i => ({
+  // Bonus voucher (Rp 0) tidak dikirim sebagai baris tagihan; diskon voucher persen sudah ada di unit_price.
+  const lines = ((o.order_items ?? []) as Item[]).filter(i => Number(i.unit_price) > 0).map(i => ({
     name: [i.product_name, i.color_name, i.motif_name, i.size_name].filter(Boolean).join(' - '),
     price: Number(i.unit_price), quantity: i.qty,
   }));

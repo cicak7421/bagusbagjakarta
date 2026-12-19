@@ -436,3 +436,22 @@
 /* Petunjuk username (components/auth-forms.tsx) */
 .toko .form label small.field-hint--bad{ color:var(--danger,#b42318) }
 .toko .form label small.field-hint--ok{ color:var(--ok,#177245) }
+
+/* ---------- Kode voucher di checkout ---------- */
+.toko .vbox{ display:grid; gap:var(--s-2); margin:0 0 var(--s-5); padding:0 0 var(--s-5); border-bottom:1px solid var(--line) }
+.toko .vbox-label{ display:inline-flex; align-items:center; gap:6px; font:var(--w-semi) var(--fs-14)/1.4 var(--font-sans); color:var(--ink) }
+.toko .vbox-label svg{ color:var(--brand) }
+.toko .vrow{ display:flex; gap:var(--s-2) }
+.toko .vrow input{ flex:1; min-width:0; text-transform:uppercase; letter-spacing:.04em }
+.toko .vrow .btn{ flex:none; min-width:84px }
+.toko .vapplied{ display:flex; align-items:flex-start; gap:var(--s-3); padding:var(--s-3); border:1px dashed var(--ok); border-radius:var(--r-md); background:var(--ok-bg); color:var(--ok) }
+.toko .vapplied.is-warn{ border-color:var(--line-strong); background:var(--warn-bg); color:var(--warn) }
+.toko .vapplied > svg{ flex:none; margin-top:2px }
+.toko .vapplied-main{ flex:1; display:grid; gap:2px; min-width:0 }
+.toko .vapplied-main b{ color:var(--ink); letter-spacing:.04em }
+.toko .vapplied-main small{ font-size:var(--fs-13); color:var(--ink-2) }
+.toko .vapplied-main .vwarn{ color:var(--warn); font-weight:var(--w-semi) }
+.toko .vremove{ flex:none; display:grid; place-items:center; width:32px; height:32px; border:0; border-radius:var(--r-sm); background:transparent; color:var(--ink-2); cursor:pointer }
+.toko .vremove:hover{ background:rgba(0,0,0,.06); color:var(--ink) }
+.toko .vmsg{ margin:0 }
+.toko .ln-gift{ display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:var(--ok-bg); color:var(--ok); font-size:var(--fs-12); font-weight:var(--w-semi); vertical-align:middle }

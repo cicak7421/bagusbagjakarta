@@ -18,6 +18,9 @@ export type OrderItem = {
   /** Diskon bertingkat (supabase/qty-discounts.sql): harga sebelum diskon & persen. */
   base_unit_price?: number | null;
   discount_percent?: number;
+  /** Kode voucher (supabase/vouchers.sql): persen voucher yang sudah dilebur ke unit_price, dan baris bonus Rp 0. */
+  voucher_percent?: number;
+  is_free_gift?: boolean;
 };
 
 export type Order = {
@@ -41,6 +44,8 @@ export type Order = {
   admin_note?: string;
   courier: string;
   tracking_number: string;
+  voucher_code?: string | null;
+  voucher_discount?: number;
   payment_attempt?: number;
   payment_ref?: string | null;
   payment_transaction_id?: string | null;
@@ -54,7 +59,7 @@ export type Order = {
 
 /** Kolom pesanan yang dikirim ke browser customer (tanpa catatan internal admin). */
 export const CUSTOMER_ORDER_COLUMNS =
-  'id,order_number,status,payment_status,payment_method,subtotal,shipping_cost,total,customer_name,customer_phone,customer_email,company,shipping_address,shipping_city,shipping_postal_code,notes,courier,tracking_number,payment_qr_url,payment_expires_at,paid_at,created_at,updated_at';
+  'id,order_number,status,payment_status,payment_method,subtotal,shipping_cost,total,customer_name,customer_phone,customer_email,company,shipping_address,shipping_city,shipping_postal_code,notes,courier,tracking_number,voucher_code,voucher_discount,payment_qr_url,payment_expires_at,paid_at,created_at,updated_at';
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pending_payment: 'Menunggu pembayaran',
@@ -97,8 +102,9 @@ export function normalizeOrder(row: Record<string, unknown>): Order {
     subtotal: Number(o.subtotal) || 0,
     shipping_cost: Number(o.shipping_cost) || 0,
     total: Number(o.total) || 0,
+    voucher_discount: Number(o.voucher_discount) || 0,
     order_items: Array.isArray(o.order_items)
-      ? o.order_items.map(i => ({ ...i, unit_price: Number(i.unit_price) || 0, line_total: Number(i.line_total) || 0, qty: Number(i.qty) || 0, discount_percent: Number(i.discount_percent) || 0, base_unit_price: i.base_unit_price == null ? null : Number(i.base_unit_price) }))
+      ? o.order_items.map(i => ({ ...i, unit_price: Number(i.unit_price) || 0, line_total: Number(i.line_total) || 0, qty: Number(i.qty) || 0, discount_percent: Number(i.discount_percent) || 0, voucher_percent: Number(i.voucher_percent) || 0, base_unit_price: i.base_unit_price == null ? null : Number(i.base_unit_price) }))
       : undefined,
   };
 }
