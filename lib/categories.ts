@@ -12,14 +12,20 @@ type Cat = {
 export const categories = {
   spunbond: {
     name: 'Spunbond',
-    h1: 'Goodie Bag Spunbond Custom',
-    title: 'Jual Tas Spunbond Custom & Polos, Harga Grosir | Bagus-Bagus',
-    desc: 'Tas spunbond ringan, kuat, dan bisa dipakai berulang. Cocok untuk goodie bag event, seminar, promosi brand, dan kebutuhan retail, lengkap dengan opsi sablon logo.',
+    h1: 'Tas Spunbond (Spunbond Bag) Custom & Polos',
+    title: 'Jual Tas Spunbond (Spunbond Bag) Custom & Polos, Harga Grosir | Bagus-Bagus',
+    desc: 'Spunbond bag polos dan custom sablon logo, harga grosir. Tas spunbond ringan, kuat, dan bisa dipakai berulang. Cocok untuk goodie bag event, seminar, promosi brand, dan kebutuhan retail, lengkap dengan opsi sablon logo.',
     body: 'Spunbond adalah bahan kain non-woven yang ringan dan ekonomis, sehingga banyak dipilih untuk goodie bag dalam jumlah besar. Ukuran, warna, dan sablon bisa disesuaikan dengan identitas brand kamu. Untuk reseller, MOQ dan harga per pcs tertera jelas di setiap produk.',
     sections: [
       { h3: 'Kenapa tas spunbond paling banyak dipilih', paras: [
         'Spunbond adalah kain non-woven yang dibuat dari serat polypropylene yang direkatkan dengan panas, bukan ditenun. Hasilnya bahan yang ringan, cukup kuat untuk membawa buku, kotak snack, atau barang belanja, dan harganya jauh lebih ekonomis dibanding kanvas atau blacu. Karena itu tas spunbond menjadi pilihan utama untuk goodie bag seminar, acara kantor, wisuda, bazar, dan tas belanja toko.',
         'Di katalog kami, tas spunbond tersedia polos maupun bermotif, dalam berbagai warna dan ukuran. Harga mulai {mulai} per pcs, dan banyak produk memakai harga grosir bertingkat sehingga harga per pcs makin turun untuk jumlah yang lebih banyak.',
+      ] },
+      { h3: 'Harga tas spunbond', paras: [
+        'Harga tas spunbond polos di katalog kami mulai {mulai} per pcs. Harga per pcs tergantung ukuran, model, dan jumlah pesanan: makin banyak yang dipesan, makin rendah harga per pcs-nya, sesuai tabel harga grosir di halaman tiap produk. Biaya sablon logo dan ongkir dihitung terpisah.',
+      ] },
+      { h3: 'Tas spunbond polos atau custom sablon', paras: [
+        'Tas spunbond polos cocok untuk toko, tas belanja, atau kebutuhan yang tidak memerlukan logo. Kalau tas dipakai untuk promosi atau acara, versi custom dengan sablon logo membuat brand kamu ikut terlihat setiap kali tas dibawa.',
       ] },
       { h3: 'Custom sablon logo di tas spunbond', paras: [
         'Semua tas spunbond ready stock bisa disablon logo perusahaan, sekolah, komunitas, atau toko kamu. Biaya sablon {sablon}, jadi logo satu warna di satu sisi adalah pilihan paling hemat. Pilih warna tas yang kontras dengan warna logo supaya hasil sablon terlihat jelas.',
@@ -29,6 +35,8 @@ export const categories = {
       ] },
     ],
     faq: [
+      ['Apa itu spunbond bag?', 'Spunbond bag adalah sebutan lain untuk tas spunbond, yaitu tas dari kain non-woven polypropylene yang ringan, ekonomis, dan bisa dipakai berulang. Tas ini paling sering dipakai sebagai goodie bag, tas seminar, dan tas belanja.'],
+      ['Ada tas spunbond polos tanpa sablon?', 'Ada. Tas spunbond di katalog bisa dibeli polos tanpa sablon, atau ditambah sablon logo bila perlu.'],
       ['Berapa harga tas spunbond per pcs?', 'Harga tas spunbond di katalog kami mulai {mulai} per pcs, belum termasuk sablon dan ongkir. Harga grosir per jumlah tertera di halaman setiap produk.'],
       ['Apakah tas spunbond bisa dicuci dan dipakai ulang?', 'Bisa dipakai berulang untuk belanja atau membawa barang ringan. Cara mencuci dan merawatnya kami bahas di artikel cara merawat tas spunbond di blog kami.'],
       ['Berapa minimum order tas spunbond?', 'Minimum order mulai {moq} pcs per desain, sesuai yang tertera di halaman produk.'],
