@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import { getData } from '@/lib/data';
 import { getSessionUser } from '@/lib/session';
 import { onlinePayReady } from '@/lib/payments';
+import { fintarEnabledFor } from '@/lib/fintar';
 import { EmptyArt, StoreShell } from '@/components/site-chrome';
 import { getShipSettings, liveShippingReady } from '@/lib/shipping-server';
 import { pickupOption } from '@/lib/shipping';
@@ -37,7 +38,7 @@ export default async function CheckoutPage() {
             <p className="fs-count" aria-hidden="true">Langkah 2 dari 3</p>
           </div>
         </header>
-        <CheckoutForm profile={profile} email={user.email ?? ''} qris={onlinePayReady()} shipLive={liveShippingReady()} pickup={shipSettings.pickup.enabled ? pickupOption(shipSettings) : null} art={<EmptyArt />} />
+        <CheckoutForm profile={profile} email={user.email ?? ''} qris={onlinePayReady()} fintar={fintarEnabledFor(user.email)} shipLive={liveShippingReady()} pickup={shipSettings.pickup.enabled ? pickupOption(shipSettings) : null} art={<EmptyArt />} />
       </main>
     </StoreShell>
   );

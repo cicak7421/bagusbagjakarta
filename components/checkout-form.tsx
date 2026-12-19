@@ -21,7 +21,7 @@ import type { Profile } from '@/components/account-view';
  * `shipLive` : API kurir aktif di server (cari kecamatan + tarif kurir langsung).
  * `art`      : ilustrasi keadaan kosong dari halaman server (<EmptyArt />).
  */
-export default function CheckoutForm({ profile, email, qris = false, shipLive = false, pickup = null, art }: { profile: Profile; email: string; qris?: boolean; shipLive?: boolean; pickup?: ShipOption | null; art?: React.ReactNode }) {
+export default function CheckoutForm({ profile, email, qris = false, fintar = false, shipLive = false, pickup = null, art }: { profile: Profile; email: string; qris?: boolean; fintar?: boolean; shipLive?: boolean; pickup?: ShipOption | null; art?: React.ReactNode }) {
   const items = useCart();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -141,8 +141,8 @@ export default function CheckoutForm({ profile, email, qris = false, shipLive = 
         <section className="boxed cocard" aria-labelledby="co-pay">
           <h2 id="co-pay"><span className="stepno" aria-hidden="true">3</span>Pembayaran</h2>
           <p className="cocard-lead">Pembayaran dilakukan di halaman pesanan, setelah kamu menekan Buat pesanan.</p>
-          <PaymentOptions qris={qris} />
-          {qris && <ServiceFeeInfo base={grand} />}
+          <PaymentOptions qris={qris} fintar={fintar} />
+          {qris && !fintar && <ServiceFeeInfo base={grand} />}
           {grand > ONLINE_PAY_MAX_AMOUNT && (
             <p className="msg">
               <Info aria-hidden="true" />
@@ -164,7 +164,7 @@ export default function CheckoutForm({ profile, email, qris = false, shipLive = 
               <dd>{ship.loading ? <span className="skel sums-skel" /> : ship.option ? money(shipCost) : <span className="badge">Pilih tujuan</span>}</dd>
             </div>
             <div className="grand"><dt>{qris ? 'Total pesanan' : 'Total bayar'}</dt><dd>{money(grand)}</dd></div>
-            {qris && <div className="sums-sub-note"><dt><small className="sums-sub">+ biaya layanan sesuai metode bayar (QRIS 0,777% · VA Rp 4.000 · minimarket Rp 5.000)</small></dt></div>}
+            {qris && !fintar && <div className="sums-sub-note"><dt><small className="sums-sub">+ biaya layanan sesuai metode bayar (QRIS 0,777% · VA Rp 4.000 · minimarket Rp 5.000)</small></dt></div>}
           </dl>
           {err && <p className="msg msg--danger" id="co-err" role="alert"><AlertCircle aria-hidden="true" /><span>{err}</span></p>}
           <button className="btn btn-primary btn-lg btn-block only-lg" disabled={blocked} aria-describedby={err ? 'co-err' : undefined}>{submitLabel}</button>
