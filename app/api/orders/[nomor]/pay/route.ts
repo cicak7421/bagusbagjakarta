@@ -6,7 +6,7 @@ import { dokuEnabled } from '@/lib/payments';
 import { isOrderNumber, ONLINE_PAY_MAX_AMOUNT } from '@/lib/orders';
 import { siteUrl } from '@/lib/site';
 import { createFintarCheckout, fintarEnabledFor } from '@/lib/fintar';
-import { fintarDeliveryDate, fintarFee, fintarFromRef, fintarInfo, fintarNeedsDelivery, FINTAR_MAX, FINTAR_VA_MIN, isFintarMethod, type FintarMethod } from '@/lib/fees';
+import { FINTAR_BANKS, fintarDeliveryDate, fintarFee, fintarFromRef, fintarInfo, fintarNeedsDelivery, FINTAR_MAX, FINTAR_VA_MIN, isFintarBank, isFintarMethod, parseFintarBill, type FintarBill, type FintarMethod } from '@/lib/fees';
 import { amountToPay, channelFromRef, channelInfo, isPayChannel, QRIS_MAX, serviceFee } from '@/lib/fees';
 
 export const dynamic = 'force-dynamic';
@@ -22,11 +22,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
   if (!sameOrigin(request)) return json({ error: 'Permintaan tidak valid.' }, 403);
   const { nomor } = await params;
   if (!isOrderNumber(nomor)) return json({ error: 'Pesanan tidak ditemukan.' }, 404);
-  const body = await request.json().catch(() => ({})) as { channel?: unknown };
+  const body = await request.json().catch(() => ({})) as { channel?: unknown; bank?: unknown };
   const { supabase, user } = await getSessionUser();
   if (!supabase || !user) return json({ error: 'Sesi login habis. Silakan masuk lagi.' }, 401);
   if (body.channel === 'fintar') return payWithFintar(nomor, supabase, user, 'fintar_qris');
-  if (isFintarMethod(body.channel)) return payWithFintar(nomor, supabase, user, body.channel);
+  if (isFintarMethod(body.channel)) return payWithFintar(nomor, supabase, user, body.channel, body.bank);
   if (!isPayChannel(body.channel)) return json({ error: 'Pilih metode pembayaran dulu.' }, 400);
   const channel = body.channel;
   const info = channelInfo(channel);
@@ -93,18 +93,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ nom
 type Session = Awaited<ReturnType<typeof getSessionUser>>;
 
 /**
- * Halaman bayar Fintar (gateway kedua, lihat lib/fintar.ts). Hanya untuk akun yang diizinkan (sandbox: akun tes).
+ * Tagihan Fintar (lib/fintar.ts) yang dibayar LANGSUNG di halaman pesanan kita: QRIS (string QR) atau nomor Virtual Account per bank.
+ * Halaman bayar Fintar tidak dipakai (link-nya tetap disimpan di payment_qr_url, dipakai untuk simulasi sandbox).
  * Biaya Fintar ditanggung pembeli (fee_bearer customer, dihitung Fintar). Nomor tagihan diakhiri F + kode metode (FQ / FV).
  */
-async function payWithFintar(nomor: string, supabase: NonNullable<Session['supabase']>, user: NonNullable<Session['user']>, method: FintarMethod) {
+async function payWithFintar(nomor: string, supabase: NonNullable<Session['supabase']>, user: NonNullable<Session['user']>, method: FintarMethod, bankIn?: unknown) {
   const info = fintarInfo(method);
+  const bank = method === 'fintar_va' ? (isFintarBank(bankIn) ? bankIn : null) : null;
+  if (method === 'fintar_va' && !bank) return json({ error: 'Pilih bank Virtual Account dulu.' }, 400);
   if (!fintarEnabledFor(user.email)) return json({ error: 'Metode pembayaran ini tidak tersedia.' }, 403);
   const admin = createAdminClient();
   if (!admin) return json({ error: 'Pembayaran online belum aktif. Hubungi admin lewat WhatsApp.' }, 503);
   const { data: own } = await supabase.from('orders').select('id').eq('order_number', nomor).eq('user_id', user.id).maybeSingle();
   if (!own) return json({ error: 'Pesanan tidak ditemukan.' }, 404);
   const { data: o } = await admin.from('orders')
-    .select('id,order_number,status,payment_status,payment_method,total,payment_attempt,payment_ref,payment_qr_url,payment_expires_at,customer_name,customer_email,customer_phone,order_items(product_name,color_name,motif_name,size_name,unit_price,qty)')
+    .select('id,order_number,status,payment_status,payment_method,total,payment_attempt,payment_ref,payment_qr_url,payment_qr_string,payment_expires_at,customer_name,customer_email,customer_phone,order_items(product_name,color_name,motif_name,size_name,unit_price,qty)')
     .eq('id', own.id).single();
   if (!o) return json({ error: 'Pesanan tidak ditemukan.' }, 404);
   if (o.status !== 'pending_payment' || o.payment_status === 'paid') return json({ error: 'Pesanan ini sudah tidak menunggu pembayaran.' }, 409);
@@ -116,8 +119,10 @@ async function payWithFintar(nomor: string, supabase: NonNullable<Session['supab
   if (method === 'fintar_va' && total + fintarFee(method, total) < FINTAR_VA_MIN) return json({ error: 'Virtual Account minimal Rp 10.000. Pilih QRIS.' }, 409);
 
   const now = Date.now();
-  if (o.payment_status === 'pending' && o.payment_qr_url && o.payment_expires_at && fintarFromRef(o.payment_ref) === method && new Date(o.payment_expires_at).getTime() - now > 60_000) {
-    return json({ pay_url: o.payment_qr_url, expires_at: o.payment_expires_at, channel: method, fee: fintarFee(method, total), amount: total + fintarFee(method, total) });
+  // Tagihan yang masih aktif dengan metode (dan bank) yang sama dipakai ulang
+  const prev = parseFintarBill(o.payment_qr_string);
+  if (o.payment_status === 'pending' && prev && o.payment_expires_at && fintarFromRef(o.payment_ref) === method && prev.method === method && (!bank || prev.bankCode === bank) && new Date(o.payment_expires_at).getTime() - now > 60_000) {
+    return json({ bill: prev, expires_at: o.payment_expires_at, channel: method });
   }
   if (o.payment_attempt >= MAX_ATTEMPTS) return json({ error: 'Terlalu banyak percobaan bayar untuk pesanan ini. Hubungi admin lewat WhatsApp.' }, 429);
 
@@ -139,20 +144,25 @@ async function payWithFintar(nomor: string, supabase: NonNullable<Session['supab
 
   try {
     const r = await createFintarCheckout({
-      ref, orderNumber: o.order_number, amount: total, items: lines, methods: info.methods,
+      ref, orderNumber: o.order_number, amount: total, items: lines, methods: bank ? [bank] : info.methods,
       ...(fintarNeedsDelivery(total + fintarFee(method, total)) ? { deliveryDate: fintarDeliveryDate() } : {}),
       returnUrl: `${siteUrl}/akun/pesanan/${o.order_number}`,
       customer: { name: o.customer_name, email: o.customer_email || user.email || '', phone: o.customer_phone },
     });
-    if (!r.ok || !r.url) {
+    const pay = r.payment;
+    const bill: FintarBill | null = !pay ? null
+      : method === 'fintar_qris' && pay.qr_string ? { method, type: 'qr', qr: pay.qr_string, amount: r.amount }
+      : method === 'fintar_va' && pay.payment_code ? { method, type: 'va', code: pay.payment_code, bankCode: bank!, bank: pay.bank || FINTAR_BANKS.find(b => b.code === bank)?.label, amount: r.amount }
+      : null;
+    if (!r.ok || !r.url || !bill) {
       console.error('[fintar] checkout gagal', ref, r.httpStatus, r.errors);
       await admin.from('orders').update({ payment_status: 'failed' }).eq('id', o.id).eq('payment_ref', ref);
       await admin.from('payment_events').insert({ order_id: o.id, payment_ref: ref, transaction_status: 'checkout_failed', source: 'charge', payload: { gateway: 'fintar', http_status: r.httpStatus, errors: r.errors } });
       return json({ error: 'Gagal membuat halaman pembayaran Fintar. Coba lagi, atau hubungi admin lewat WhatsApp.' }, 502);
     }
     const expires = r.expiresAt.toISOString();
-    await admin.from('orders').update({ payment_transaction_id: r.id, payment_qr_url: r.url, payment_expires_at: expires }).eq('id', o.id).eq('payment_ref', ref);
-    return json({ pay_url: r.url, expires_at: expires, channel: method, fee: r.amount - total, amount: r.amount });
+    await admin.from('orders').update({ payment_transaction_id: r.id, payment_qr_url: r.url, payment_qr_string: JSON.stringify(bill), payment_expires_at: expires }).eq('id', o.id).eq('payment_ref', ref);
+    return json({ bill, expires_at: expires, channel: method });
   } catch (e) {
     console.error('[fintar] checkout error', ref, e instanceof Error ? e.message : e);
     await admin.from('orders').update({ payment_status: 'failed' }).eq('id', o.id).eq('payment_ref', ref);

@@ -219,7 +219,7 @@ function MiniFooter({ settings }: { settings: SiteSettings }) {
 export function SiteFooter({ settings, checkout = false, cta = true }: { settings: SiteSettings; checkout?: boolean; cta?: boolean }) {
   const wa = waLink(settings);
   const waText = formatWa(settings.whatsapp_number);
-  const payFact = checkout && onlinePayReady() ? `Pembayaran online aman lewat ${onlineGateway()}` : checkout ? 'Pembayaran dikonfirmasi admin' : 'Pemesanan lewat WhatsApp';
+  const payFact = checkout && onlinePayReady() ? (onlineGateway() === 'Fintar' ? 'Pembayaran online QRIS & Virtual Account' : `Pembayaran online aman lewat ${onlineGateway()}`) : checkout ? 'Pembayaran dikonfirmasi admin' : 'Pemesanan lewat WhatsApp';
   return (
     <footer className={cta ? 'sfoot' : 'sfoot sfoot--flush'}>
       <div className="container">

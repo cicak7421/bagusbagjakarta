@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Clock, CreditCard, ExternalLink, Landmark, MessageCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { money } from '@/lib/format';
-import { amountToPay, channelInfo, FINTAR_CHANNELS, FINTAR_MAX, FINTAR_VA_MIN, fintarDeliveryDate, fintarNeedsDelivery, fintarFee, fintarInfo, isFintarMethod, PAY_CHANNELS, QRIS_MAX, serviceFee, type FintarMethod, type PayChannel } from '@/lib/fees';
+import FintarBillView from '@/components/fintar-bill';
+import { amountToPay, channelInfo, FINTAR_BANKS, FINTAR_CHANNELS, FINTAR_MAX, FINTAR_VA_MIN, fintarDeliveryDate, fintarNeedsDelivery, fintarFee, fintarInfo, isFintarMethod, PAY_CHANNELS, QRIS_MAX, serviceFee, type FintarBill, type FintarMethod, type PayChannel } from '@/lib/fees';
 
 type Props = {
   orderNumber: string;
@@ -26,6 +27,10 @@ type Props = {
   activeChannel?: PayChannel | FintarMethod | null;
   /** Akun ini membayar lewat Fintar (gateway kedua, lihat lib/fintar.ts). Kalau true, hanya opsi Fintar yang tampil. */
   fintar?: boolean;
+  /** Tagihan Fintar aktif (QR / nomor VA) yang ditampilkan langsung di halaman ini. */
+  fintarBill?: FintarBill | null;
+  /** Key Fintar masih sandbox: tampilkan tombol simulasi bayar. */
+  sandbox?: boolean;
 };
 
 type Ch = PayChannel | FintarMethod;
@@ -41,7 +46,10 @@ const HURRY_MS = 5 * 60 * 1000;
 
 /** Kotak pembayaran di halaman pesanan: buka halaman bayar DOKU, lalu pantau sampai lunas. */
 export default function PayPanel(p: Props) {
-  const [qr, setQr] = useState(p.paymentStatus === 'pending' ? p.qrUrl : null);
+  const [qr, setQr] = useState(p.paymentStatus === 'pending' && !p.fintar ? p.qrUrl : null);
+  const [bill, setBill] = useState<FintarBill | null>(p.paymentStatus === 'pending' ? p.fintarBill ?? null : null);
+  const [bank, setBank] = useState(p.fintarBill?.bankCode ?? FINTAR_BANKS[0].code);
+  const [simBusy, setSimBusy] = useState(false);
   const [expires, setExpires] = useState(p.paymentStatus === 'pending' ? p.expiresAt : null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -55,21 +63,32 @@ export default function PayPanel(p: Props) {
   const qrisTooBig = amountToPay('qris', p.total) > QRIS_MAX;
 
   const left = expires ? new Date(expires).getTime() - now : 0;
-  const active = !!qr && left > 0 && !paid && !picking;
+  const active = (p.fintar ? !!bill : !!qr) && left > 0 && !paid && !picking;
 
   const create = useCallback(async () => {
     if (busy) return;
     setBusy(true); setErr('');
     try {
-      const res = await fetch(`/api/orders/${p.orderNumber}/pay`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel }) });
+      const res = await fetch(`/api/orders/${p.orderNumber}/pay`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(channel === 'fintar_va' ? { channel, bank } : { channel }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) { setErr(j.error || 'Gagal membuka halaman pembayaran. Coba lagi sebentar lagi.'); return; }
-      setQr(j.pay_url); setExpires(j.expires_at); setActiveCh(j.channel ?? channel); setPicking(false); setNow(Date.now());
-      // Langsung ke halaman bayar gateway; setelah bayar, DOKU mengarahkan kembali ke halaman pesanan ini.
+      setExpires(j.expires_at); setActiveCh(j.channel ?? channel); setPicking(false); setNow(Date.now());
+      // Fintar: QR / nomor VA ditampilkan langsung di halaman ini. DOKU: pindah ke halaman bayar DOKU.
+      if (j.bill) { setBill(j.bill); return; }
+      setQr(j.pay_url);
       location.assign(j.pay_url);
     } catch { setErr('Tidak bisa terhubung ke server. Cek koneksi internet lalu coba lagi.'); }
     finally { setBusy(false); }
-  }, [busy, p.orderNumber, channel]);
+  }, [busy, p.orderNumber, channel, bank]);
+
+  // Sandbox saja: tandai tagihan lunas lewat simulasi Fintar
+  const simulate = async () => {
+    if (simBusy) return;
+    setSimBusy(true); setErr('');
+    const res = await fetch(`/api/orders/${p.orderNumber}/simulate`, { method: 'POST' }).catch(() => null);
+    if (!res?.ok) { setErr('Simulasi pembayaran gagal. Coba lagi.'); setSimBusy(false); return; }
+    setTimeout(() => setSimBusy(false), 8000);
+  };
 
   // Hitung mundur + cek status tiap 5 detik selama kode QR aktif dan tab sedang dibuka
   useEffect(() => {
@@ -83,7 +102,7 @@ export default function PayPanel(p: Props) {
         if (!res.ok) return;
         const j = await res.json();
         if (j.payment_status === 'paid') { setPaid(true); setTimeout(() => location.reload(), 1500); }
-        else if (j.payment_status === 'expired' || j.payment_status === 'failed') { setQr(null); setExpires(null); }
+        else if (j.payment_status === 'expired' || j.payment_status === 'failed') { setQr(null); setBill(null); setExpires(null); }
       } catch { /* coba lagi di putaran berikutnya */ }
     }, 1000);
     return () => { if (timer.current) clearInterval(timer.current); };
@@ -108,7 +127,7 @@ export default function PayPanel(p: Props) {
     </div>
   );
 
-  const expired = !picking && !active && (!!qr || p.paymentStatus === 'expired');
+  const expired = !picking && !active && (!!qr || !!bill || p.paymentStatus === 'expired');
 
   return (
     <div className="paypanel receipt">
@@ -138,6 +157,19 @@ export default function PayPanel(p: Props) {
             : <a className="btn btn-wa btn-lg btn-block" href={p.waHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Minta total tagihan via WhatsApp</a>}
           {p.shippingSet && <a className="btn btn-outline btn-block" href={p.waHref} target="_blank" rel="noopener noreferrer">Tanya admin dulu</a>}
         </>
+      ) : active && p.fintar && bill ? (
+        <>
+          <p className={left < HURRY_MS ? 'badge big badge--warn qrtimer' : 'badge big qrtimer'} aria-live="off">
+            <Clock size={16} aria-hidden="true" /><span>Bayar dalam <b className="num">{fmtLeft(left)}</b></span>
+          </p>
+          <FintarBillView bill={bill} total={p.total} />
+          {p.sandbox && (
+            <button type="button" className="btn btn-outline btn-block" onClick={simulate} disabled={simBusy}>
+              {simBusy ? <><span className="spin" aria-hidden="true" /> Menunggu konfirmasi…</> : 'Simulasikan pembayaran (Sandbox)'}
+            </button>
+          )}
+          <button type="button" className="linkbtn" onClick={() => setPicking(true)}>Ganti metode pembayaran</button>
+        </>
       ) : active ? (
         <>
           {activeCh && (
@@ -165,13 +197,14 @@ export default function PayPanel(p: Props) {
             ? <p className="msg msg--warn"><AlertTriangle aria-hidden="true" /><span>Link pembayaran sebelumnya sudah kedaluwarsa. Klik tombol di bawah untuk membuat yang baru.</span></p>
             : <p className="paynote">Pilih metode pembayaran. Biaya layanan sesuai metode, pesanan terkonfirmasi otomatis.</p>}
           <div className="paychoice" role="radiogroup" aria-label="Metode pembayaran">
-            {p.fintar ? FINTAR_CHANNELS.map(ch => {
-              const off = payOf(ch.id, p.total) > FINTAR_MAX || (ch.id === 'fintar_va' && payOf(ch.id, p.total) < FINTAR_VA_MIN);
+            {p.fintar ? [{ key: 'qris', ch: 'fintar_qris' as const, label: 'QRIS', desc: FINTAR_CHANNELS[0].desc }, ...FINTAR_BANKS.map(b => ({ key: b.code, ch: 'fintar_va' as const, label: `Virtual Account ${b.label}`, desc: `Transfer dari m-banking / ATM ${b.label} atau bank lain` }))].map(o => {
+              const off = payOf(o.ch, p.total) > FINTAR_MAX || (o.ch === 'fintar_va' && payOf(o.ch, p.total) < FINTAR_VA_MIN);
+              const on = channel === o.ch && (o.ch === 'fintar_qris' || bank === o.key);
               return (
-                <label key={ch.id} className={`paychoice-item${channel === ch.id ? ' on' : ''}${off ? ' off' : ''}`}>
-                  <input type="radio" name="paych" value={ch.id} checked={channel === ch.id} disabled={off} onChange={() => setChannel(ch.id)} />
-                  <span className="paychoice-text"><b>{ch.label}</b><small>{off ? (payOf(ch.id, p.total) > FINTAR_MAX ? 'Tidak tersedia: maksimal Rp 10 juta' : 'Tidak tersedia: minimal Rp 10.000') : ch.desc}</small></span>
-                  <span className="paychoice-fee"><small>Biaya layanan</small><b className="num">+{money(feeOf(ch.id, p.total))}</b><small>{ch.feeLabel}</small></span>
+                <label key={o.key} className={`paychoice-item${on ? ' on' : ''}${off ? ' off' : ''}`}>
+                  <input type="radio" name="paych" value={o.key} checked={on} disabled={off} onChange={() => { setChannel(o.ch); if (o.ch === 'fintar_va') setBank(o.key); }} />
+                  <span className="paychoice-text"><b>{o.label}</b><small>{off ? (payOf(o.ch, p.total) > FINTAR_MAX ? 'Tidak tersedia: maksimal Rp 10 juta' : 'Tidak tersedia: minimal Rp 10.000') : o.desc}</small></span>
+                  <span className="paychoice-fee"><small>Biaya layanan</small><b className="num">+{money(feeOf(o.ch, p.total))}</b></span>
                 </label>
               );
             }) : PAY_CHANNELS.map(ch => {
@@ -191,13 +224,13 @@ export default function PayPanel(p: Props) {
             <div className="grand"><dt>Total bayar</dt><dd className="num">{money(payOf(channel, p.total))}</dd></div>
           </dl>
           {isFintarMethod(channel) && fintarNeedsDelivery(payOf(channel, p.total)) && (
-            <p className="paynote"><Clock size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Estimasi pesanan dikirim / siap diambil paling lambat <b>{new Date(`${fintarDeliveryDate()}T00:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })}</b>. Setelah barang diterima, konfirmasi di halaman Fintar.</p>
+            <p className="paynote"><Clock size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Estimasi pesanan dikirim / siap diambil paling lambat <b>{new Date(`${fintarDeliveryDate()}T00:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })}</b>. </p>
           )}
           <button type="button" className="btn btn-primary btn-lg btn-block" onClick={create} disabled={busy}>
-            {busy ? <><span className="spin" aria-hidden="true" /> Membuka pembayaran…</> : qr && !picking ? <><RefreshCw size={18} aria-hidden="true" /> Buat link pembayaran baru</> : <><CreditCard size={18} aria-hidden="true" /> Bayar {money(payOf(channel, p.total))}</>}
+            {busy ? <><span className="spin" aria-hidden="true" /> Membuka pembayaran…</> : (qr || bill) && !picking ? <><RefreshCw size={18} aria-hidden="true" /> Buat tagihan baru</> : <><CreditCard size={18} aria-hidden="true" /> Bayar {money(payOf(channel, p.total))}</>}
           </button>
           {picking && <button type="button" className="linkbtn" onClick={() => setPicking(false)}>Kembali ke pembayaran yang aktif</button>}
-          <p className="paynote"><ShieldCheck size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Pembayaran diproses oleh {gw}. Kami tidak menyimpan data kartu atau rekening kamu.</p>
+          <p className="paynote"><ShieldCheck size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> {p.fintar ? 'Pembayaran diproses secara aman' : `Pembayaran diproses oleh ${gw}`}. Kami tidak menyimpan data kartu atau rekening kamu.</p>
         </>
       )}
 

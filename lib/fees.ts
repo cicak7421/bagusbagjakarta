@@ -119,3 +119,23 @@ export function fintarDeliveryDate(now = new Date()) {
   return wib.toISOString().slice(0, 10);
 }
 export const fintarNeedsDelivery = (amount: number) => amount > FINTAR_DELIVERY_FROM - 20_000; // margin: nominal akhir dihitung Fintar
+
+/** Bank Virtual Account Fintar (kode metode API → nama bank). */
+export const FINTAR_BANKS: { code: string; label: string }[] = [
+  { code: 'va_bri', label: 'BRI' }, { code: 'va_bni', label: 'BNI' }, { code: 'va_mandiri', label: 'Mandiri' },
+  { code: 'va_permata', label: 'Permata' }, { code: 'va_cimb', label: 'CIMB Niaga' }, { code: 'va_maybank', label: 'Maybank' },
+];
+export const isFintarBank = (s: unknown): s is string => typeof s === 'string' && FINTAR_BANKS.some(b => b.code === s);
+
+/**
+ * Tagihan Fintar yang ditampilkan LANGSUNG di halaman pesanan kita (tanpa halaman bayar Fintar):
+ * QRIS → string QR untuk digambar; VA → nomor Virtual Account. Disimpan sebagai JSON di orders.payment_qr_string.
+ */
+export type FintarBill = { method: FintarMethod; type: 'qr' | 'va'; qr?: string; bank?: string; bankCode?: string; code?: string; amount: number };
+export function parseFintarBill(s: string | null | undefined): FintarBill | null {
+  if (!s || s[0] !== '{') return null;
+  try {
+    const b = JSON.parse(s) as FintarBill;
+    return isFintarMethod(b.method) && (b.type === 'qr' ? !!b.qr : !!b.code) && b.amount > 0 ? b : null;
+  } catch { return null; }
+}

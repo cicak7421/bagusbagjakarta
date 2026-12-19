@@ -8,11 +8,12 @@ import { safeUrl } from '@/lib/safe';
 import { optimizedSrc } from '@/lib/img';
 import { dokuConfigured } from '@/lib/doku';
 import { dokuEnabled, MANUAL_BANK_INFO } from '@/lib/payments';
-import { fintarEnabledFor } from '@/lib/fintar';
+import { fintarEnabledFor, fintarIsTest } from '@/lib/fintar';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { CopyButton } from '@/components/account-view';
 import PayPanel from '@/components/pay-panel';
-import { channelFromRef, fintarFee, fintarFromRef, FINTAR_MAX } from '@/lib/fees';
+import { channelFromRef, fintarFee, fintarFromRef, FINTAR_MAX, parseFintarBill } from '@/lib/fees';
+
 import { PICKUP_COURIER } from '@/lib/shipping';
 import { BRAND } from '@/lib/site';
 import {
@@ -62,9 +63,12 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const paying = o.status === 'pending_payment';
   // Metode bayar tagihan DOKU yang aktif (huruf terakhir nomor tagihan). Dibaca server-side; customer tidak membaca payment_ref langsung.
   const adminDb = paying && qrisAvailable ? createAdminClient() : null;
-  const activeRef = adminDb ? (await adminDb.from('orders').select('payment_ref').eq('id', o.id).maybeSingle()).data?.payment_ref : null;
+  const activeRow = adminDb ? (await adminDb.from('orders').select('payment_ref,payment_qr_string').eq('id', o.id).maybeSingle()).data : null;
+  const activeRef = activeRow?.payment_ref ?? null;
   // Tagihan Fintar hanya dianggap aktif kalau pembeli ini bayar lewat Fintar; selain itu DOKU
   const activeChannel = fintar ? fintarFromRef(activeRef) : channelFromRef(activeRef);
+  // Tagihan Fintar (QR / nomor VA) yang ditampilkan langsung di halaman ini
+  const fintarBill = fintar && activeChannel ? parseFintarBill(activeRow?.payment_qr_string) : null;
 
   return (
     <div className="orderpage">
@@ -141,7 +145,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
         <aside className="orderside" aria-label="Pembayaran">
           {paying ? (
-            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} waPaidHref={waPaidHref} paymentInfo={MANUAL_BANK_INFO} shippingSet={shippingSet} activeChannel={activeChannel} fintar={fintar} />
+            <PayPanel orderNumber={o.order_number} total={o.total} paymentStatus={o.payment_status} qrUrl={o.payment_qr_url} expiresAt={o.payment_expires_at} qrisAvailable={qrisAvailable} overLimit={overLimit} waHref={waHref} waPaidHref={waPaidHref} paymentInfo={MANUAL_BANK_INFO} shippingSet={shippingSet} activeChannel={activeChannel} fintar={fintar} fintarBill={fintarBill} sandbox={fintar && fintarIsTest()} />
           ) : (
             <div className="paypanel">
               <h2>Pembayaran</h2>

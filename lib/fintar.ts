@@ -33,6 +33,7 @@ export function fintarEnabledFor(email: string | null | undefined) {
 type FintarTx = {
   id?: string; status?: string; amount?: number; net?: number; fee?: number; fee_bearer?: string; external_id?: string | null; checkout_url?: string; expires_at?: string;
   livemode?: boolean; paid_at?: string | null; payment_request_id?: string;
+  payment?: { type?: string; qr_string?: string; payment_code?: string; bank?: string; display_name?: string };
   error?: { code?: string; message?: string } | string; message?: string;
 };
 
@@ -81,7 +82,7 @@ export async function createFintarCheckout(input: {
   const exp = data.expires_at ? new Date(data.expires_at) : null;
   const expiresAt = exp && !Number.isNaN(exp.getTime()) ? exp : new Date(Date.now() + FINTAR_PAYMENT_MINUTES * 60000);
   const err = typeof data.error === 'string' ? data.error : data.error ? `${data.error.code}: ${data.error.message}` : data.message;
-  return { ok, httpStatus: res.status, url: ok ? url! : null, id: data.id ?? null, expiresAt, amount: Number(data.amount) || amount, fee: Number(data.fee) || 0, errors: err ? [err] : [] };
+  return { ok, httpStatus: res.status, url: ok ? url! : null, id: data.id ?? null, expiresAt, amount: Number(data.amount) || amount, fee: Number(data.fee) || 0, payment: data.payment ?? null, errors: err ? [err] : [] };
 }
 
 const STATUS: Record<string, PaymentTxStatus> = { succeeded: 'paid', paid: 'paid', expired: 'expired', failed: 'failed', refunded: 'refunded' };

@@ -9,8 +9,8 @@ export function PaymentOptions({ compact = false, qris = false, fintar = false }
         <li key={m.id} className="payitem">
           <span className="payicon" aria-hidden="true">{m.id === 'whatsapp' ? <MessageCircle size={20} /> : m.id === 'transfer' ? <Landmark size={20} /> : <QrCode size={20} />}</span>
           <span className="paytext">
-            <b>{fintar && m.id === 'qris' ? 'Bayar online (Fintar)' : m.name}</b>
-            {!compact && <small>{fintar && m.id === 'qris' ? 'QRIS atau Virtual Account bank di halaman bayar Fintar. Biaya layanan QRIS 0,7% + Rp 250 (di atas Rp 250 rb + Rp 700) atau Virtual Account Rp 5.000 (di atas Rp 1 jt: 1%), pesanan terkonfirmasi otomatis.' : m.description}</small>}
+            <b>{fintar && m.id === 'qris' ? 'Bayar online (QRIS / Virtual Account)' : m.name}</b>
+            {!compact && <small>{fintar && m.id === 'qris' ? 'Bayar langsung di halaman pesanan: QRIS, atau Virtual Account BRI, BNI, Mandiri, Permata, CIMB Niaga, Maybank. Biaya layanan QRIS 0,7% + Rp 250 (di atas Rp 250 rb + Rp 700) atau Virtual Account Rp 5.000 (di atas Rp 1 jt: 1%), pesanan terkonfirmasi otomatis.' : m.description}</small>}
           </span>
         </li>
       ))}
