@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Clock, CreditCard, ExternalLink, Landmark, MessageCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { money } from '@/lib/format';
-import { amountToPay, channelInfo, FINTAR_CHANNELS, FINTAR_VA_MIN, fintarFee, fintarInfo, isFintarMethod, PAY_CHANNELS, QRIS_MAX, serviceFee, type FintarMethod, type PayChannel } from '@/lib/fees';
+import { amountToPay, channelInfo, FINTAR_CHANNELS, FINTAR_MAX, FINTAR_VA_MIN, fintarDeliveryDate, fintarNeedsDelivery, fintarFee, fintarInfo, isFintarMethod, PAY_CHANNELS, QRIS_MAX, serviceFee, type FintarMethod, type PayChannel } from '@/lib/fees';
 
 type Props = {
   orderNumber: string;
@@ -166,12 +166,12 @@ export default function PayPanel(p: Props) {
             : <p className="paynote">Pilih metode pembayaran. Biaya layanan sesuai metode, pesanan terkonfirmasi otomatis.</p>}
           <div className="paychoice" role="radiogroup" aria-label="Metode pembayaran">
             {p.fintar ? FINTAR_CHANNELS.map(ch => {
-              const off = ch.id === 'fintar_qris' ? payOf(ch.id, p.total) > QRIS_MAX : payOf(ch.id, p.total) < FINTAR_VA_MIN;
+              const off = payOf(ch.id, p.total) > FINTAR_MAX || (ch.id === 'fintar_va' && payOf(ch.id, p.total) < FINTAR_VA_MIN);
               return (
                 <label key={ch.id} className={`paychoice-item${channel === ch.id ? ' on' : ''}${off ? ' off' : ''}`}>
                   <input type="radio" name="paych" value={ch.id} checked={channel === ch.id} disabled={off} onChange={() => setChannel(ch.id)} />
-                  <span className="paychoice-text"><b>{ch.label}</b><small>{off ? (ch.id === 'fintar_qris' ? 'Tidak tersedia: maksimal Rp 10 juta' : 'Tidak tersedia: minimal Rp 10.000') : ch.desc}</small></span>
-                  <span className="paychoice-fee"><small>Biaya layanan</small><b className="num">+{money(feeOf(ch.id, p.total))}</b>{ch.id === 'fintar_qris' && <small>{ch.feeLabel}</small>}</span>
+                  <span className="paychoice-text"><b>{ch.label}</b><small>{off ? (payOf(ch.id, p.total) > FINTAR_MAX ? 'Tidak tersedia: maksimal Rp 10 juta' : 'Tidak tersedia: minimal Rp 10.000') : ch.desc}</small></span>
+                  <span className="paychoice-fee"><small>Biaya layanan</small><b className="num">+{money(feeOf(ch.id, p.total))}</b><small>{ch.feeLabel}</small></span>
                 </label>
               );
             }) : PAY_CHANNELS.map(ch => {
@@ -190,6 +190,9 @@ export default function PayPanel(p: Props) {
             <div><dt>Biaya layanan {labelOf(channel)}</dt><dd className="num">{money(feeOf(channel, p.total))}</dd></div>
             <div className="grand"><dt>Total bayar</dt><dd className="num">{money(payOf(channel, p.total))}</dd></div>
           </dl>
+          {isFintarMethod(channel) && fintarNeedsDelivery(payOf(channel, p.total)) && (
+            <p className="paynote"><Clock size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Estimasi pesanan dikirim / siap diambil paling lambat <b>{new Date(`${fintarDeliveryDate()}T00:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })}</b>. Setelah barang diterima, konfirmasi di halaman Fintar.</p>
+          )}
           <button type="button" className="btn btn-primary btn-lg btn-block" onClick={create} disabled={busy}>
             {busy ? <><span className="spin" aria-hidden="true" /> Membuka pembayaran…</> : qr && !picking ? <><RefreshCw size={18} aria-hidden="true" /> Buat link pembayaran baru</> : <><CreditCard size={18} aria-hidden="true" /> Bayar {money(payOf(channel, p.total))}</>}
           </button>

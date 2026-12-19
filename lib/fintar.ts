@@ -43,6 +43,8 @@ export async function createFintarCheckout(input: {
   ref: string; orderNumber: string; amount: number; returnUrl: string;
   /** Kode metode Fintar yang boleh dipakai (mis. ['qris']). Biaya ditanggung pembeli (fee_bearer customer). */
   methods: string[];
+  /** YYYY-MM-DD (WIB). Wajib untuk pembayaran di atas Rp1.000.000 (sudah ditampilkan ke pembeli sebelum bayar). */
+  deliveryDate?: string;
   items: { name: string; price: number; quantity: number; sku?: string }[];
   customer: { name: string; email: string; phone: string };
 }) {
@@ -66,6 +68,7 @@ export async function createFintarCheckout(input: {
     return_url: input.returnUrl,
     expires_in_minutes: FINTAR_PAYMENT_MINUTES,
     payment_methods: input.methods,
+    ...(input.deliveryDate ? { delivery_date: input.deliveryDate, delivery_terms_shown: true } : {}),
     fee_bearer: 'customer',
   });
   const res = await fetch(`${API}/v1/transactions`, {

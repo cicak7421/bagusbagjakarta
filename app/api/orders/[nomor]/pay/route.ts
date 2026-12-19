@@ -6,7 +6,7 @@ import { dokuEnabled } from '@/lib/payments';
 import { isOrderNumber, ONLINE_PAY_MAX_AMOUNT } from '@/lib/orders';
 import { siteUrl } from '@/lib/site';
 import { createFintarCheckout, fintarEnabledFor } from '@/lib/fintar';
-import { fintarFee, fintarFromRef, fintarInfo, FINTAR_VA_MIN, isFintarMethod, type FintarMethod } from '@/lib/fees';
+import { fintarDeliveryDate, fintarFee, fintarFromRef, fintarInfo, fintarNeedsDelivery, FINTAR_MAX, FINTAR_VA_MIN, isFintarMethod, type FintarMethod } from '@/lib/fees';
 import { amountToPay, channelFromRef, channelInfo, isPayChannel, QRIS_MAX, serviceFee } from '@/lib/fees';
 
 export const dynamic = 'force-dynamic';
@@ -112,6 +112,7 @@ async function payWithFintar(nomor: string, supabase: NonNullable<Session['supab
   const total = Math.round(Number(o.total));
   if (!(total > 0)) return json({ error: 'Total pesanan tidak valid.' }, 409);
   if (method === 'fintar_qris' && total + fintarFee(method, total) > QRIS_MAX) return json({ error: 'QRIS maksimal Rp 10.000.000 per transaksi. Pilih Virtual Account.' }, 409);
+  if (total + fintarFee(method, total) > FINTAR_MAX) return json({ error: 'Pembayaran online maksimal Rp 10.000.000 per transaksi. Transfer manual ke rekening di halaman pesanan.' }, 409);
   if (method === 'fintar_va' && total + fintarFee(method, total) < FINTAR_VA_MIN) return json({ error: 'Virtual Account minimal Rp 10.000. Pilih QRIS.' }, 409);
 
   const now = Date.now();
@@ -138,6 +139,7 @@ async function payWithFintar(nomor: string, supabase: NonNullable<Session['supab
   try {
     const r = await createFintarCheckout({
       ref, orderNumber: o.order_number, amount: total, items: lines, methods: info.methods,
+      ...(fintarNeedsDelivery(total + fintarFee(method, total)) ? { deliveryDate: fintarDeliveryDate() } : {}),
       returnUrl: `${siteUrl}/akun/pesanan/${o.order_number}`,
       customer: { name: o.customer_name, email: o.customer_email || user.email || '', phone: o.customer_phone },
     });

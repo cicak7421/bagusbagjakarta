@@ -12,7 +12,7 @@ import { fintarEnabledFor } from '@/lib/fintar';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { CopyButton } from '@/components/account-view';
 import PayPanel from '@/components/pay-panel';
-import { channelFromRef, fintarFromRef } from '@/lib/fees';
+import { channelFromRef, fintarFee, fintarFromRef, FINTAR_MAX } from '@/lib/fees';
 import { PICKUP_COURIER } from '@/lib/shipping';
 import { BRAND } from '@/lib/site';
 import {
@@ -46,7 +46,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const cancelled = o.status === 'cancelled';
   const overLimit = o.total > ONLINE_PAY_MAX_AMOUNT;
   // Fintar live → semua pembeli; Fintar sandbox → hanya akun tes. DOKU hanya kalau DOKU_ENABLED=true. Selain itu transfer manual.
-  const fintar = o.payment_method === 'qris' && fintarEnabledFor(user.email);
+  const fintar = o.payment_method === 'qris' && fintarEnabledFor(user.email) && o.total + fintarFee('fintar_va', o.total) <= FINTAR_MAX;
   const qrisAvailable = o.payment_method === 'qris' && !overLimit && ((dokuConfigured() && dokuEnabled()) || fintar) && !!createAdminClient();
   const waBase = `https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}?text=`;
   // Ongkir belum tercantum (mis. secret key belum dipasang) → customer minta total final ke admin dulu sebelum transfer
