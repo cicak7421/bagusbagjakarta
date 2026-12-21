@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Info, Minus, Plus, Trash2 } from 'lucide-react';
-import { addToCart, cartSaved, cartTotal, lineInfo, removeFromCart, setCartQty, useCart, type CartItem } from '@/lib/cart';
+import { addToCart, cartSaved, cartTotal, lineInfo, removeFromCart, setCartQty, useCart, useFreshCartTiers, type CartItem } from '@/lib/cart';
 import { nextTier, normalizeTiers } from '@/lib/discounts';
 import { categories } from '@/lib/categories';
 import { money } from '@/lib/format';
@@ -50,6 +50,7 @@ function QtyInput({ item }: { item: CartItem }) {
  */
 export default function CartView({ art }: { art?: React.ReactNode }) {
   const items = useCart();
+  useFreshCartTiers();
   // Hindari kedipan "keranjang kosong" sebelum localStorage terbaca
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);

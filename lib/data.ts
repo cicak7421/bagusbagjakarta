@@ -6,7 +6,7 @@ import { normalizeProduct } from '@/lib/variants';
 import { demoSettings } from '@/lib/demo-settings';
 import { fillSectionMoq, normalizeSections } from '@/lib/sections';
 import { catalogMoq } from '@/lib/catalog';
-import { normalizeTiers } from '@/lib/discounts';
+import { normalizeTiers, tiersFor } from '@/lib/discounts';
 
 export { demoSettings };
 
@@ -69,6 +69,8 @@ export const getData = cache(async () => {
   } catch {
     /* Supabase belum di-setup / sedang gangguan → tampilkan data demo */
   }
+  // Diskon grosir yang berlaku per produk, supaya kartu katalog bisa menampilkan harga setelah diskon
+  products = products.map(p => ({ ...p, tiers_effective: tiersFor(p.qty_discounts, settings.qty_discounts) }));
   // {moq} in admin-edited copy becomes the live minimum order, so one change in admin updates every text
   const sections = fillSectionMoq(normalizeSections(settings.page_sections), catalogMoq(products));
   // Checkout online aktif hanya kalau database pesanan sudah dipasang (kolom checkout_enabled dari supabase/orders.sql)

@@ -338,3 +338,10 @@ body .toko.toko .prose h2{ letter-spacing:-.015em; line-height:1.3 }
 .toko .akun-skel-h{ display:block; width:40%; height:36px; border-radius:var(--r-md) }
 .toko .akun-skel-p{ display:block; width:65%; height:18px; border-radius:var(--r-sm) }
 .toko .akun-skel-row{ display:block; height:44px; border-radius:var(--r-sm) }
+
+/* Diskon grosir di kartu produk: label hijau kecil + harga coret */
+.toko .pc-dealrow{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin:2px 0 0 }
+.toko .pc-deal{ padding:2px 8px; border-radius:var(--r-pill); background:var(--ok-bg); color:var(--ok); font:var(--w-semi) var(--fs-12)/1.4 var(--font-sans) }
+.toko .pc-was{ font:var(--w-regular) var(--fs-13)/1 var(--font-sans); color:var(--mute); text-decoration:line-through }
+.toko .pricebox .modalprice .pdp-was{ margin-left:10px; font:var(--w-regular) var(--fs-16)/1 var(--font-sans); color:var(--mute); text-decoration:line-through }
+.toko .pricebox .pdp-deal{ margin-left:8px; vertical-align:middle }

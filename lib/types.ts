@@ -77,6 +77,8 @@ export type Product = {
   images?: string[];
   /** Diskon bertingkat produk: null/undefined = ikut global, [] = tanpa diskon. */
   qty_discounts?: DiscountTier[] | null;
+  /** Tier yang benar-benar berlaku (produk atau global), diisi getData(). Hanya untuk tampilan harga di kartu. */
+  tiers_effective?: DiscountTier[];
   updated_at?: string;
 };
 

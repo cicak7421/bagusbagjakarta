@@ -1,6 +1,7 @@
 'use client';
-import { useSyncExternalStore } from 'react';
-import { lineDiscount, normalizeTiers, type DiscountTier } from '@/lib/discounts';
+import { useEffect, useSyncExternalStore } from 'react';
+import { createPublicClient } from '@/lib/supabase/public';
+import { lineDiscount, normalizeTiers, tiersFor, type DiscountTier } from '@/lib/discounts';
 
 /**
  * Keranjang belanja — disimpan di browser (localStorage).
@@ -83,3 +84,35 @@ export const lineInfo = (x: CartItem) => lineDiscount(x.unit, x.qty, normalizeTi
 export const cartTotal = (items: CartItem[]) => items.reduce((a, x) => a + lineInfo(x).total, 0);
 /** Total hemat dari diskon bertingkat. */
 export const cartSaved = (items: CartItem[]) => items.reduce((a, x) => a + lineInfo(x).saved, 0);
+
+/**
+ * Tier diskon di keranjang adalah salinan saat barang ditambahkan. Kalau admin mengubah Diskon Grosir
+ * sesudahnya, keranjang lama tidak ikut berubah (padahal server memakai tier terbaru saat checkout).
+ * Panggil sekali di halaman keranjang/checkout: tier tiap baris disegarkan dari database.
+ */
+export async function refreshCartTiers() {
+  const items = read();
+  if (!items.length) return;
+  const db = createPublicClient();
+  if (!db) return;
+  const ids = [...new Set(items.map(x => x.product_id))];
+  const [s, p] = await Promise.all([
+    db.from('site_settings').select('qty_discounts').limit(1).maybeSingle(),
+    db.from('products').select('id, qty_discounts').in('id', ids),
+  ]);
+  if (s.error || p.error || !s.data) return;
+  const fresh = new Map((p.data ?? []).map(r => [String(r.id), tiersFor(r.qty_discounts, s.data!.qty_discounts)]));
+  const now = read();
+  let changed = false;
+  const next = now.map(x => {
+    const t = fresh.get(x.product_id);
+    if (!t || JSON.stringify(normalizeTiers(x.tiers)) === JSON.stringify(t)) return x;
+    changed = true;
+    return { ...x, tiers: t };
+  });
+  if (changed) write(next);
+}
+/** Segarkan tier diskon keranjang sekali saat komponen tampil. */
+export function useFreshCartTiers() {
+  useEffect(() => { refreshCartTiers().catch(() => { /* offline: pakai tier tersimpan */ }); }, []);
+}

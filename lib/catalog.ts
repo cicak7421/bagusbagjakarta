@@ -1,6 +1,7 @@
 import type { Product } from '@/lib/types';
 import { productSoldOut, startingPrice } from '@/lib/variants';
 import { safeUrl } from '@/lib/safe';
+import { discountPercent, discountedUnit } from '@/lib/discounts';
 
 /** Data ringkas satu produk untuk kartu katalog (ringan dikirim ke browser). */
 export type CardProduct = {
@@ -12,6 +13,12 @@ export type CardProduct = {
   image: string;
   image2: string;
   price: number;
+  /** Diskon grosir (%) yang sudah berlaku di jumlah minimum order; 0 = tidak ada. */
+  deal: number;
+  /** Harga mulai setelah diskon grosir di jumlah minimum order (= price kalau deal 0). */
+  dealPrice: number;
+  /** Diskon grosir terbesar (tier tertinggi), untuk label "s/d X%". */
+  maxDeal: number;
   from: boolean;
   sizes: number;
   size: string;
@@ -39,11 +46,14 @@ export const themeOf = (name: string) => THEMES.find(t => t.match.test(name))?.k
 export function toCard(p: Product): CardProduct {
   const sizes = p.sizes ?? [];
   const prices = sizes.map(s => s.price || p.price).filter(n => n > 0);
+  const tiers = p.tiers_effective ?? [];
+  const base = startingPrice(p);
+  const deal = base > 0 ? discountPercent(tiers, p.min_order) : 0;
   const extra = (p.images ?? []).map(u => safeUrl(u)).filter(Boolean);
   return {
     id: p.id, sku: p.sku ?? '', name: p.name, slug: p.slug, category: p.category,
     image: safeUrl(p.image_url), image2: extra[0] ?? '',
-    price: startingPrice(p), from: prices.length > 1 && Math.min(...prices) < Math.max(...prices),
+    price: base, deal, dealPrice: discountedUnit(base, deal), maxDeal: base > 0 ? tiers.reduce((m, t) => Math.max(m, t.percent), 0) : 0, from: prices.length > 1 && Math.min(...prices) < Math.max(...prices),
     sizes: sizes.length, size: p.size,
     stock: sizes.length ? Math.max(...sizes.map(s => s.stock_qty ?? p.stock_qty)) : p.stock_qty,
     soldOut: productSoldOut(p), moq: p.min_order, theme: themeOf(p.name), order: p.sort_order,

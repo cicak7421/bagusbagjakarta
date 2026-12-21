@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Gift, Info, Lock, TicketPercent, X } from 'lucide-react';
-import { cartSaved, cartTotal, clearCart, lineInfo, useCart } from '@/lib/cart';
+import { cartSaved, cartTotal, clearCart, lineInfo, useCart, useFreshCartTiers } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { optimizedSrc } from '@/lib/img';
 import { safeUrl } from '@/lib/safe';
@@ -24,6 +24,7 @@ import { cleanVoucherCode, normalizeVoucherInfo, voucherDiscount, voucherItemLab
  */
 export default function CheckoutForm({ profile, email, qris = false, fintar = false, shipLive = false, pickup = null, art }: { profile: Profile; email: string; qris?: boolean; fintar?: boolean; shipLive?: boolean; pickup?: ShipOption | null; art?: React.ReactNode }) {
   const items = useCart();
+  useFreshCartTiers();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   // Setelah pesanan dibuat keranjang dikosongkan. `placed` mengunci tampilan sukses supaya

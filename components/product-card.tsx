@@ -37,7 +37,10 @@ export function ProductCard({ p, priority = false }: { p: CardProduct; priority?
         <h3 className="pc-name"><a href={`/produk/${p.slug}`}>{p.name}</a></h3>
         {inquiry
           ? <div className="pc-price ask">Tanya harga</div>
-          : <div className="pc-price">{p.from && <small>mulai </small>}{money(p.price)}<small> /pcs</small></div>}
+          : <>
+              {p.maxDeal > 0 && <p className="pc-dealrow"><span className="pc-deal">{p.deal > 0 ? `Diskon ${p.deal}%` : 'Diskon grosir'}{p.maxDeal > p.deal ? ` s/d ${p.maxDeal}%` : ''}</span>{p.deal > 0 && <s className="pc-was">{money(p.price)}</s>}</p>}
+              <div className="pc-price">{p.from && <small>mulai </small>}{money(p.deal > 0 ? p.dealPrice : p.price)}<small> /pcs</small></div>
+            </>}
         <div className="pc-meta">
           {inquiry
             ? <span className="pc-ask">Cek stok via WhatsApp</span>

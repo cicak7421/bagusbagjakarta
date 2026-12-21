@@ -217,7 +217,7 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
               </>
             ) : (
               <div className="pricerow">
-                <div className="modalprice">{money(unit)}<small> /pcs</small></div>
+                <div className="modalprice">{money(unitAfter)}<small> /pcs</small>{pct > 0 && <s className="pdp-was">{money(unit)}</s>}{pct > 0 && <em className="badge badge--ok pdp-deal">Diskon {pct}%</em>}</div>
                 <div className="pricefacts">
                   <span className="moq">Min. {pcs(p.min_order)}</span>
                   <span className={soldOut ? 'stock out' : low ? 'stock low' : 'stock'}>{soldOut ? 'Stok habis untuk pilihan ini' : low ? `Sisa ${pcs(stock)} siap kirim` : `${pcs(stock)} siap kirim`}</span>
@@ -250,7 +250,7 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
                 {sizes.map((o, i) => {
                   const st = o.stock_qty ?? p.stock_qty;
                   const out = st <= 0;
-                  const price = o.price || p.price;
+                  const price = discountedUnit(o.price || p.price, pct);
                   return (
                     <button key={o.name + i} type="button" role="radio" aria-checked={i === si} tabIndex={i === si ? 0 : -1} className={`sz${i === si ? ' on' : ''}${out ? ' out' : ''}`} onClick={() => pickSize(i)} onKeyDown={radioKeys(sizes.length, si, pickSize)} aria-label={`${o.name}${price > 0 ? `, ${money(price)} per pcs` : ''}, ${out ? 'stok habis' : `stok ${pcs(st)}`}`}>
                       <span className="szname">{o.name}</span>
