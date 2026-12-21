@@ -7,6 +7,7 @@ import { demoSettings } from '@/lib/demo-settings';
 import { fillSectionMoq, normalizeSections } from '@/lib/sections';
 import { catalogMoq } from '@/lib/catalog';
 import { normalizeTiers, tiersFor } from '@/lib/discounts';
+import { normalizePins } from '@/lib/home-rank';
 
 export { demoSettings };
 
@@ -63,7 +64,7 @@ export const getData = cache(async () => {
         supabase.from('site_settings').select('*').limit(1).maybeSingle(),
         supabase.from('products').select('*').eq('is_active', true).order('sort_order'),
       ]);
-      if (s.data) settings = { ...demoSettings, ...s.data, qty_discounts: normalizeTiers(s.data.qty_discounts) };
+      if (s.data) settings = { ...demoSettings, ...s.data, qty_discounts: normalizeTiers(s.data.qty_discounts), home_pins: normalizePins(s.data.home_pins) };
       if (p.data?.length) { products = p.data.map(row => normalizeProduct(row as Record<string, unknown>)); live = true; }
     }
   } catch {
@@ -87,3 +88,19 @@ export const getShellData = unstable_cache(async () => {
   const { settings, products } = await getData();
   return { settings, moq: catalogMoq(products), checkoutEnabled: settings.checkout_enabled === true && products.length > 0 };
 }, ['shell-data-v1'], { revalidate: 300, tags: ['public-data'] });
+
+/**
+ * Popularitas produk untuk urutan beranda (supabase/home-ranking.sql → product_popularity()).
+ * Fungsi belum dipasang / DB gangguan → peta kosong, beranda tetap tampil dengan acak harian.
+ */
+export const getPopularity = cache(async (): Promise<Map<string, number>> => {
+  const map = new Map<string, number>();
+  try {
+    const supabase = createPublicClient();
+    if (!supabase) return map;
+    const { data, error } = await supabase.rpc('product_popularity');
+    if (error || !Array.isArray(data)) return map;
+    for (const r of data as { product_id: string; score: number }[]) map.set(String(r.product_id), Number(r.score) || 0);
+  } catch { /* abaikan */ }
+  return map;
+});

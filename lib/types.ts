@@ -28,6 +28,8 @@ export type SiteSettings = {
   checkout_enabled?: boolean;
   /** Diskon bertingkat global (supabase/qty-discounts.sql). */
   qty_discounts?: DiscountTier[] | null;
+  /** Produk yang di-pin di beranda, urut (supabase/home-ranking.sql). */
+  home_pins?: string[];
   updated_at?: string;
 };
 

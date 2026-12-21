@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { NavLink, Product, SiteSettings } from '@/lib/types';
-import { LayoutDashboard, ShieldCheck, X, LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye, TicketPercent } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, X, LogOut, Save, Plus, Trash2, Upload, Settings, Package, ExternalLink, FileText, ChevronUp, ChevronDown, LayoutTemplate, ClipboardList, MessagesSquare, Store, MapPin, Info, Image as ImageIcon, Megaphone, Percent, Menu as MenuIcon, Truck, Eye, TicketPercent, Pin } from 'lucide-react';
 import BlogAdmin from '@/components/blog-admin';
 import OrdersAdmin from '@/components/orders-admin';
 import ChatAdmin from '@/components/chat-admin';
@@ -22,6 +22,8 @@ import SectionsAdmin, { validateSections } from '@/components/sections-admin';
 import ShippingAdmin from '@/components/shipping-admin';
 import { DEFAULT_SHIP_SETTINGS, normalizeShipSettings, type ShipSettings } from '@/lib/shipping';
 import { TierRows } from '@/components/tier-editor';
+import { HomePinEditor } from '@/components/home-pin-editor';
+import { normalizePins } from '@/lib/home-rank';
 import { normalizeTiers } from '@/lib/discounts';
 import { defaultSections, normalizeSections, type PageSections } from '@/lib/sections';
 
@@ -50,6 +52,7 @@ const SITE_SECTIONS: { id: string; label: string; icon: ReactNode; keys: (keyof 
   { id: 'set-media', label: 'Gambar & Video', icon: <ImageIcon />, keys: ['hero_image_url', 'hero_video_url'] },
   { id: 'set-promo', label: 'Popup Promosi', icon: <Megaphone />, keys: ['promo_popup'] },
   { id: 'set-diskon', label: 'Diskon Grosir', icon: <Percent />, keys: ['qty_discounts'] },
+  { id: 'set-beranda', label: 'Urutan Beranda', icon: <Pin />, keys: ['home_pins'] },
   { id: 'set-menu', label: 'Menu Navigasi', icon: <MenuIcon />, keys: ['nav_links'] },
   { id: 'set-kirim', label: 'Pengiriman', icon: <Truck />, keys: [] },
 ];
@@ -224,7 +227,7 @@ export default function AdminPanel() {
     setBusy('site');
     try {
       const { data, error } = await supabase.from('site_settings')
-        .upsert({ ...clean, qty_discounts: normalizeTiers(clean.qty_discounts), nav_links: navLinks, promo_popup: promo, id: clean.id || undefined, updated_at: new Date().toISOString() }).select().maybeSingle();
+        .upsert({ ...clean, ...(clean.home_pins !== undefined ? { home_pins: normalizePins(clean.home_pins) } : {}), qty_discounts: normalizeTiers(clean.qty_discounts), nav_links: navLinks, promo_popup: promo, id: clean.id || undefined, updated_at: new Date().toISOString() }).select().maybeSingle();
       if (error) return notify(`Gagal menyimpan: ${explain(error)}`, 'error');
       if (!data) return notify('Gagal menyimpan: database tidak mengubah data apa pun. Pastikan akun ini terdaftar sebagai admin (security.sql).', 'error');
       const next = { ...clean, qty_discounts: normalizeTiers(clean.qty_discounts), id: data.id ?? clean.id, nav_links: navLinks, promo_popup: promo };
@@ -395,6 +398,10 @@ export default function AdminPanel() {
 
               <Card cur={sub} id="set-diskon" icon={<Percent />} title="Diskon Bertingkat (Grosir)" desc={<>Berlaku untuk semua produk, dihitung per varian (warna/ukuran/motif yang sama). Produk tertentu bisa diberi tier khusus atau tanpa diskon di menu Produk &amp; Stok. Harga final dihitung ulang di server saat pesanan dibuat.</>}>
                 <TierRows tiers={settings.qty_discounts ?? []} onChange={t => setSettings(s => ({ ...s, qty_discounts: t }))} />
+              </Card>
+
+              <Card cur={sub} id="set-beranda" icon={<Pin />} title="Urutan Produk di Beranda" desc={<>Produk yang di-pin selalu tampil paling depan di bagian <b>Produk ready stock</b>, urut sesuai daftar ini. Produk lain diurutkan otomatis tiap hari: yang paling sering dibuka pembeli naik ke atas, ditambah sedikit acak supaya produk lain ikut kebagian tampil.</>}>
+                <HomePinEditor products={products} pins={normalizePins(settings.home_pins)} onChange={home_pins => setSettings(s => ({ ...s, home_pins }))} />
               </Card>
 
               <Card cur={sub} id="set-menu" icon={<MenuIcon />} title="Menu Navigasi" desc={<>Menu di bagian atas website. Isi link dengan <code>/custom</code>, <code>/faq</code>, <code>/kontak</code>, <code>/blog/nama-artikel</code>, atau <code>https://…</code> untuk link luar.</>}>

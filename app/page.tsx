@@ -1,7 +1,7 @@
 import Storefront from '@/components/storefront';
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/site';
-import { getData } from '@/lib/data';
+import { getData, getPopularity } from '@/lib/data';
 import { safeUrl } from '@/lib/safe';
 import { fillTokens } from '@/lib/sections';
 import { clip, jsonLdScript, organizationLd } from '@/lib/seo';
@@ -40,6 +40,6 @@ export default async function Home() {
   };
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdScript(jsonLd)} />
-    <Storefront settings={settings} products={products} sections={sections} checkout={checkoutEnabled} />
+    <Storefront settings={settings} products={products} sections={sections} checkout={checkoutEnabled} popularity={await getPopularity()} />
   </>);
 }

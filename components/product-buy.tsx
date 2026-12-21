@@ -11,6 +11,7 @@ import { effectiveStock, isLight, unitPrice } from '@/lib/variants';
 import { addToCart } from '@/lib/cart';
 import { discountPercent, discountedUnit, nextTier, tiersFor } from '@/lib/discounts';
 import { Swatch } from '@/components/swatch';
+import { createPublicClient } from '@/lib/supabase/public';
 import { PaymentOptions } from '@/components/payment-options';
 
 const MAX_QTY = 100000;
@@ -59,6 +60,16 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
   const [si, setSi] = useState(() => firstAvailable(p.sizes ?? [], p));
   const [lastKind, setLastKind] = useState<"color" | "motif" | "size" | null>(null);
   const [qtyText, setQtyText] = useState(String(p.min_order));
+
+  // Hitung produk dilihat (untuk urutan beranda, supabase/home-ranking.sql): sekali per sesi per produk
+  useEffect(() => {
+    try {
+      const k = `pv:${p.id}`;
+      if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, '1');
+      createPublicClient()?.rpc('track_product_view', { p_id: p.id }).then(() => {}, () => {});
+    } catch { /* storage diblokir: lewati */ }
+  }, [p.id]);
   // ?warna=Nama dari kartu katalog → langsung pilih warna itu (fotonya ikut berganti)
   useEffect(() => {
     const want = new URLSearchParams(location.search).get("warna")?.trim().toLowerCase();

@@ -12,6 +12,7 @@ import HomeCatalog, { type CatalogTab } from '@/components/home-catalog';
 import { categories as categoryInfo } from '@/lib/categories';
 import { onlinePayReady } from '@/lib/payments';
 import { toCard } from '@/lib/catalog';
+import { normalizePins, rankProducts } from '@/lib/home-rank';
 import { AREA_LINKS, AREA_LINKS_KOTA } from '@/lib/landing-pages';
 import { normalizeShipSettings } from '@/lib/shipping';
 
@@ -24,22 +25,24 @@ const PER_TAB = 10;
  * Server component; only the catalog tabs and the promo popup ship JavaScript.
  * Every number comes from the product data or from shared constants.
  */
-export default function Storefront({ settings, products, sections, checkout }: { settings: SiteSettings; products: Product[]; sections: PageSections; checkout: boolean }) {
+export default function Storefront({ settings, products, sections, checkout, popularity }: { settings: SiteSettings; products: Product[]; sections: PageSections; checkout: boolean; popularity?: Map<string, number> }) {
   const wa = waLink(settings);
   const payOnline = checkout && onlinePayReady();
-  const cards = products.map(toCard);
+  // Urutan beranda: pin admin dulu, sisanya berdasarkan klik + acak harian (lib/home-rank.ts)
+  const pins = normalizePins(settings.home_pins);
+  const pinned = new Set(pins);
+  const cards = rankProducts(products.map(toCard), pins, popularity ?? new Map());
   const minMoq = catalogMoq(products) ?? 0;
   const pickup = normalizeShipSettings((settings as unknown as { shipping_settings?: unknown }).shipping_settings).pickup.enabled;
-  const sellable = (c: (typeof cards)[number]) => c.price >= MIN_REAL_PRICE && !c.soldOut && !!c.image;
+  // Produk yang di-pin admin tetap tampil walau stok habis (asal ada harga & foto)
+  const sellable = (c: (typeof cards)[number]) => c.price >= MIN_REAL_PRICE && (!c.soldOut || pinned.has(c.id)) && !!c.image;
 
   const cats = Object.entries(categoryInfo)
     .map(([slug, c]) => ({ slug, name: c.name, list: cards.filter(p => p.category === c.name) }))
     .filter(c => c.list.length);
 
-  // "Semua" mixes categories round-robin so one category doesn't fill the first rows.
-  const pools = cats.map(c => c.list.filter(sellable));
-  const mixed: typeof cards = [];
-  for (let i = 0; mixed.length < PER_TAB && pools.some(p => p[i]); i++) pools.forEach(p => { if (p[i] && mixed.length < PER_TAB) mixed.push(p[i]); });
+  // "Semua" = urutan beranda apa adanya (pin admin, lalu klik + acak harian)
+  const mixed = cards.filter(sellable).slice(0, PER_TAB);
   const tabs: CatalogTab[] = [
     { key: 'all', label: 'Semua', href: '/produk', total: cards.length, items: mixed },
     ...cats.map(c => ({ key: c.slug, label: c.name, href: `/kategori/${c.slug}`, total: c.list.length, items: c.list.filter(sellable).slice(0, PER_TAB) })),
