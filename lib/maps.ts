@@ -1,10 +1,11 @@
 import type { SiteSettings } from '@/lib/types';
+import { LOCAL } from '@/lib/site';
 
 /**
  * Bangun URL embed peta (dengan titik/pin) dari pengaturan.
  * Urutan: link embed Google → koordinat di link (!3d!4d atau @lat,lng) → ?q= di link → nama /place/… → alamat.
  * Link pendek (maps.app.goo.gl / goo.gl/maps) tidak bisa dibaca tanpa membuka server Google,
- * jadi untuk itu dipakai alamat — isi alamat selengkap mungkin agar pin muncul.
+ * jadi untuk itu dipakai koordinat gudang di lib/site.ts (LOCAL.geo) supaya pin tetap tepat.
  */
 export function mapEmbedSrc(s: Pick<SiteSettings, 'google_maps_url' | 'address'>): string {
   const embed = (q: string) => `https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed`;
@@ -26,6 +27,8 @@ export function mapEmbedSrc(s: Pick<SiteSettings, 'google_maps_url' | 'address'>
       const place = u.pathname.match(/\/maps\/place\/([^/]+)/);
       if (place) return embed(decodeURIComponent(place[1].replace(/\+/g, ' ')));
     }
+    const isShort = host === 'maps.app.goo.gl' || (host === 'goo.gl' && u.pathname.startsWith('/maps'));
+    if (isShort) return embed(`${LOCAL.geo.latitude},${LOCAL.geo.longitude}`);
   } catch { /* link kosong/tidak valid → pakai alamat */ }
   return embed(s.address);
 }

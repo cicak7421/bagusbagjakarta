@@ -45,7 +45,7 @@ export function organizationLd(s: SiteSettings) {
     ...(safeUrl(s.hero_image_url) ? { image: safeUrl(s.hero_image_url) } : {}),
     description: s.about,
     ...(phone ? { telephone: `+${phone}` } : {}),
-    address: { '@type': 'PostalAddress', streetAddress: s.address, addressLocality: LOCAL.city, addressRegion: LOCAL.region, addressCountry: 'ID' },
+    address: { '@type': 'PostalAddress', streetAddress: s.address, addressLocality: LOCAL.city, addressRegion: LOCAL.region, postalCode: LOCAL.postalCode, addressCountry: 'ID' },
     geo: { '@type': 'GeoCoordinates', latitude: LOCAL.geo.latitude, longitude: LOCAL.geo.longitude },
     ...(safeUrl(s.google_maps_url) ? { hasMap: safeUrl(s.google_maps_url) } : {}),
     areaServed: [...LOCAL.areas.map(name => ({ '@type': 'City', name })), { '@type': 'Country', name: 'Indonesia' }],

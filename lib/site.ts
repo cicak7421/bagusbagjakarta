@@ -19,7 +19,9 @@ export const siteUrl = fromEnv && !OLD_HOSTS.some(h => fromEnv.includes(h)) ? fr
 export const LOCAL = {
   city: 'Tangerang',
   region: 'Banten',
-  geo: { latitude: -6.151421, longitude: 106.602985 },
+  geo: { latitude: -6.1510335, longitude: 106.6025261 },
+  /** Kode pos gudang (Pergudangan 38, Periuk, Kota Tangerang). */
+  postalCode: '15131',
   /** Area yang dilayani (dipakai di schema areaServed dan teks halaman Tangerang). */
   areas: ['Kota Tangerang', 'Tangerang Selatan', 'Kabupaten Tangerang', 'Jakarta Barat', 'Jakarta'],
 } as const;
