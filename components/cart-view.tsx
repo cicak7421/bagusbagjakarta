@@ -7,6 +7,7 @@ import { categories } from '@/lib/categories';
 import { money } from '@/lib/format';
 import { optimizedSrc } from '@/lib/img';
 import { safeUrl } from '@/lib/safe';
+import ClaimBanner from '@/components/claim-banner';
 
 export const lineLabel = (i: CartItem) => [i.size, i.color, i.motif ? `Motif ${i.motif}` : ''].filter(Boolean).join(' · ');
 
@@ -110,8 +111,10 @@ export default function CartView({ art }: { art?: React.ReactNode }) {
           </div>
         </div>
       ) : !items.length ? (
-        <CartEmpty art={art} />
+        <><ClaimBanner total={0} /><CartEmpty art={art} /></>
       ) : (
+        <>
+        <ClaimBanner total={total} />
         <div className="ordergrid">
           <ul className="lines cartlines" aria-label="Barang di keranjang">
             {items.map(i => (
@@ -155,6 +158,7 @@ export default function CartView({ art }: { art?: React.ReactNode }) {
             <a className="btn btn-primary" href="/checkout">Checkout <ArrowRight size={18} aria-hidden="true" /></a>
           </div>
         </div>
+        </>
       )}
     </>
   );

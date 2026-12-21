@@ -1,10 +1,12 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Copy, Gift, Pencil, Plus, Power, Save, TicketPercent, Trash2, X } from 'lucide-react';
+import { Copy, Gift, Pencil, Plus, Power, QrCode, Save, TicketPercent, Trash2, X } from 'lucide-react';
 import type { Product } from '@/lib/types';
 import { money } from '@/lib/format';
 import { VOUCHER_CODE_RE, type Voucher, type VoucherKind } from '@/lib/vouchers';
+import { claimTitle, claimUrl, claimWaText, waUrl } from '@/lib/claim-text';
+import ClaimQr from '@/components/claim-qr';
 
 type Notify = (msg: string, kind?: 'success' | 'error' | 'info') => void;
 
@@ -13,8 +15,9 @@ type Draft = {
   id?: string; code: string; kind: VoucherKind; percent: string;
   product_id: string; color_name: string; motif_name: string; size_name: string; free_qty: string;
   min_subtotal: string; starts_at: string; ends_at: string; max_uses: string; max_per_user: string; is_active: boolean; note: string;
+  claim_page: boolean; claim_title: string; claim_wa_text: string;
 };
-const EMPTY: Draft = { code: '', kind: 'percent', percent: '10', product_id: '', color_name: '', motif_name: '', size_name: '', free_qty: '1', min_subtotal: '', starts_at: '', ends_at: '', max_uses: '', max_per_user: '1', is_active: true, note: '' };
+const EMPTY: Draft = { code: '', kind: 'percent', percent: '10', product_id: '', color_name: '', motif_name: '', size_name: '', free_qty: '1', min_subtotal: '', starts_at: '', ends_at: '', max_uses: '', max_per_user: '1', is_active: true, note: '', claim_page: false, claim_title: '', claim_wa_text: '' };
 
 /** ISO → nilai input datetime-local (WIB). */
 const toLocal = (iso: string | null) => {
@@ -29,6 +32,7 @@ const randomCode = () => 'BB' + Array.from(crypto.getRandomValues(new Uint8Array
 
 function explainVoucher(msg: string) {
   if (/vouchers_code_key|duplicate/i.test(msg)) return 'Kode ini sudah dipakai voucher lain. Pakai kode berbeda.';
+  if (/claim_page|claim_title|claim_wa_text|scan_count/i.test(msg)) return 'Kolom halaman klaim QR belum ada. Jalankan supabase/voucher-claim.sql di Supabase SQL Editor.';
   if (/relation .*vouchers|schema cache|does not exist/i.test(msg)) return 'Tabel voucher belum ada di database. Jalankan supabase/vouchers.sql di Supabase SQL Editor.';
   if (/row-level security|permission denied/i.test(msg)) return 'Ditolak database: akun ini belum terdaftar sebagai admin.';
   return msg;
@@ -38,7 +42,8 @@ function explainVoucher(msg: string) {
  * Admin → Voucher: buat kode voucher diskon persen atau bonus barang gratis (supabase/vouchers.sql).
  * Pemakaian dihitung dari pesanan yang tidak dibatalkan; pesanan batal mengembalikan kuota & stok bonus.
  */
-export default function VoucherAdmin({ supabase, products, notify }: { supabase: SupabaseClient; products: Product[]; notify: Notify }) {
+export default function VoucherAdmin({ supabase, products, notify, waNumber = '' }: { supabase: SupabaseClient; products: Product[]; notify: Notify; waNumber?: string }) {
+  const [qrOpen, setQrOpen] = useState<string | null>(null);
   const [list, setList] = useState<Voucher[] | null>(null);
   const [usage, setUsage] = useState<Record<string, { n: number; value: number }>>({});
   const [missing, setMissing] = useState(false);
@@ -73,6 +78,7 @@ export default function VoucherAdmin({ supabase, products, notify }: { supabase:
     color_name: v.color_name ?? '', motif_name: v.motif_name ?? '', size_name: v.size_name ?? '', free_qty: String(v.free_qty || 1),
     min_subtotal: v.min_subtotal ? String(v.min_subtotal) : '', starts_at: toLocal(v.starts_at), ends_at: toLocal(v.ends_at),
     max_uses: v.max_uses ? String(v.max_uses) : '', max_per_user: v.max_per_user ? String(v.max_per_user) : '', is_active: v.is_active, note: v.note ?? '',
+    claim_page: !!v.claim_page, claim_title: v.claim_title ?? '', claim_wa_text: v.claim_wa_text ?? '',
   });
 
   async function save() {
@@ -105,6 +111,7 @@ export default function VoucherAdmin({ supabase, products, notify }: { supabase:
       free_qty: draft.kind === 'free_item' ? qty : 1,
       min_subtotal: min, starts_at: starts, ends_at: ends, max_uses: maxUses, max_per_user: perUser,
       is_active: draft.is_active, note: draft.note.trim().slice(0, 200),
+      claim_page: draft.claim_page, claim_title: draft.claim_title.trim().slice(0, 80), claim_wa_text: draft.claim_wa_text.trim().slice(0, 300),
     };
     setBusy(true);
     try {
@@ -183,6 +190,15 @@ export default function VoucherAdmin({ supabase, products, notify }: { supabase:
               <label className="afield"><span className="afield-l">Mulai berlaku (WIB, opsional)</span><input type="datetime-local" value={draft.starts_at} onChange={e => set({ starts_at: e.target.value })} /></label>
               <label className="afield"><span className="afield-l">Berakhir (WIB, opsional)</span><input type="datetime-local" value={draft.ends_at} onChange={e => set({ ends_at: e.target.value })} /></label>
             </div>
+            <div className="vadm-claim">
+              <label className="atoggle"><input type="checkbox" checked={draft.claim_page} onChange={e => set({ claim_page: e.target.checked })} /><span><b>Halaman klaim + QR</b><small>{draft.claim_page ? `Pembeli bisa scan QR / buka ${claimUrl(draft.code || 'KODE')}, kodenya otomatis terpasang` : 'Kode hanya bisa diketik manual di checkout (rahasia)'}</small></span></label>
+              {draft.claim_page && (
+                <div className="agrid">
+                  <label className="afield"><span className="afield-l">Judul hadiah (opsional)</span><input maxLength={80} placeholder={claimTitle('', draft.kind, Number(draft.percent) || 0, product?.name)} value={draft.claim_title} onChange={e => set({ claim_title: e.target.value })} /><small>Tampil besar di halaman klaim, mis. FREE Goodie Bag.</small></label>
+                  <label className="afield"><span className="afield-l">Teks WhatsApp (opsional)</span><input maxLength={300} placeholder={claimWaText(draft.code || 'KODE', claimTitle(draft.claim_title, draft.kind, Number(draft.percent) || 0, product?.name), '', Number(draft.min_subtotal) || 0)} value={draft.claim_wa_text} onChange={e => set({ claim_wa_text: e.target.value })} /><small>Pesan otomatis saat scan QR WhatsApp.</small></label>
+                </div>
+              )}
+            </div>
             <label className="atoggle"><input type="checkbox" checked={draft.is_active} onChange={e => set({ is_active: e.target.checked })} /><span><b>Voucher aktif</b><small>{draft.is_active ? 'Bisa dipakai pembeli' : 'Tidak bisa dipakai'}</small></span></label>
             <div className="acard-foot">
               <button type="button" className="navadd" onClick={() => setDraft(null)} disabled={busy}><X size={14} /> Batal</button>
@@ -209,13 +225,19 @@ export default function VoucherAdmin({ supabase, products, notify }: { supabase:
                   <small>{v.kind === 'percent' ? `Diskon ${v.percent.toLocaleString('id-ID')}%` : `Gratis ${v.free_qty.toLocaleString('id-ID')} pcs ${productName(v.product_id)}${[v.size_name, v.color_name, v.motif_name].filter(Boolean).length ? ` (${[v.size_name, v.color_name, v.motif_name].filter(Boolean).join(' · ')})` : ''}`}
                     {v.min_subtotal > 0 ? ` · min. belanja ${money(v.min_subtotal)}` : ''}
                     {v.max_per_user ? ` · ${v.max_per_user}× per pembeli` : ''}</small>
-                  <small>Dipakai {u?.n ?? 0}{v.max_uses ? ` / ${v.max_uses}` : ''} pesanan{u?.value ? ` · nilai ${money(u.value)}` : ''}{v.starts_at ? ` · mulai ${fmtDate(v.starts_at)}` : ''}{v.ends_at ? ` · sampai ${fmtDate(v.ends_at)}` : ''}{v.note ? ` · ${v.note}` : ''}</small>
+                  <small>{v.claim_page ? `QR dibuka ${(v.scan_count ?? 0).toLocaleString('id-ID')}× · ` : ''}Dipakai {u?.n ?? 0}{v.max_uses ? ` / ${v.max_uses}` : ''} pesanan{u?.value ? ` · nilai ${money(u.value)}` : ''}{v.starts_at ? ` · mulai ${fmtDate(v.starts_at)}` : ''}{v.ends_at ? ` · sampai ${fmtDate(v.ends_at)}` : ''}{v.note ? ` · ${v.note}` : ''}</small>
                 </span>
                 <span className="mini">
+                  {v.claim_page && <button type="button" aria-label="QR & statistik klaim" title="QR & statistik klaim" aria-expanded={qrOpen === v.id} className={qrOpen === v.id ? 'on' : ''} onClick={() => setQrOpen(qrOpen === v.id ? null : v.id)}><QrCode size={15} /></button>}
                   <button type="button" aria-label={v.is_active ? 'Nonaktifkan' : 'Aktifkan'} title={v.is_active ? 'Nonaktifkan' : 'Aktifkan'} onClick={() => toggle(v)}><Power size={15} /></button>
                   <button type="button" aria-label="Ubah" title="Ubah" onClick={() => { edit(v); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Pencil size={15} /></button>
                   <button type="button" className="danger" aria-label="Hapus" title="Hapus" onClick={() => remove(v)}><Trash2 size={14} /></button>
                 </span>
+                {v.claim_page && qrOpen === v.id && (() => {
+                  const t = claimTitle(v.claim_title ?? '', v.kind, v.percent, productName(v.product_id));
+                  return <ClaimQr code={v.code} siteLink={claimUrl(v.code)} waLink={waNumber.replace(/\D/g, '') ? waUrl(waNumber, claimWaText(v.code, t, v.claim_wa_text ?? '', v.min_subtotal)) : null}
+                    scans={v.scan_count ?? 0} used={u?.n ?? 0} value={u?.value ?? 0} notify={notify} money={money} />;
+                })()}
               </li>
             );
           })}

@@ -23,6 +23,11 @@ export type Voucher = {
   max_per_user: number | null;
   is_active: boolean;
   note: string;
+  /** Halaman klaim publik /klaim/KODE untuk QR (supabase/voucher-claim.sql) */
+  claim_page?: boolean;
+  claim_title?: string;
+  claim_wa_text?: string;
+  scan_count?: number;
   created_at?: string;
 };
 

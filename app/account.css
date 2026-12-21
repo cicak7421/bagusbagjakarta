@@ -488,3 +488,53 @@
 .paytrust{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .paytrust li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2,#475467)}
 .paytrust svg{flex:none;color:#137a43}
+
+/* ===== Klaim hadiah lewat QR (/klaim/KODE) + progres di keranjang ===== */
+.toko .claimpage{ padding-block:var(--s-5) 64px; display:grid; gap:var(--s-5); max-width:1040px }
+.toko .claim-hero{ display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:var(--s-5); align-items:center; padding:clamp(20px,4vw,40px); border-radius:16px; color:#fff;
+  background:radial-gradient(120% 140% at 0% 0%,#1d3f8f 0%,#0b1e4d 55%,#061236 100%); box-shadow:0 18px 40px rgba(11,30,77,.25) }
+.toko .claim-hero.is-off{ filter:saturate(.4) }
+.toko .claim-art{ aspect-ratio:1; border-radius:14px; background:rgba(255,255,255,.96); display:grid; place-items:center; overflow:hidden; color:#c9a227 }
+.toko .claim-art img{ width:100%; height:100%; object-fit:contain; mix-blend-mode:multiply }
+.toko .claim-copy{ display:grid; gap:var(--s-3); min-width:0 }
+.toko .claim-kicker{ margin:0; font-size:var(--fs-14); font-weight:var(--w-bold); letter-spacing:var(--track-label); text-transform:uppercase; color:#e8c766 }
+.toko .claim-copy h1{ margin:0; font-size:clamp(32px,4vw + 12px,56px); line-height:1.05; letter-spacing:-.01em; color:#fff }
+.toko .claim-what{ margin:0; font-size:var(--fs-18); color:#dbe4f5 }
+.toko .claim-min{ margin:0; font-size:var(--fs-16); color:#fff }
+.toko .claim-min b{ color:#e8c766; font-size:var(--fs-22) }
+.toko .claim-chip{ justify-self:start; display:inline-flex; align-items:center; gap:6px; margin:0; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.12); color:#dbe4f5; font-size:var(--fs-14) }
+.toko .claim-chip.is-on{ background:#e6f3eb; color:#0e6b3a }
+.toko .claim-cta{ display:flex; flex-wrap:wrap; gap:var(--s-3); margin-top:var(--s-2) }
+.toko .claim-hero .btn-primary{ background:#e8c766; border-color:#e8c766; color:#0b1e4d }
+.toko .claim-hero .btn-primary:hover{ background:#f2d98a; border-color:#f2d98a }
+.toko .claim-hero .btn-outline{ background:transparent; border-color:rgba(255,255,255,.5); color:#fff }
+.toko .claim-hero .btn-outline:hover{ background:rgba(255,255,255,.08); border-color:#fff; color:#fff }
+.toko .claim-steps{ display:grid; gap:var(--s-4) }
+.toko .claim-steps h2{ margin:0; font-size:var(--fs-22) }
+.toko .claim-steps ol{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s-3) }
+.toko .claim-steps li{ display:grid; gap:4px; padding:var(--s-4); border:1px solid var(--line); border-radius:12px; background:var(--surface) }
+.toko .claim-steps li > span:last-child{ color:var(--ink-2); font-size:var(--fs-14) }
+.toko .claim-no{ width:40px; height:40px; border-radius:10px; display:grid; place-items:center; background:var(--brand-tint); color:var(--brand); margin-bottom:4px }
+.toko .claim-terms{ margin:0; padding-left:18px; color:var(--mute); font-size:var(--fs-14); display:grid; gap:4px }
+.toko .claim-empty{ text-align:center; display:grid; justify-items:center; gap:var(--s-3); padding:48px 16px; color:var(--ink-2) }
+.toko .claim-empty h1{ margin:0; font-size:var(--fs-28); color:var(--ink) }
+.toko .claim-empty p{ margin:0; max-width:460px }
+.toko .claim-empty .claim-cta{ justify-content:center }
+@media (max-width:720px){
+  .toko .claim-hero{ grid-template-columns:1fr; text-align:left }
+  .toko .claim-art{ max-width:220px; justify-self:center }
+  .toko .claim-steps ol{ grid-template-columns:1fr }
+  .toko .claim-cta .btn{ flex:1 1 100% }
+}
+
+.toko .claimbar{ display:flex; align-items:flex-start; gap:var(--s-3); margin-bottom:var(--s-4); padding:var(--s-3) var(--s-4); border:1px solid #e8c766; border-radius:12px; background:#fffaf0; color:var(--ink) }
+.toko .claimbar.is-done{ border-color:var(--ok); background:var(--ok-bg) }
+.toko .claimbar-ic{ flex:none; width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:#0b1e4d; color:#e8c766 }
+.toko .claimbar.is-done .claimbar-ic{ background:var(--ok); color:#fff }
+.toko .claimbar-main{ flex:1; display:grid; gap:4px; min-width:0 }
+.toko .claimbar-main small{ color:var(--ink-2); font-size:var(--fs-13) }
+.toko .claimbar-track{ display:block; height:8px; border-radius:99px; background:rgba(11,30,77,.1); overflow:hidden; margin-top:4px }
+.toko .claimbar-track > span{ display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#c9a227,#e8c766); transition:width .3s }
+.toko .claimbar.is-done .claimbar-track > span{ background:var(--ok) }
+.toko .claimbar-x{ flex:none; border:0; background:none; color:var(--mute); cursor:pointer; padding:4px; border-radius:6px }
+.toko .claimbar-x:hover{ color:var(--ink); background:rgba(0,0,0,.05) }

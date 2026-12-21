@@ -323,7 +323,7 @@ export default function AdminPanel() {
           <AdminDashboard supabase={supabase} products={products}
             openOrders={f => { setListInit(x => ({ ...x, orders: f, n: x.n + 1 })); go('orders'); }}
             openProducts={f => { setListInit(x => ({ ...x, products: f, n: x.n + 1 })); go('products'); }} />
-        ) : tab === 'orders' ? <OrdersAdmin key={`o${listInit.n}`} supabase={supabase} notify={notify} initialFilter={listInit.orders} /> : tab === 'chat' ? null : tab === 'vouchers' ? <VoucherAdmin supabase={supabase} products={products} notify={notify} /> : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
+        ) : tab === 'orders' ? <OrdersAdmin key={`o${listInit.n}`} supabase={supabase} notify={notify} initialFilter={listInit.orders} /> : tab === 'chat' ? null : tab === 'vouchers' ? <VoucherAdmin supabase={supabase} products={products} notify={notify} waNumber={settings.whatsapp_number} /> : tab === 'blog' ? <BlogAdmin notify={notify} /> : tab === 'pages' ? (
           <SectionsAdmin sections={sections} onChange={s => { setSections(s); setSectionsDirty(true); }} upload={f => upload(f, 'sections', 'tombol "Simpan perubahan" di bawah')} onSave={saveSections} saving={busy === 'sections'} dirty={sectionsDirty} />
         ) : tab === 'site' ? (
           <div className="siteset">

@@ -12,6 +12,7 @@ import { ServiceFeeInfo } from '@/components/service-fee-info';
 import ShippingPicker from '@/components/shipping-picker';
 import type { ShipDestination, ShipOption } from '@/lib/shipping';
 import type { Profile } from '@/components/account-view';
+import { clearClaim, getClaim } from '@/lib/claim';
 import { cleanVoucherCode, normalizeVoucherInfo, voucherDiscount, voucherItemLabel, type VoucherInfo } from '@/lib/vouchers';
 
 /**
@@ -48,20 +49,33 @@ export default function CheckoutForm({ profile, email, qris = false, fintar = fa
   const vDisc = voucher?.kind === 'percent' && !vShort ? voucherDiscount(items.map(i => ({ unit: lineInfo(i).unitAfter, qty: i.qty })), voucher.percent) : 0;
   const grand = total - vDisc + shipCost;
 
-  async function applyVoucher() {
-    const code = cleanVoucherCode(vInput);
+  async function applyVoucher(fromClaim?: string) {
+    const code = cleanVoucherCode(fromClaim ?? vInput);
     if (!code) { setVErr('Masukkan kode voucher dulu.'); return; }
     setVBusy(true); setVErr('');
     try {
       const r = await fetch('/api/voucher', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
       const j = (await r.json().catch(() => ({}))) as { voucher?: unknown; error?: string };
       const v = r.ok ? normalizeVoucherInfo(j.voucher) : null;
-      if (!v) { setVoucher(null); setVErr(j.error || 'Kode voucher tidak ditemukan atau sudah tidak berlaku.'); }
+      if (!v) {
+        setVoucher(null);
+        const msg = j.error || 'Kode voucher tidak ditemukan atau sudah tidak berlaku.';
+        // Hadiah dari scan QR yang ditolak (mis. sudah pernah dipakai) jangan dicoba terus
+        if (fromClaim && r.status !== 401 && r.status < 500) { clearClaim(); setVErr(`Hadiah dari kode ${code} tidak bisa dipakai: ${msg}`); }
+        else setVErr(msg);
+      }
       else { setVoucher(v); setVInput(v.code); }
     } catch { setVErr('Tidak bisa terhubung ke server. Coba lagi.'); }
     finally { setVBusy(false); }
   }
-  const removeVoucher = () => { setVoucher(null); setVErr(''); setVInput(''); };
+  const removeVoucher = () => { if (voucher && getClaim()?.code === voucher.code) clearClaim(); setVoucher(null); setVErr(''); setVInput(''); };
+  // Datang dari halaman klaim QR (/klaim/KODE): pasang kodenya otomatis
+  useEffect(() => {
+    if (!ready) return;
+    const c = getClaim();
+    if (c) { setVInput(c.code); applyVoucher(c.code); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -93,6 +107,7 @@ export default function CheckoutForm({ profile, email, qris = false, fintar = fa
       const no = j.order_number;
       setPlaced(no);   // kunci tampilan sukses DULU…
       clearCart();     // …baru kosongkan keranjang
+      if (voucher && getClaim()?.code === voucher.code) clearClaim();
       location.replace(`/akun/pesanan/${no}?baru=1`);
     } catch { setErr('Tidak bisa terhubung ke server. Cek koneksi internet lalu coba lagi.'); setBusy(false); }
   }
@@ -177,7 +192,7 @@ export default function CheckoutForm({ profile, email, qris = false, fintar = fa
                   <small>{voucher.kind === 'percent'
                     ? `Diskon ${voucher.percent.toLocaleString('id-ID')}% untuk harga barang (ongkir tidak termasuk)`
                     : voucher.item ? `Gratis ${voucher.item.qty.toLocaleString('id-ID')} pcs ${voucher.item.name}${voucherItemLabel(voucher.item) ? ` (${voucherItemLabel(voucher.item)})` : ''}` : 'Bonus barang gratis'}</small>
-                  {vShort > 0 && <small className="vwarn">Belanja minimal {money(voucher.min_subtotal)}. Kurang {money(vShort)} lagi supaya voucher ini bisa dipakai.</small>}
+                  {vShort > 0 && <small className="vwarn">{voucher.kind === 'free_item' ? 'Hadiah ini' : 'Voucher ini'} untuk belanja minimal {money(voucher.min_subtotal)}. Tambah {money(vShort)} lagi (<a href="/keranjang">ubah keranjang</a>), atau hapus vouchernya untuk lanjut tanpa {voucher.kind === 'free_item' ? 'hadiah' : 'diskon'}.</small>}
                 </span>
                 <button type="button" className="vremove" onClick={removeVoucher} aria-label="Hapus voucher"><X size={16} aria-hidden="true" /></button>
               </div>
@@ -186,7 +201,7 @@ export default function CheckoutForm({ profile, email, qris = false, fintar = fa
                 <input aria-labelledby="co-voucher-l" value={vInput} maxLength={32} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="Contoh: HEMAT10"
                   onChange={e => { setVInput(e.target.value.toUpperCase()); setVErr(''); }}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyVoucher(); } }} />
-                <button type="button" className="btn btn-outline" onClick={applyVoucher} disabled={vBusy || !vInput.trim()}>{vBusy ? <span className="spin" aria-hidden="true" /> : 'Pakai'}</button>
+                <button type="button" className="btn btn-outline" onClick={() => applyVoucher()} disabled={vBusy || !vInput.trim()}>{vBusy ? <span className="spin" aria-hidden="true" /> : 'Pakai'}</button>
               </div>
             )}
             {vErr && <p className="msg msg--danger vmsg" role="alert"><AlertCircle aria-hidden="true" /><span>{vErr}</span></p>}
