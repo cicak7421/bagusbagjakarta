@@ -228,7 +228,7 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
               </>
             ) : (
               <div className="pricerow">
-                <div className="modalprice">{money(unitAfter)}<small> /pcs</small>{pct > 0 && <s className="pdp-was">{money(unit)}</s>}{pct > 0 && <em className="badge badge--ok pdp-deal">Diskon {pct}%</em>}</div>
+                <div className="modalprice">{money(unitAfter)}<small> /pcs</small>{pct > 0 && <s className="pdp-was">{money(unit)}</s>}</div>
                 <div className="pricefacts">
                   <span className="moq">Min. {pcs(p.min_order)}</span>
                   <span className={soldOut ? 'stock out' : low ? 'stock low' : 'stock'}>{soldOut ? 'Stok habis untuk pilihan ini' : low ? `Sisa ${pcs(stock)} siap kirim` : `${pcs(stock)} siap kirim`}</span>
@@ -319,29 +319,32 @@ export default function ProductBuy({ product: p, settings, checkout = false, qri
           </fieldset>
 
           {!inquiry && tiers.length > 0 && (
-            <div className="tiers" aria-label="Diskon bertingkat">
-              <p className="tiers-title">Beli banyak, lebih hemat</p>
+            <div className="tiers" aria-label="Harga grosir">
+              <p className="tiers-title">Harga grosir</p>
               <ul>
-                {tiers.map(t => (
-                  <li key={t.min_qty} className={pct === t.percent ? 'on' : undefined}>
-                    <button type="button" onClick={() => setQty(Math.max(t.min_qty, p.min_order))} aria-label={`Pilih ${pcs(t.min_qty)}, diskon ${t.percent}%`}>
-                      <span className="num">≥ {pcs(t.min_qty)}</span>
-                      <b>−{t.percent}%</b>
-                      <small className="num">{money(discountedUnit(unit, t.percent))}/pcs</small>
-                    </button>
-                  </li>
-                ))}
+                {tiers.map((t, i) => {
+                  const from = Math.max(t.min_qty, p.min_order);
+                  const to = tiers[i + 1] ? tiers[i + 1].min_qty - 1 : null;
+                  if (to !== null && to < from) return null;
+                  return (
+                    <li key={t.min_qty} className={pct === t.percent ? 'on' : undefined}>
+                      <button type="button" onClick={() => setQty(from)} aria-label={`Pilih ${pcs(from)}, ${money(discountedUnit(unit, t.percent))} per pcs`}>
+                        <span className="num">{to === null ? `${from.toLocaleString('id-ID')}+ pcs` : `${from.toLocaleString('id-ID')}–${to.toLocaleString('id-ID')} pcs`}</span>
+                        <b className="num">{money(discountedUnit(unit, t.percent))}<small>/pcs</small></b>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
-              {next && <p className="tiers-next">Tambah <b className="num">{pcs(next.min_qty - qty)}</b> lagi untuk diskon {next.percent}%.</p>}
+              {next && <p className="tiers-next">Beli {pcs(next.min_qty)} jadi {money(discountedUnit(unit, next.percent))}/pcs.</p>}
             </div>
           )}
 
           {!inquiry && (
             <div className="totalbox">
               <span>
-                {pcs(qty)} × {pct > 0 && <s className="num">{money(unit)}</s>} {money(unitAfter)}
-                {pct > 0 && <em className="badge badge--ok">Diskon {pct}% · hemat {money((unit - unitAfter) * qty)}</em>}
-                <small>belum termasuk ongkos kirim</small>
+                {pcs(qty)} × {money(unitAfter)}
+                <small>{pct > 0 && <>Hemat {money((unit - unitAfter) * qty)} · </>}belum termasuk ongkos kirim</small>
               </span>
               <b>{money(total)}</b>
             </div>

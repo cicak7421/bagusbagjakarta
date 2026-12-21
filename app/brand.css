@@ -345,3 +345,17 @@ body .toko.toko .prose h2{ letter-spacing:-.015em; line-height:1.3 }
 .toko .pc-was{ font:var(--w-regular) var(--fs-13)/1 var(--font-sans); color:var(--mute); text-decoration:line-through }
 .toko .pricebox .modalprice .pdp-was{ margin-left:10px; font:var(--w-regular) var(--fs-16)/1 var(--font-sans); color:var(--mute); text-decoration:line-through }
 .toko .pricebox .pdp-deal{ margin-left:8px; vertical-align:middle }
+
+/* Harga grosir di halaman produk: daftar rapi satu baris per tier (bukan kotak-kotak), baris aktif ditandai biru */
+.toko .tiers{ margin:var(--s-5) 0 0; padding:0; border:0; background:none }
+.toko .tiers-title{ margin:0 0 var(--s-2); font:var(--w-semi) var(--fs-14)/1.3 var(--font-sans); color:var(--ink) }
+.toko .tiers ul{ display:block; margin:0; padding:0; list-style:none; border:var(--bw) solid var(--line); border-radius:var(--r-md); overflow:hidden }
+.toko .tiers li + li{ border-top:var(--bw) solid var(--line) }
+.toko .tiers button{ display:flex; align-items:center; justify-content:space-between; gap:var(--s-3); width:100%; padding:10px var(--s-4); border:0; border-radius:0; background:var(--surface); box-shadow:none; cursor:pointer; font:inherit; color:var(--ink-2); text-align:left }
+.toko .tiers button:hover{ background:var(--surface-2) }
+.toko .tiers button span{ font:var(--w-regular) var(--fs-14)/1.3 var(--font-sans); color:inherit }
+.toko .tiers button b{ font:var(--w-semi) var(--fs-14)/1.3 var(--font-sans); color:var(--ink) }
+.toko .tiers button b small{ font-weight:var(--w-regular); color:var(--mute) }
+.toko .tiers li.on button{ background:#EEF4FF; box-shadow:inset 3px 0 0 #1559D6; color:var(--ink); border:0 }
+.toko .tiers li.on button b{ color:#1559D6 }
+.toko .tiers-next{ margin:var(--s-2) 0 0; font-size:var(--fs-13); color:var(--mute) }
