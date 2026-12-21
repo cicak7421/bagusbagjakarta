@@ -95,7 +95,7 @@ export function WaFab({ settings }: { settings: SiteSettings }) {
  * - variant="min"  : header ringkas untuk checkout (logo + kembali ke keranjang + bantuan).
  * - search={false} : tanpa kotak cari di header (halaman katalog punya kotak cari sendiri).
  * - active         : url menu yang sedang dibuka, contoh "/produk" atau "/kategori/spunbond".
- * - moq            : minimum order terkecil di katalog, ditampilkan di strip atas. Isi dengan catalogMoq(products)
+ * - moq            : minimum order terkecil di katalog (strip atas sudah dihapus 21 Des 2026; prop dibiarkan supaya pemanggil tidak perlu diubah). Isi dengan catalogMoq(products)
  *                    di SEMUA halaman supaya teks strip tidak berubah saat pindah halaman.
  * - cta={false}    : footer tanpa baris ajakan dan tanpa jarak atas (beranda, menempel ke band Kontak).
  * - fab={false}    : tanpa tombol WhatsApp mengambang (checkout).
@@ -170,14 +170,6 @@ export function SiteHeader({ settings, checkout = false, variant = 'full', searc
   const current = (url: string) => (active === url ? ('page' as const) : undefined);
   return (
     <>
-      <div className="topstrip">
-        <div className="container">
-          <p className="topstrip-from"><Truck size={14} aria-hidden="true" /><span>Dikirim dari {settings.address}</span></p>
-          <p className="topstrip-fact">
-            {moq ? <>Minimum order {moq.toLocaleString('id-ID')} pcs<span className="topstrip-more"> · Kirim ke seluruh Indonesia</span></> : 'Kirim ke seluruh Indonesia'}
-          </p>
-        </div>
-      </div>
       <header className="shead">
         <div className="container shead-main">
           <MobileMenu links={mobileLinks} wa={wa} address={settings.address} brand={<Brand />} />
